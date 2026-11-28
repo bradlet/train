@@ -124,14 +124,14 @@ flowchart LR
 | `WorkoutCSV` / `StrengthCSV` | Pure codecs, record ↔ rows. Sheets tabs and CSV files use the same rows. |
 | `TrainingCSVBundle` | Manual export (two files in one folder) and multi-file import (kind detected per file). |
 | `TrainingImporter` | The only import write path: dedupe, `ImportBatch` stamping, Undo. |
-| `ConnectionTarget` | Identity and capabilities. `AutoExportTarget` (Sheets; CSV auto-export in #23) and `ImportSourceTarget` (Apple Health; Garmin in #22) refine it. |
+| `ConnectionTarget` | Identity and capabilities. `AutoExportTarget` (Sheets; CSV auto-export in #23) and `ImportSourceTarget` (Apple Health) refine it. |
 | `CSVAutoExportTarget` | Keeps `train-cardio.csv` and `train-strength.csv` current in a folder the athlete picks. The bookmark is device-local (`UserDefaults`). |
 | `ConnectionAlert` | Picks the one dismissible Home banner for a paused target. |
 | `SyncEngine` | Debounces training saves and exports to every connected auto-export target, owning their `ConnectionStatus`. |
 
 **Rules**
 
-- **`externalID` dedupes imports, nothing else.** It is the source's ID (HealthKit UUID, later a Garmin activity ID), or the app's own UUID for records made here. An import skips any record whose anchor is already present (`Exercise.id`, `Workout.externalID`, `StrengthRecord.id` or `StrengthRecord.externalID`), and the Health picker shows those records as imported. Exports never merge by it: Sheets is overwrite-only.
+- **`externalID` dedupes imports, nothing else.** It is the source's ID (HealthKit UUID), or the app's own UUID for records made here. An import skips any record whose anchor is already present (`Exercise.id`, `Workout.externalID`, `StrengthRecord.id` or `StrengthRecord.externalID`), and the Health picker shows those records as imported. Exports never merge by it: Sheets is overwrite-only.
 - **Every import goes through `TrainingImporter`** so it is logged and can be undone. The rows it creates carry `importBatchID`. Undo deletes exactly those rows, plus any lift the import created that is left with no records and no board card.
 - **Sync is driven by saves, not call sites.** `SyncEngine` listens for `ModelContext.didSave` touching `Exercise`, `StrengthRecord` or `StrengthLift`. Batch flows (imports, Undo, retry, connect) call `syncNow()` so the mirror updates at once. Keep the `syncNow()` / `performSync()` split: the debounce task calls `performSync()` directly, because routing it through `syncNow()` would cancel the in-flight upload.
 - **Apple Health import is always confirmed.** Train notifies about new workouts (below), but only the athlete's tap on Import brings them in.
@@ -183,20 +183,23 @@ A cardio header **without** a `date` column is read positionally in the order ab
 
 - **Google Sheets:** status, Open Sheet, turn on/off, sign in or retry.
 - **CSV:** export the pair, import any mix of files, and auto-export to a folder.
-- **Apple Health:** last import, Import now, and the new-workout notification switch.
-- **Garmin:** FIT import, and once Garmin Connect writes to Health, "Connected through Apple Health" with its own notification switch.
+- **Apple Health:** last import, Import now, the new-workout notification switch, and a "Using a Garmin watch?" tip. Garmin has no card of its own.
 
 Below the cards, **Import History** lists recent imports, each with Undo. A target in `needsAttention` puts one banner on Home. Dismissing it holds until the same target fails for a different reason. The Settings gear and the Connections row carry the status dot. Cardio → Progress and Strength → Progress each have a toolbar export for their own file.
 
-## Garmin (#22)
+## Garmin
 
-Phase 1 is **FIT file import**: no account, no approval, and it works offline. The athlete picks `.fit` files in **Connections → Garmin → Import FIT Files…**, or opens or shares a file into Train. Info.plist declares `com.garmin.fit` with Train as an alternate viewer, and `TrainApp.onOpenURL` routes file URLs to `ImportFITSheet`.
+Garmin activities reach Train **only through Apple Health**: Garmin Connect writes each activity to Health, and Train notifies the athlete to import it (below). The Apple Health card's "Using a Garmin watch?" tip says how to turn that on. Train has no Garmin card, no FIT import and no Garmin sign-in.
 
-- `FITDecoder` is a pure decoder for single-value numeric fields. It handles normal and compressed-timestamp headers, both byte orders, developer fields (skipped), invalid sentinels and chained files. It does not check the CRC.
-- `FITActivityMapper` turns each `session` message (18) into a cardio record. Duration is `total_timer_time` (moving time), distance is `total_distance`, and the anchor is `fit:<serial>:<time_created>:<session index>`, so re-importing a file adds nothing. Every kind of running maps to plain Run. Key and inclusion come from the athlete's defaults and are never inferred. Strength-training sessions are left out and counted (#36 tracks importing their sets), and so are transitions.
-- The zero-effort route is Garmin Connect → Apple Health, with a notification after each activity (see below). The two routes don't recognise each other's anchors, so import an activity through one route only.
+```mermaid
+flowchart LR
+    Watch["Garmin watch"] --> GC["Garmin Connect"] --> H["Apple Health"] --> T["Train (notify → confirm → TrainingImporter)"]
+```
 
-Train doesn't call Garmin's APIs (#35, closed). The Activity API is server-to-server, needs a legal entity's approved application, and approvals are paused. The October 2026 personal API key only covers apps the key holder runs themselves. Train has no backend, so Garmin data comes through Apple Health or FIT files.
+- **Garmin is recognised, best effort.** A Health workout whose source bundle ID contains "garmin" (`HealthKitWorkout.isFromGarmin`) is titled "New run from Garmin" in its notification and imported with `WorkoutSource.garmin`. Nothing else depends on it.
+- **Cardio only (#36).** Garmin strength sessions aren't imported; lifts are logged in Strength.
+- **FIT import (#22) was removed on 2026-11-28:** too many steps. Records it imported keep their `fit:` anchors, `WorkoutSource.garmin` and `ConnectionID.garmin` import-log rows.
+- **No direct Garmin connection (#35).** Being a Connected App in Garmin Connect (as INTVL is) means the Garmin Connect Developer Program. Its free Starter tier reopened on 2026-10-21 but is push-only to an HTTPS webhook, and the OAuth 2.0 PKCE token exchange and refresh both require a client secret, so it needs a backend. Train has none, and the athlete's data stays on device, so this was declined on 2026-11-28.
 
 ## New-workout notifications (#37)
 
@@ -212,14 +215,14 @@ sequenceDiagram
     G->>H: saves a workout
     H->>W: HKObserverQuery (background delivery)
     W->>H: anchored fetch since the last anchor
-    W->>W: cardio, recent (48 h), not in Train, switch on
+    W->>W: cardio, recent (48 h), not in Train
     W->>N: one notification for what's left
     N->>S: tap (HealthImportRouter), workouts ticked
     S->>S: athlete confirms → TrainingImporter
 ```
 
 - **On by default, once Apple Health is connected.** The watcher starts from `TrainApp.init` (so a background relaunch has its observer), but only after Health access was requested. It never prompts for Health itself. The first run with Health connected asks for notification permission, and the first fetch only records the anchor, so history never notifies.
-- **Garmin is detected, not signed in.** Every Health workout names the app that saved it. A Garmin Connect source marks Garmin connected (`HKSourceQuery` at launch, or the first Garmin workout), and the Garmin card then shows "Connected through Apple Health". Garmin activities keep `WorkoutSource.garmin` on import.
-- **Two switches, both on by default:** Apple Health ("new workouts", every non-Garmin source) and Garmin ("new activities"), so Garmin notifications start the moment Garmin is connected. They and the anchor live in this device's `UserDefaults`, never in the synced `AppConfiguration`.
+- **One switch, on by default** ("Notify me about new workouts" on the Apple Health card), covering every source. Turning it off stops the observer. The switch and the anchor live in this device's `UserDefaults`, never in the synced `AppConfiguration`.
+- **Garmin is named, not detected as a connection.** A Garmin Connect workout's notification says "from Garmin"; see [Garmin](#garmin).
 - **Cardio only.** Strength and mobility sessions (`HealthKitWorkoutMapper.nonCardioTypes`) never notify.
-- The pieces: `HealthWorkoutObserving` (live on `LiveHealthKitImportService`, `StubHealthWorkoutObserver` for tests), `NewWorkoutNotifying` (`LiveNewWorkoutNotifier` over `UNUserNotificationCenter`), `NewWorkoutNotification` (pure content), `HealthWorkoutWatcher` (`@Environment(\.healthWatcher)`), and `AppDelegate`, which routes taps to `HealthImportRouter`. The entitlement is `com.apple.developer.healthkit.background-delivery`. UI tests pass `-uiTestGarminConnected` to show the connected Garmin card.
+- The pieces: `HealthWorkoutObserving` (live on `LiveHealthKitImportService`, `StubHealthWorkoutObserver` for tests), `NewWorkoutNotifying` (`LiveNewWorkoutNotifier` over `UNUserNotificationCenter`), `NewWorkoutNotification` (pure content), `HealthWorkoutWatcher` (`@Environment(\.healthWatcher)`), and `AppDelegate`, which routes taps to `HealthImportRouter`. The entitlement is `com.apple.developer.healthkit.background-delivery`.

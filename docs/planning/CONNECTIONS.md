@@ -26,8 +26,8 @@ flowchart LR
         St[Strength lifts + records]
     end
     Ex & St --> Canon["Canonical interchange model<br/>TrainingRecord (cardio | strength)<br/>+ stable externalID"]
-    Canon <--> Codecs["Format codecs<br/>CSV rows · Sheets rows · FIT · HealthKit"]
-    Codecs <--> Targets["ConnectionTarget<br/>(Sheets, CSV file, Apple Health, Garmin)"]
+    Canon <--> Codecs["Format codecs<br/>CSV rows · Sheets rows · HealthKit"]
+    Codecs <--> Targets["ConnectionTarget<br/>(Sheets, CSV file, Apple Health)"]
     Targets --> Engine["SyncEngine<br/>debounce · status · retry · import log"]
     Engine --> Dash[Connections dashboard + app-wide status]
 ```
@@ -52,12 +52,13 @@ flowchart LR
 | Google Sheets | — | ✅ | ✅ | Existing; gains a Strength tab |
 | CSV file | ✅ | ✅ | ✅ *new* | Auto-export to a user-chosen Files/iCloud Drive folder (security-scoped bookmark), rewritten on change, the same as Sheets |
 | Apple Health | ✅ | — | optional background import | Existing manual import. Writing strength sessions to Health is **out of scope** (decided) |
-| Garmin | ✅ | — | phase 2 | See below |
+| Garmin | via Apple Health | — | — | See below |
 
 ### Garmin import
 
-- **Phase 1: FIT file import.** No approval is needed and it works offline. The athlete exports an activity's original FIT from Garmin Connect, or shares it into the app, and a FIT codec maps it to a `TrainingRecord`. Phase 1 also points athletes to the zero-effort route, because Garmin Connect can already write activities to Apple Health, which we already import.
-- **Phase 2: evaluated and not pursued (#35, 2026-11-27).** The [Activity API](https://developer.garmin.com/gc-developer-program/activity-api/) is server-to-server push to a backend, requires a legal entity's approved application, and [new approvals are paused](https://the5krunner.com/2026/09/14/garmin-developer-api-access-paused/). Garmin's [personal API key](https://the5krunner.com/2026/10/22/garmin-personal-api/) (October 2026) is limited to apps the key holder builds and runs, not multi-user apps. Train has no backend and is free, so Garmin data comes through Apple Health, which Garmin Connect already writes to, with a notification after each activity (#37). Revisit only if Garmin opens a client-side, multi-user path.
+- **Phase 1: FIT file import** shipped in #22 and was **removed on 2026-11-28**: exporting and sharing a file per activity is too many steps.
+- **Phase 2: a direct connection, evaluated and declined (#35, re-checked 2026-11-28).** Appearing as a Connected App in Garmin Connect means the Garmin Connect Developer Program. Its free [Starter tier reopened on 2026-10-21](https://sahha.ai/blog/garmin-connect-api-reopened-fees/) ([tiers](https://developer.garmin.com/gc-developer-program/overview)): push-only delivery to an HTTPS webhook, no history from before the athlete connects, about 1,000 users. Garmin's [OAuth 2.0 PKCE spec](https://developerportal.garmin.com/sites/default/files/OAuth2PKCE.pdf) requires the client secret on both token exchange and refresh, so a backend would have to hold it. Train has no backend and keeps data on device, so this isn't pursued. The [personal API key](https://the5krunner.com/2026/10/22/garmin-personal-api/) is for the key holder's own apps only.
+- **What ships:** Garmin Connect → Apple Health → Train, with a notification after each activity (#37) and a "Using a Garmin watch?" tip on the Apple Health card. Garmin workouts are recognised by source, best effort.
 
 ## Connections dashboard (UX)
 
@@ -71,8 +72,7 @@ CONNECTIONS
 │ Keep a CSV copy in iCloud Drive      [Set up]│
 ├ Apple Health         ● Last import Nov 20    ┤
 │                               [Import now]   │
-├ Garmin               ○ Not connected         ┤
-│ Import FIT files · or via Apple Health [How] │
+│ Using a Garmin watch?                     [›]│
 └──────────────────────────────────────────────┘
 IMPORT HISTORY   Nov 20 · 3 workouts from Health   [Undo]
 ```
