@@ -7,11 +7,9 @@
 //  Health import sheet with that workout ticked. Nothing imports without the
 //  athlete's confirmation.
 //
-//  Garmin rides the same path: Garmin Connect writes activities to Health,
-//  and each workout names the app that saved it. Garmin counts as connected
-//  once Health holds a workout from Garmin Connect, and Garmin activities
-//  notify by their own switch, which is on by default, so they start the
-//  moment Garmin is connected. Both switches live in this device's
+//  Garmin activities ride the same path: Garmin Connect writes them to
+//  Health, and the notification names Garmin when it saved the workout
+//  (best effort, by source bundle ID). The switch lives in this device's
 //  `UserDefaults`; notifications are per device and never sync.
 //
 //  The watcher starts from `TrainApp.init`, so the observer query is in place
@@ -29,8 +27,8 @@ import SwiftData
 @Observable
 final class HealthWorkoutWatcher {
 
-    /// Whether to notify about new workouts from Apple Watch and other
-    /// non-Garmin apps. On by default.
+    /// Whether to notify about new cardio workouts in Apple Health, from
+    /// any app (Apple Watch, Garmin Connect, …). On by default.
     var notifiesHealth: Bool {
         didSet {
             defaults.set(notifiesHealth, forKey: Keys.notifiesHealth)
@@ -38,17 +36,6 @@ final class HealthWorkoutWatcher {
         }
     }
 
-    /// Whether to notify about new Garmin activities. On by default, so it
-    /// takes effect as soon as Garmin is connected.
-    var notifiesGarmin: Bool {
-        didSet {
-            defaults.set(notifiesGarmin, forKey: Keys.notifiesGarmin)
-            Task { await syncObserving() }
-        }
-    }
-
-    /// Whether Garmin Connect has saved a workout to Health.
-    private(set) var isGarminConnected: Bool
     /// Whether Apple Health has been connected (access requested).
     private(set) var isHealthConnected = false
     /// Whether Train may post notifications.
@@ -63,8 +50,6 @@ final class HealthWorkoutWatcher {
     /// `UserDefaults` keys.
     enum Keys {
         static let notifiesHealth = "connections.health.notifyNewWorkouts"
-        static let notifiesGarmin = "connections.garmin.notifyNewActivities"
-        static let garminConnected = "connections.garmin.connectedViaHealth"
         static let anchor = "connections.health.workoutAnchor"
     }
 
@@ -94,12 +79,7 @@ final class HealthWorkoutWatcher {
         self.defaults = defaults
         self.now = now
         notifiesHealth = defaults.object(forKey: Keys.notifiesHealth) as? Bool ?? true
-        notifiesGarmin = defaults.object(forKey: Keys.notifiesGarmin) as? Bool ?? true
-        isGarminConnected = defaults.bool(forKey: Keys.garminConnected)
     }
-
-    /// Whether any switch is on.
-    var notifiesAnything: Bool { notifiesHealth || notifiesGarmin }
 
     // MARK: - Lifecycle
 
@@ -111,7 +91,6 @@ final class HealthWorkoutWatcher {
         modelContainer = container
         isHealthConnected = await observer.hasRequestedAuthorization()
         guard isHealthConnected else { return }
-        await refreshGarminConnection()
         await syncObserving()
         // Catch anything saved while Train wasn't running; on a first run
         // this only records the baseline anchor.
@@ -126,11 +105,11 @@ final class HealthWorkoutWatcher {
         notificationPermission = await notifier.permission()
     }
 
-    /// Starts or stops the observer to match the switches. The switches
-    /// call it themselves; tests await it directly.
+    /// Starts or stops the observer to match the switch. The switch calls
+    /// it itself; tests await it directly.
     func syncObserving() async {
         guard isHealthConnected else { return }
-        guard notifiesAnything else {
+        guard notifiesHealth else {
             await observer.stopObserving()
             isObserving = false
             return
@@ -145,19 +124,6 @@ final class HealthWorkoutWatcher {
         } catch {
             isObserving = false
         }
-    }
-
-    /// Marks Garmin connected when Garmin Connect has saved a workout.
-    private func refreshGarminConnection() async {
-        guard !isGarminConnected, let ids = try? await observer.workoutSourceBundleIDs() else { return }
-        if ids.contains(where: { HealthKitWorkout.isGarmin(bundleID: $0) }) {
-            markGarminConnected()
-        }
-    }
-
-    private func markGarminConnected() {
-        isGarminConnected = true
-        defaults.set(true, forKey: Keys.garminConnected)
     }
 
     // MARK: - New workouts
@@ -187,16 +153,11 @@ final class HealthWorkoutWatcher {
         if let next = result.anchor {
             defaults.set(next, forKey: Keys.anchor)
         }
-        if result.workouts.contains(where: \.isFromGarmin) {
-            markGarminConnected()
-        }
-        guard anchor != nil else { return }
+        guard anchor != nil, notifiesHealth else { return }
         let known = modelContainer.map { TrainingImporter.knownIDs(in: ModelContext($0)) } ?? []
         let worth = Self.workoutsToNotify(
             result.workouts,
             known: known,
-            notifiesHealth: notifiesHealth,
-            notifiesGarmin: notifiesGarmin,
             now: now()
         )
         let metric = modelContainer.flatMap { try? ModelContext($0).fetch(FetchDescriptor<AppConfiguration>()).first?.useMetricUnits } ?? false
@@ -204,26 +165,21 @@ final class HealthWorkoutWatcher {
         await notifier.post(notification)
     }
 
-    /// The new workouts worth a notification: cardio, recent, not already
-    /// in Train, and from a source whose switch is on. Oldest first.
+    /// The new workouts worth a notification: cardio, recent, and not
+    /// already in Train. Oldest first.
     /// - Parameters:
     ///   - workouts: Workouts new to Health since the last look.
     ///   - known: Anchors already in Train (`TrainingImporter.knownIDs`).
-    ///   - notifiesHealth: The non-Garmin switch.
-    ///   - notifiesGarmin: The Garmin switch.
     ///   - now: The current time.
     static func workoutsToNotify(
         _ workouts: [HealthKitWorkout],
         known: Set<String>,
-        notifiesHealth: Bool,
-        notifiesGarmin: Bool,
         now: Date
     ) -> [HealthKitWorkout] {
         workouts
             .filter { HealthKitWorkoutMapper.isCardio($0.activityType) }
             .filter { !known.contains($0.id) }
             .filter { now.timeIntervalSince($0.startDate) <= recentWindow }
-            .filter { $0.isFromGarmin ? notifiesGarmin : notifiesHealth }
             .sorted { $0.startDate < $1.startDate }
     }
 }

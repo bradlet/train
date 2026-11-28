@@ -44,8 +44,6 @@ struct TrainApp: App {
     @State private var csvAutoExport: CSVAutoExportTarget
     /// Keeps every auto-export target current.
     @State private var syncEngine: SyncEngine
-    /// FIT files shared into the app ("Open in Train"), waiting for review.
-    @State private var sharedFITImport: FITImportRequest?
 
     /// The coach conversation for this app session. App-scope so the transcript
     /// survives tab switches and navigation pops; deliberately not persisted,
@@ -66,18 +64,13 @@ struct TrainApp: App {
         let isUITest = CommandLine.arguments.contains("-uiTestSeed")
         let health = LiveHealthKitImportService()
         healthKitImport = health
-        // UI tests never touch HealthKit or post notifications; with
-        // `-uiTestGarminConnected` the stub reports Garmin Connect in Health.
+        // UI tests never touch HealthKit or post notifications.
         let watcher: HealthWorkoutWatcher
         if isUITest {
             let suite = "uiTest.healthWatcher"
             UserDefaults().removePersistentDomain(forName: suite)
-            let garmin = CommandLine.arguments.contains(UITestFixtures.garminConnectedArgument)
             watcher = HealthWorkoutWatcher(
-                observer: StubHealthWorkoutObserver(
-                    authorized: garmin,
-                    sourceBundleIDs: garmin ? ["com.garmin.connect.mobile"] : []
-                ),
+                observer: StubHealthWorkoutObserver(authorized: false),
                 notifier: StubNewWorkoutNotifier(),
                 defaults: UserDefaults(suiteName: suite) ?? .standard
             )
@@ -133,18 +126,10 @@ struct TrainApp: App {
                     // a cached Google session) and start syncing on saves.
                     await syncEngine.attach(modelContainer: sharedModelContainer)
                 }
-                .sheet(item: $sharedFITImport) { request in
-                    ImportFITSheet(request: request)
-                }
                 .sheet(item: $healthImportRouter.pending) { request in
                     ImportHealthKitSheet(preselected: request.workoutIDs)
                 }
                 .onOpenURL { url in
-                    // A FIT activity shared or opened from Files (#22).
-                    if url.isFileURL {
-                        sharedFITImport = FITImportRequest.reading([url]).request
-                        return
-                    }
                     // The widget's `com.bradlet.train://coach…` links open
                     // the coach chat.
                     if let entry = CoachLaunchRoute.entry(from: url) {

@@ -2,9 +2,9 @@
 //  TrainingImporter.swift
 //  Train
 //
-//  The one write path for imports (#21). Every source (CSV, Apple Health,
-//  later Garmin) hands it `TrainingRecord`s; it skips anything already in the
-//  app by `externalID`, inserts the rest stamped with a new `ImportBatch`,
+//  The one write path for imports (#21). Every source (CSV, Apple Health)
+//  hands it `TrainingRecord`s; it skips anything already in the app by
+//  `externalID`, inserts the rest stamped with a new `ImportBatch`,
 //  and can undo that batch.
 //
 

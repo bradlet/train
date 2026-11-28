@@ -69,7 +69,8 @@ enum HealthKitWorkoutMapper {
         let type = exerciseType(for: dto.activityType)
         return TrainingRecord.Cardio(
             externalID: dto.id,
-            // A Garmin activity synced through Health keeps its origin.
+            // A Garmin activity synced through Health keeps its origin
+            // (best effort: Garmin Connect's source bundle ID).
             source: (dto.isFromGarmin ? WorkoutSource.garmin : WorkoutSource.appleHealth).rawValue,
             date: dto.startDate,
             name: type.rawValue,

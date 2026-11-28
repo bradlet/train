@@ -19,7 +19,9 @@ enum WorkoutSource: String {
     case csv = "CSV"
     /// Imported from Apple Health (Apple Watch / iOS Workout app).
     case appleHealth = "Apple Exercise App"
-    /// Imported from a Garmin FIT activity file (#22).
+    /// A Garmin activity, imported through Apple Health (best effort, by
+    /// Garmin Connect's source bundle ID), or from a FIT file before #22's
+    /// FIT import was removed.
     case garmin = "Garmin"
     /// Fallback used when the persisted `source` string does not match
     /// any known case (e.g. data written by a newer app version).

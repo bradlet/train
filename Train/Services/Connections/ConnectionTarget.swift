@@ -9,7 +9,7 @@
 //  - `AutoExportTarget` mirrors the app's training out on every change
 //    (Google Sheets today; CSV auto-export joins in #23). `SyncEngine` drives
 //    these: debounce, status, retry.
-//  - `ImportSourceTarget` fetches records in (Apple Health; Garmin in #22).
+//  - `ImportSourceTarget` fetches records in (Apple Health).
 //    Imports are always the athlete's action and always go through
 //    `TrainingImporter`, so a source's "last import" is read from the
 //    import log rather than kept as live status.
@@ -23,6 +23,8 @@ enum ConnectionID: String, CaseIterable, Codable, Sendable {
     case googleSheets
     case csvFile
     case appleHealth
+    /// Only labels past FIT imports in the import log; Garmin now arrives
+    /// through Apple Health.
     case garmin
 
     /// Display name.

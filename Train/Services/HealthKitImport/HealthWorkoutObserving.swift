@@ -18,10 +18,6 @@ protocol HealthWorkoutObserving: Sendable {
     /// "connected" Apple Health). Watching never prompts for it.
     func hasRequestedAuthorization() async -> Bool
 
-    /// Bundle IDs of every app that has saved a workout to Health, used to
-    /// tell whether Garmin Connect is connected.
-    func workoutSourceBundleIDs() async throws -> Set<String>
-
     /// Starts an observer query with background delivery. `onChange` runs
     /// each time workouts change, including when iOS relaunches Train in
     /// the background; the query's completion fires after it returns.
@@ -46,19 +42,6 @@ extension LiveHealthKitImportService: HealthWorkoutObserving {
         guard HKHealthStore.isHealthDataAvailable() else { return false }
         let status = try? await store.statusForAuthorizationRequest(toShare: [], read: [HKObjectType.workoutType()])
         return status == .unnecessary
-    }
-
-    func workoutSourceBundleIDs() async throws -> Set<String> {
-        try await withCheckedThrowingContinuation { continuation in
-            let query = HKSourceQuery(sampleType: HKObjectType.workoutType(), samplePredicate: nil) { _, sources, error in
-                if let error {
-                    continuation.resume(throwing: HealthKitImportError.queryFailed(underlying: error))
-                    return
-                }
-                continuation.resume(returning: Set((sources ?? []).map(\.bundleIdentifier)))
-            }
-            store.execute(query)
-        }
     }
 
     func startObserving(onChange: @escaping @Sendable () async -> Void) async throws {
@@ -132,8 +115,6 @@ final class HealthObserverBox: @unchecked Sendable {
 actor StubHealthWorkoutObserver: HealthWorkoutObserving {
     /// Whether Health access was "requested".
     var authorized: Bool
-    /// Source bundle IDs to report.
-    var sourceBundleIDs: Set<String>
     /// Every workout "in Health", in the order they were added.
     private(set) var workouts: [HealthKitWorkout]
     /// Whether an observer query is running.
@@ -143,26 +124,19 @@ actor StubHealthWorkoutObserver: HealthWorkoutObserving {
     /// Creates a stub.
     /// - Parameters:
     ///   - authorized: Whether Health access was already requested.
-    ///   - sourceBundleIDs: Apps that saved workouts.
     ///   - workouts: Workouts already in Health.
-    init(authorized: Bool = true, sourceBundleIDs: Set<String> = [], workouts: [HealthKitWorkout] = []) {
+    init(authorized: Bool = true, workouts: [HealthKitWorkout] = []) {
         self.authorized = authorized
-        self.sourceBundleIDs = sourceBundleIDs
         self.workouts = workouts
     }
 
     /// Adds workouts as if another app saved them, and fires the observer.
     func save(_ new: [HealthKitWorkout]) async {
         workouts += new
-        for workout in new {
-            if let id = workout.sourceBundleID { sourceBundleIDs.insert(id) }
-        }
         await onChange?()
     }
 
     func hasRequestedAuthorization() async -> Bool { authorized }
-
-    func workoutSourceBundleIDs() async throws -> Set<String> { sourceBundleIDs }
 
     func startObserving(onChange: @escaping @Sendable () async -> Void) async throws {
         self.onChange = onChange

@@ -3,8 +3,9 @@
 //  Train
 //
 //  Settings → Connections (#23): one card per connection (Google Sheets, CSV,
-//  Apple Health, Garmin) with its status and actions, then the import history
-//  with Undo. Replaces the interim Settings → Data section. Sync runs through
+//  Apple Health) with its status and actions, then the import history with
+//  Undo. Garmin activities arrive through Apple Health; its card carries the
+//  how-to. Replaces the interim Settings → Data section. Sync runs through
 //  `SyncEngine`, and every import through `TrainingImporter`.
 //
 
@@ -42,11 +43,6 @@ struct ConnectionsView: View {
 
     @State private var isHealthKitImporterPresented = false
 
-    // MARK: Garmin state
-
-    @State private var isFITPickerPresented = false
-    @State private var fitImport: FITImportRequest?
-
     // MARK: Sheets state
 
     @State private var isSheetsSyncConfirmationPresented = false
@@ -62,7 +58,6 @@ struct ConnectionsView: View {
             sheetsSection
             csvSection
             healthSection
-            garminSection
             historySection
         }
         .navigationTitle("Connections")
@@ -262,15 +257,28 @@ struct ConnectionsView: View {
             }
             .accessibilityIdentifier("connections.health.notify")
             notificationsOffRow
+            garminTip
         } footer: {
             Text("Pick recent workouts to bring in. Ones already in Train are marked and skipped. When a cardio workout lands in Apple Health, Train notifies you to review it; nothing imports until you confirm.")
         }
     }
 
-    /// Shown when a notify switch is on but iOS notifications are off.
+    /// How Garmin activities reach Train: Garmin Connect writes them to
+    /// Apple Health. Train has no Garmin API connection (#35).
+    private var garminTip: some View {
+        DisclosureGroup {
+            Text("In the Garmin Connect app, open **More → Settings → Connected Apps → Apple Health** and turn on **Workouts**. Each Garmin activity then lands in Apple Health, and Train notifies you to import it.")
+                .font(.subheadline)
+        } label: {
+            Label("Using a Garmin watch?", systemImage: "applewatch")
+        }
+        .accessibilityIdentifier("connections.health.garminTip")
+    }
+
+    /// Shown when notifications are on in Train but off in iOS.
     @ViewBuilder
     private var notificationsOffRow: some View {
-        if healthWatcher.notificationPermission == .denied && healthWatcher.notifiesAnything {
+        if healthWatcher.notificationPermission == .denied && healthWatcher.notifiesHealth {
             Button {
                 if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
                     openURL(url)
@@ -280,63 +288,6 @@ struct ConnectionsView: View {
                     .font(.footnote)
             }
             .accessibilityIdentifier("connections.notificationsOff")
-        }
-    }
-
-    // MARK: - Garmin
-
-    /// FIT file import (#22), plus the zero-effort Apple Health route.
-    private var garminSection: some View {
-        @Bindable var watcher = healthWatcher
-        let last = importBatches.first { $0.source == .garmin }
-        let viaHealth = healthWatcher.isGarminConnected
-        return Section {
-            ConnectionHeaderRow(
-                id: .garmin,
-                status: viaHealth ? .connected(lastSync: nil) : nil,
-                detail: viaHealth
-                    ? "Connected through Apple Health"
-                    : last.map { "Last import \($0.date.formatted(date: .abbreviated, time: .omitted))" } ?? "FIT files, or via Apple Health"
-            )
-            if viaHealth {
-                Toggle(isOn: $watcher.notifiesGarmin) {
-                    Label("Notify me about new activities", systemImage: "bell.badge")
-                }
-                .accessibilityIdentifier("connections.garmin.notify")
-            }
-            Button {
-                isFITPickerPresented = true
-            } label: {
-                Label("Import FIT Files…", systemImage: "square.and.arrow.down.on.square")
-            }
-            .accessibilityIdentifier("connections.garmin.importFIT")
-            DisclosureGroup("Other ways to bring in Garmin activities") {
-                Text("**Share a FIT file:** in Garmin Connect on the web, open an activity, choose ⚙︎ → **Export Original**, then open the file with Train.")
-                Text("**Through Apple Health:** in the Garmin Connect app, open **More → Settings → Connected Apps → Apple Health** and turn on **Workouts**. Train then notifies you after each activity, ready to review and import.")
-            }
-            .font(.subheadline)
-            .accessibilityIdentifier("connections.garmin.how")
-        } footer: {
-            Text(viaHealth
-                 ? "Garmin activities reach Train through Apple Health, and Train notifies you after each cardio activity. Import each activity one way only: through Health or as a FIT file, not both. Strength sessions stay out: log lifts in Strength."
-                 : "Activities already in Train are marked and skipped. Strength sessions stay out: log lifts in Strength.")
-        }
-        .background(
-            Color.clear.fileImporter(
-                isPresented: $isFITPickerPresented,
-                allowedContentTypes: [GarminFITTarget.fitType],
-                allowsMultipleSelection: true
-            ) { result in
-                switch result {
-                case .failure(let error):
-                    errorMessage = "Couldn't open the files: \(error.localizedDescription)"
-                case .success(let urls):
-                    fitImport = FITImportRequest.reading(urls).request
-                }
-            }
-        )
-        .sheet(item: $fitImport) { request in
-            ImportFITSheet(request: request)
         }
     }
 
