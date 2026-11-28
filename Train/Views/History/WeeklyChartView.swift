@@ -198,11 +198,18 @@ struct WeeklyChartView: View {
                         .lineStyle(run.isBridge
                                    ? StrokeStyle(lineWidth: 1.5, dash: [3, 4])
                                    : StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                        .symbol {
-                            if showsSymbols && !run.isBridge {
-                                Circle().fill(Color.accentColor).frame(width: 5, height: 5)
-                            }
-                        }
+                    }
+                }
+                // Dots are their own marks, never a view-based `.symbol { }`
+                // (see `ChartSeriesBuilder.symbolPoints`).
+                ForEach(ChartSeriesBuilder.symbolPoints(runs, showsSymbols: showsSymbols)) { point in
+                    if let value = point.value {
+                        PointMark(
+                            x: .value("Week", point.weekStart),
+                            y: .value("Value", value)
+                        )
+                        .foregroundStyle(Color.accentColor)
+                        .symbolSize(20)
                     }
                 }
                 // A one-point run has a zero-length path and so draws nothing.

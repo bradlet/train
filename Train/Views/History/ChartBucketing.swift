@@ -189,4 +189,21 @@ enum ChartSeriesBuilder {
             return runs
         }
     }
+
+    /// The points that get a dot drawn as an explicit `PointMark`: every
+    /// point of every data run when symbols are shown (bridges never get
+    /// dots), else none. Singletons are excluded — they always draw their
+    /// own, larger dot.
+    ///
+    /// Dots are separate marks rather than a view-based `.symbol { }` on the
+    /// line: a symbol closure that sometimes yields no view (symbols off past
+    /// 26 points, which the 1Y and All scales cross) trips an assertion in
+    /// SwiftUI's `CanvasSymbols` on iOS 27 and crashes the app.
+    /// - Parameters:
+    ///   - runs: The drawable runs.
+    ///   - showsSymbols: Whether the chart shows point symbols.
+    static func symbolPoints(_ runs: [ChartRun], showsSymbols: Bool) -> [WeeklyMetricPoint] {
+        guard showsSymbols else { return [] }
+        return runs.filter { !$0.isBridge && !$0.isSingleton }.flatMap(\.points)
+    }
 }
