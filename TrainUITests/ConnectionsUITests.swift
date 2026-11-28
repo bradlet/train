@@ -44,40 +44,28 @@ final class ConnectionsUITests: XCTestCase {
             XCTAssertTrue(app.descendants(matching: .any)["connections.\(id)"].waitForExistence(timeout: 3), "\(id) card")
         }
         for id in ["settings.enableSheetsSync", "settings.exportWorkouts", "settings.importWorkouts",
-                   "connections.csvAutoExport.setUp", "settings.importHealth", "connections.garmin.importFIT"] {
+                   "connections.csvAutoExport.setUp", "settings.importHealth"] {
             let button = app.buttons[id]
             for _ in 0..<4 where !button.exists { app.swipeUp() }
             XCTAssertTrue(button.exists, "\(id) should be on the dashboard")
         }
-        app.swipeUp()
-        XCTAssertTrue(app.descendants(matching: .any)["connections.garmin"].exists, "Garmin card")
+        XCTAssertFalse(app.descendants(matching: .any)["connections.garmin"].exists, "Garmin has no card of its own")
     }
 
-    /// Apple Health offers new-workout notifications, on by default; the
-    /// Garmin switch only appears once Garmin is connected through Health.
+    /// Apple Health offers new-workout notifications, on by default, and
+    /// tells Garmin users how their activities get there.
     @MainActor
-    func testNewWorkoutNotificationsAreOnByDefault() {
+    func testHealthNotifiesByDefaultAndCarriesTheGarminTip() {
         let app = launch()
         openConnections(app)
         let healthSwitch = app.switches["connections.health.notify"]
         for _ in 0..<4 where !healthSwitch.isHittable { app.swipeUp() }
         XCTAssertTrue(healthSwitch.exists)
         XCTAssertEqual(healthSwitch.value as? String, "1")
-        app.swipeUp()
-        XCTAssertFalse(app.switches["connections.garmin.notify"].exists, "No Garmin switch before Garmin is connected")
-    }
-
-    /// Garmin writing to Health shows Garmin connected, with its notify
-    /// switch already on.
-    @MainActor
-    func testGarminConnectedThroughHealthNotifiesByDefault() {
-        let app = launch(["-uiTestGarminConnected"])
-        openConnections(app)
-        let garminSwitch = app.switches["connections.garmin.notify"]
-        for _ in 0..<6 where !garminSwitch.isHittable { app.swipeUp() }
-        XCTAssertTrue(garminSwitch.waitForExistence(timeout: 3))
-        XCTAssertEqual(garminSwitch.value as? String, "1")
-        XCTAssertTrue(app.staticTexts["Connected through Apple Health"].exists)
+        let tip = app.descendants(matching: .any)["connections.health.garminTip"]
+        for _ in 0..<4 where !tip.isHittable { app.swipeUp() }
+        XCTAssertTrue(tip.exists, "Garmin tip under Apple Health")
+        XCTAssertFalse(app.switches["connections.garmin.notify"].exists, "No separate Garmin switch")
     }
 
     @MainActor
