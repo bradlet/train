@@ -86,4 +86,79 @@ final class MovementGroupUITests: XCTestCase {
         XCTAssertTrue(member.waitForExistence(timeout: 5), "the group card lands on the day")
         XCTAssertEqual(member.label, "Up next: Standing Calf Raise")
     }
+
+    // MARK: - Movement Groups screen
+
+    /// Opens Strength → More → Movement Groups.
+    @MainActor
+    private func openMovementGroups(_ app: XCUIApplication) {
+        app.buttons["strength.moreMenu"].tap()
+        let item = app.buttons["strength.movementGroups"]
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        item.tap()
+        XCTAssertTrue(app.buttons["movementGroups.new"].waitForExistence(timeout: 5))
+    }
+
+    /// Deleting a default the board plans turns its card into the lift that
+    /// was up next, and Restore brings the default back.
+    @MainActor
+    func testDeletingADefaultKeepsTheCardsUpNextLiftAndRestores() {
+        let app = launchOnTomorrow()
+        XCTAssertTrue(app.staticTexts["strengthCard.member.Chest Press"].waitForExistence(timeout: 5))
+        openMovementGroups(app)
+
+        let row = app.buttons["movementGroups.group.Chest Press"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "defaults are listed like any group")
+        row.swipeLeft()
+        app.buttons["Delete"].tap()
+        let confirm = app.buttons["movementGroups.confirmDelete"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5), "the deleted default leaves the list")
+
+        // Restore sits below the last group.
+        let restore = app.buttons["movementGroups.restoreDefaults"]
+        for _ in 0..<3 where !restore.exists { app.swipeUp() }
+        XCTAssertTrue(restore.waitForExistence(timeout: 5))
+        restore.tap()
+        XCTAssertFalse(restore.waitForExistence(timeout: 2), "nothing left to restore")
+        for _ in 0..<3 where !row.exists { app.swipeDown() }
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "Restore brings the default back")
+
+        app.buttons["movementGroups.done"].tap()
+        XCTAssertFalse(app.staticTexts["strengthCard.member.Chest Press"].exists, "the card no longer plans the group")
+        let card = app.buttons.containing(NSPredicate(format: "identifier BEGINSWITH 'strengthCard.'"))
+            .matching(NSPredicate(format: "label CONTAINS 'Barbell Bench Press'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "the card became its up-next lift")
+    }
+
+    /// A new group can hold any exercises the athlete picks.
+    @MainActor
+    func testCreatingAGroupWithAnyExercises() {
+        let app = launchOnTomorrow()
+        openMovementGroups(app)
+        app.buttons["movementGroups.new"].tap()
+
+        let name = app.textFields["groupEditor.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("Finisher")
+        app.buttons["groupEditor.addMembers"].tap()
+        // A squat, then a core exercise: nothing restricts a group to one
+        // pattern. (Both sit at the top of the list — the squat by name, the
+        // rollout first among the other patterns once the squat is in.)
+        for id in ["back-squat", "ab-wheel-rollout"] {
+            let candidate = app.buttons["groupEditor.candidate.\(id)"]
+            XCTAssertTrue(candidate.waitForExistence(timeout: 5), "\(id) is offered")
+            candidate.tap()
+            XCTAssertTrue(candidate.waitForNonExistence(timeout: 5), "an added exercise leaves the candidates")
+        }
+        app.buttons["groupEditor.doneAdding"].tap()
+        XCTAssertTrue(app.buttons["Pause Ab Wheel Rollout"].waitForExistence(timeout: 5), "both exercises are members")
+        app.buttons["groupEditor.save"].tap()
+
+        let row = app.buttons["movementGroups.group.Finisher"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "the new group is listed")
+        XCTAssertTrue(row.label.contains("Back Squat") && row.label.contains("Ab Wheel Rollout"))
+    }
 }

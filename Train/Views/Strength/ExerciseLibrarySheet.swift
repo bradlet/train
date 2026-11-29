@@ -156,10 +156,7 @@ struct ExerciseLibrarySheet: View {
                 UserExerciseFormSheet()
             }
             .sheet(item: $editingGroup) { request in
-                MovementGroupEditorSheet(group: request.group, title: request.title, provider: provider) { edited in
-                    MovementGroupStore.save(edited, in: modelContext)
-                    loadGroups()
-                }
+                groupEditor(for: request)
             }
         }
         .task { await load() }
@@ -176,13 +173,33 @@ struct ExerciseLibrarySheet: View {
         }
     }
 
-    /// Reloads the groups from the context (after an edit).
+    /// Reloads the groups from the context (after an edit), by name —
+    /// defaults and the athlete's own alike.
     private func loadGroups() {
-        groups = Array(StrengthSlotResolver.groups(in: modelContext).values)
-            .sorted { lhs, rhs in
-                if lhs.isBuiltIn != rhs.isBuiltIn { return lhs.isBuiltIn }
-                return lhs.name < rhs.name
-            }
+        groups = StrengthSlotResolver.orderedGroups(in: modelContext)
+    }
+
+    /// The group editor, with Reset to Default for an edited default.
+    /// Deleting lives on the Movement Groups screen (Strength → More), not
+    /// here: the editor opens over a pushed group page that would be left
+    /// offering a deleted group.
+    private func groupEditor(for request: GroupEditRequest) -> some View {
+        let id = request.group.id
+        let isEditedDefault = request.group.isBuiltIn
+            && groups.contains { $0.id == id }
+            && request.group != MovementGroupCatalog.bundled.first { $0.id == id }
+        return MovementGroupEditorSheet(
+            group: request.group,
+            title: request.title,
+            provider: provider,
+            onReset: isEditedDefault ? {
+                MovementGroupStore.revert(id, in: modelContext)
+                loadGroups()
+            } : nil
+        ) { edited in
+            MovementGroupStore.save(edited, in: modelContext)
+            loadGroups()
+        }
     }
 
     // MARK: - Muscle Group Filter

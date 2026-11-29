@@ -33,6 +33,8 @@ struct StrengthTrainingView: View {
     @AppStorage("placementDismissed") private var dismissedRaw = ""
     /// Whether the Arrange sheet is shown.
     @State private var showArrange = false
+    /// Whether the Movement Groups screen is shown.
+    @State private var showMovementGroups = false
     /// Undo state for the last arrangement.
     @State private var arrangeUndo: [UUID: Int]?
 
@@ -152,6 +154,12 @@ struct StrengthTrainingView: View {
                     }
                     .accessibilityIdentifier("strength.arrangeWeek")
                     Button {
+                        showMovementGroups = true
+                    } label: {
+                        Label("Movement Groups", systemImage: "arrow.triangle.2.circlepath")
+                    }
+                    .accessibilityIdentifier("strength.movementGroups")
+                    Button {
                         toggleLightWeek()
                     } label: {
                         Label(isLightWeek ? "End Light Week" : "Take a Light Week", systemImage: "leaf")
@@ -162,6 +170,9 @@ struct StrengthTrainingView: View {
                 }
                 .accessibilityIdentifier("strength.moreMenu")
             }
+        }
+        .sheet(isPresented: $showMovementGroups) {
+            MovementGroupsView()
         }
         .sheet(isPresented: $showArrange) {
             ArrangeWeekSheet(
@@ -442,9 +453,7 @@ struct StrengthTrainingView: View {
 
     /// Every movement group, built-in and the athlete's, by id.
     private var movementGroups: [String: MovementGroup] {
-        StrengthSlotResolver.byID(MovementGroupCatalog.merged(
-            builtIns: MovementGroupCatalog.bundled, user: userGroups.map(\.group)
-        ))
+        StrengthSlotResolver.byID(StrengthSlotResolver.orderedGroups(rows: userGroups))
     }
 
     /// Adds a movement group to the end of the selected day's active plan.
