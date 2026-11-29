@@ -79,9 +79,7 @@ struct HomeView: View {
 
     /// The hybrid week strip and its hints (#19).
     private var hybridWeekSection: some View {
-        let groups = StrengthSlotResolver.byID(MovementGroupCatalog.merged(
-            builtIns: MovementGroupCatalog.bundled, user: userGroups.map(\.group)
-        ))
+        let groups = StrengthSlotResolver.byID(StrengthSlotResolver.orderedGroups(rows: userGroups))
         let days = HybridWeek.days(
             cardio: allExercises, cards: allStrengthExercises, records: allStrengthRecords,
             groups: groups, now: Date(), firstWeekday: weekStartDay
@@ -103,9 +101,7 @@ struct HomeView: View {
 
     /// Whether Today shows the "key workout first" cue (#25).
     private var showsStackCue: Bool {
-        let groups = StrengthSlotResolver.byID(MovementGroupCatalog.merged(
-            builtIns: MovementGroupCatalog.bundled, user: userGroups.map(\.group)
-        ))
+        let groups = StrengthSlotResolver.byID(StrengthSlotResolver.orderedGroups(rows: userGroups))
         let load = PlacementRules.laneLoads(todayStrength, groups: groups, library: MuscleBalance.bundledLibraryByID)[Date().weekdayIndex]
         let cardio: CardioDayClass = todayAerobic.contains(where: \.isKeyWorkout) ? .key : (todayAerobic.isEmpty ? .rest : .easy)
         return PlacementRules.showsStackCue(load: load, cardio: cardio, strategy: keyDayStrategy)
@@ -176,9 +172,7 @@ struct HomeView: View {
                         showsStackCue: showsStackCue,
                         groupAssignments: GroupRotation.assignments(
                             slots: allStrengthExercises,
-                            groups: StrengthSlotResolver.byID(MovementGroupCatalog.merged(
-                                builtIns: MovementGroupCatalog.bundled, user: userGroups.map(\.group)
-                            )),
+                            groups: StrengthSlotResolver.byID(StrengthSlotResolver.orderedGroups(rows: userGroups)),
                             records: allStrengthRecords,
                             now: Date(),
                             firstWeekday: weekStartDay

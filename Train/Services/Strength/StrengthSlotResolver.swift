@@ -57,11 +57,33 @@ struct LiftTarget: Equatable, Hashable {
 /// Resolves cards to the lifts they record, reading from a context.
 enum StrengthSlotResolver {
 
-    /// Every group, built-in and the athlete's, by id.
+    /// Every group, built-in and the athlete's, by id. Deleted defaults are
+    /// left out.
     /// - Parameter context: The context to read `UserMovementGroup` rows from.
     static func groups(in context: ModelContext) -> [String: MovementGroup] {
+        byID(orderedGroups(in: context))
+    }
+
+    /// Every group, built-in and the athlete's, sorted by name (deleted
+    /// defaults left out) — the order lists show them in.
+    /// - Parameter context: The context to read `UserMovementGroup` rows from.
+    static func orderedGroups(in context: ModelContext) -> [MovementGroup] {
         let rows = (try? context.fetch(FetchDescriptor<UserMovementGroup>(sortBy: [SortDescriptor(\.createdAt)]))) ?? []
-        return byID(MovementGroupCatalog.merged(builtIns: MovementGroupCatalog.bundled, user: rows.map(\.group)))
+        return orderedGroups(rows: rows)
+    }
+
+    /// Every group from already-fetched rows (for views that `@Query` them),
+    /// sorted by name. Duplicate rows from sync resolve to the oldest, so a
+    /// tombstone applies only when the oldest row for its id carries it.
+    /// - Parameter rows: The athlete's rows, oldest first.
+    static func orderedGroups(rows: [UserMovementGroup]) -> [MovementGroup] {
+        var seen = Set<String>()
+        var user: [MovementGroup] = []
+        var deleted = Set<String>()
+        for row in rows where seen.insert(row.groupID).inserted {
+            if row.isTombstone { deleted.insert(row.groupID) } else { user.append(row.group) }
+        }
+        return MovementGroupCatalog.merged(builtIns: MovementGroupCatalog.bundled, user: user, deletedIDs: deleted)
     }
 
     /// Groups keyed by id.
@@ -125,6 +147,7 @@ enum MovementGroupStore {
         )
         if let existing = (try? context.fetch(descriptor))?.first {
             existing.update(from: group)
+            existing.isTombstone = false
         } else {
             context.insert(UserMovementGroup(group))
         }
@@ -153,6 +176,75 @@ enum MovementGroupStore {
     static func revert(_ groupID: String, in context: ModelContext) {
         guard groupID.hasPrefix(MovementGroup.builtInPrefix) else { return }
         let descriptor = FetchDescriptor<UserMovementGroup>(predicate: #Predicate { $0.groupID == groupID })
+        for row in (try? context.fetch(descriptor)) ?? [] { context.delete(row) }
+    }
+
+    /// The board cards that plan a group.
+    /// - Parameters:
+    ///   - groupID: The group's id.
+    ///   - context: The context to read cards from.
+    static func cardsPlanning(_ groupID: String, in context: ModelContext) -> [StrengthExercise] {
+        let descriptor = FetchDescriptor<StrengthExercise>(
+            predicate: #Predicate { $0.groupID == groupID },
+            sortBy: [SortDescriptor(\.weekdayIndex), SortDescriptor(\.sortOrder)]
+        )
+        return (try? context.fetch(descriptor)) ?? []
+    }
+
+    /// Deletes a group. Every card planning it becomes a plain card for the
+    /// member that was up next, keeping its plan and target; records are
+    /// untouched (history belongs to the lift). The athlete's own group's
+    /// rows are deleted; a default gets a tombstone so the bundled catalog
+    /// doesn't bring it back.
+    /// - Parameters:
+    ///   - groupID: The group to delete.
+    ///   - context: The context to write to.
+    ///   - now: The current moment, for the up-next member.
+    ///   - firstWeekday: Calendar weekday convention (1=Sunday ... 7=Saturday).
+    /// - Returns: How many cards were converted.
+    @discardableResult
+    static func delete(_ groupID: String, in context: ModelContext, now: Date = Date(), firstWeekday: Int) -> Int {
+        let cards = cardsPlanning(groupID, in: context)
+        let targets = StrengthSlotResolver.targets(for: cards, in: context, now: now, firstWeekday: firstWeekday)
+        for card in cards {
+            let target = targets[card.id] ?? LiftTarget(slot: card)
+            card.groupID = nil
+            card.libraryExerciseID = target.libraryExerciseID.flatMap { $0.isEmpty ? nil : $0 }
+            card.name = target.name
+            card.muscleGroup = target.muscleGroup
+            StrengthLiftRegistry.findOrCreate(for: target, metric: target.defaultMetric, in: context)
+        }
+
+        let descriptor = FetchDescriptor<UserMovementGroup>(
+            predicate: #Predicate { $0.groupID == groupID },
+            sortBy: [SortDescriptor(\.createdAt)]
+        )
+        let rows = (try? context.fetch(descriptor)) ?? []
+        if groupID.hasPrefix(MovementGroup.builtInPrefix) {
+            if let tombstone = rows.first {
+                tombstone.isTombstone = true
+                rows.dropFirst().forEach(context.delete)
+            } else if let builtIn = MovementGroupCatalog.bundled.first(where: { $0.id == groupID }) {
+                let tombstone = UserMovementGroup(builtIn)
+                tombstone.isTombstone = true
+                context.insert(tombstone)
+            }
+        } else {
+            rows.forEach(context.delete)
+        }
+        return cards.count
+    }
+
+    /// Whether any default group has been deleted (so "Restore" has work).
+    static func hasDeletedDefaults(in context: ModelContext) -> Bool {
+        let descriptor = FetchDescriptor<UserMovementGroup>(predicate: #Predicate { $0.isTombstone == true })
+        return ((try? context.fetchCount(descriptor)) ?? 0) > 0
+    }
+
+    /// Brings back every deleted default by removing its tombstone. Edits to
+    /// defaults and the athlete's own groups are left alone.
+    static func restoreDefaults(in context: ModelContext) {
+        let descriptor = FetchDescriptor<UserMovementGroup>(predicate: #Predicate { $0.isTombstone == true })
         for row in (try? context.fetch(descriptor)) ?? [] { context.delete(row) }
     }
 }

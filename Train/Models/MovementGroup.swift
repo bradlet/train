@@ -5,8 +5,9 @@
 //  Movement groups (#24): plan a *movement* (Chest Press) instead of one lift
 //  (Barbell Bench Press), and the board rotates which member comes up. A
 //  group is a value type merged from the bundled catalog
-//  (`StrengthMovementGroups.json`) and the athlete's own `UserMovementGroup`
-//  rows, which also hold every edit to a built-in (copy-on-write). Each member
+//  (`StrengthMovementGroups.json`, only the default starting set) and the
+//  athlete's own `UserMovementGroup` rows, which also hold every edit to a
+//  default (copy-on-write) and every deleted default (tombstone). Each member
 //  is an ordinary lift with its own history, so machine press and barbell
 //  bench numbers never mix. Rotation is computed by `GroupRotation`.
 //
@@ -176,21 +177,26 @@ enum MovementGroupCatalog {
         }
     }
 
-    /// Merges the built-ins with the athlete's groups: a user row with a
-    /// built-in's id replaces it (copy-on-write edits), the rest are added.
-    /// Order: built-ins in catalog order, then the athlete's by name.
+    /// Merges the built-ins with the athlete's groups. The built-ins are only
+    /// the starting set: a user row with a built-in's id replaces it
+    /// (copy-on-write edits), a deleted default is dropped, and the rest are
+    /// added. Defaults and the athlete's own groups are ordinary groups, so
+    /// all of them sort together by name.
     /// - Parameters:
     ///   - builtIns: The bundled groups.
     ///   - user: The athlete's groups, including edited built-ins.
-    static func merged(builtIns: [MovementGroup], user: [MovementGroup]) -> [MovementGroup] {
-        var overrides: [String: MovementGroup] = [:]
-        for group in user where overrides[group.id] == nil { overrides[group.id] = group }
-        let builtInIDs = Set(builtIns.map(\.id))
-        let edited = builtIns.map { overrides[$0.id] ?? $0 }
-        let own = user.filter { !builtInIDs.contains($0.id) }
+    ///   - deletedIDs: Ids of deleted defaults (tombstones), never shown.
+    static func merged(builtIns: [MovementGroup], user: [MovementGroup], deletedIDs: Set<String> = []) -> [MovementGroup] {
         var seen = Set<String>()
-        let ownUnique = own.filter { seen.insert($0.id).inserted }.sorted { $0.name < $1.name }
-        return edited + ownUnique
+        let userUnique = user.filter { seen.insert($0.id).inserted }
+        let userIDs = Set(userUnique.map(\.id))
+        let defaults = builtIns.filter { !userIDs.contains($0.id) }
+        return (defaults + userUnique)
+            .filter { !deletedIDs.contains($0.id) }
+            .sorted { lhs, rhs in
+                let order = lhs.name.localizedCaseInsensitiveCompare(rhs.name)
+                return order == .orderedSame ? lhs.id < rhs.id : order == .orderedAscending
+            }
     }
 
     /// The bundled library, decoded once (synchronously — it ships in the

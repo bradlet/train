@@ -23,9 +23,7 @@ struct GroupProgressView: View {
 
     /// The group, built-in or the athlete's.
     private var group: MovementGroup? {
-        StrengthSlotResolver.byID(MovementGroupCatalog.merged(
-            builtIns: MovementGroupCatalog.bundled, user: userGroups.map(\.group)
-        ))[groupID]
+        StrengthSlotResolver.byID(StrengthSlotResolver.orderedGroups(rows: userGroups))[groupID]
     }
 
     var body: some View {

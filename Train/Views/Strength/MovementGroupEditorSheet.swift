@@ -5,8 +5,9 @@
 //  Create or edit a movement group (#24): name, members (add from the
 //  library with same-pattern lifts suggested first, reorder, pause, remove),
 //  and the rotation toggle (shuffle within a block / one member per block,
-//  with the block length in weeks). Editing a built-in saves the athlete's
-//  own copy; the caller does the writing through `MovementGroupStore`.
+//  with the block length in weeks), plus Reset to Default and Delete Group.
+//  Defaults are ordinary groups the athlete owns; editing one saves their
+//  own copy. The caller does the writing through `MovementGroupStore`.
 //
 
 import SwiftUI
@@ -54,6 +55,18 @@ enum MovementGroupDraft {
         }
     }
 
+    /// The delete confirmation's message: which days plan the group and that
+    /// those cards become their up-next lift. `nil` when no card plans it.
+    /// - Parameter cards: The cards planning the group.
+    static func deleteImpact(cards: [StrengthExercise]) -> String? {
+        let days = Array(Set(cards.map(\.weekdayIndex))).sorted()
+            .filter { Calendar.current.shortWeekdaySymbols.indices.contains($0) }
+            .map { Calendar.current.shortWeekdaySymbols[$0] }
+        guard !days.isEmpty else { return nil }
+        let list = days.count == 1 ? days[0] : days.dropLast().joined(separator: ", ") + " and " + days[days.count - 1]
+        return "It's planned on \(list). Those cards become the lift that's up next, and every lift keeps its history."
+    }
+
     /// Pauses or resumes a member.
     static func togglePaused(_ liftKey: String, in group: inout MovementGroup) {
         if group.pausedLiftKeys.contains(liftKey) {
@@ -94,27 +107,46 @@ struct MovementGroupEditorSheet: View {
     let title: String
     /// Called with the edited group on Save.
     let onSave: (MovementGroup) -> Void
+    /// Called when the athlete deletes the group; `nil` hides Delete (a new
+    /// group has nothing to delete).
+    var onDelete: (() -> Void)? = nil
+    /// Called to restore an edited default to the shipped version; `nil`
+    /// hides Reset to Default.
+    var onReset: (() -> Void)? = nil
+    /// What deleting does to the board, for the confirmation, e.g. "Used on
+    /// Mon and Thu …". `nil` when no card plans the group.
+    var deleteImpact: String? = nil
 
     @Environment(\.dismiss) private var dismiss
     @State private var group: MovementGroup
     @State private var library: [LibraryExercise] = []
     @State private var isAddingMembers = false
+    @State private var confirmDelete = false
 
     /// Creates the editor.
     /// - Parameters:
     ///   - group: The group to start from.
     ///   - title: The navigation title.
     ///   - provider: Library source for adding members.
+    ///   - deleteImpact: What deleting does to the board, if anything.
+    ///   - onReset: Restores an edited default; `nil` hides the button.
+    ///   - onDelete: Deletes the group; `nil` hides the button.
     ///   - onSave: Called with the edited group.
     init(
         group: MovementGroup,
         title: String,
         provider: any ExerciseLibraryProvider = .default,
+        deleteImpact: String? = nil,
+        onReset: (() -> Void)? = nil,
+        onDelete: (() -> Void)? = nil,
         onSave: @escaping (MovementGroup) -> Void
     ) {
         self._group = State(initialValue: group)
         self.title = title
         self.provider = provider
+        self.deleteImpact = deleteImpact
+        self.onReset = onReset
+        self.onDelete = onDelete
         self.onSave = onSave
     }
 
@@ -127,13 +159,34 @@ struct MovementGroupEditorSheet: View {
                 }
                 membersSection
                 rotationSection
-                if group.isBuiltIn {
+                if onReset != nil || onDelete != nil {
                     Section {
-                        EmptyView()
-                    } footer: {
-                        Text("This is a built-in group. Your changes are saved as your own copy.")
+                        if let onReset {
+                            Button("Reset to Default") {
+                                onReset()
+                                dismiss()
+                            }
+                            .accessibilityIdentifier("groupEditor.reset")
+                        }
+                        if onDelete != nil {
+                            Button("Delete Group", role: .destructive) { confirmDelete = true }
+                                .accessibilityIdentifier("groupEditor.delete")
+                        }
                     }
                 }
+            }
+            .confirmationDialog(
+                "Delete \(group.name.isEmpty ? "this group" : group.name)?",
+                isPresented: $confirmDelete,
+                titleVisibility: .visible
+            ) {
+                Button("Delete Group", role: .destructive) {
+                    onDelete?()
+                    dismiss()
+                }
+                .accessibilityIdentifier("groupEditor.confirmDelete")
+            } message: {
+                Text(deleteImpact ?? "Your lifts keep their history.")
             }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)

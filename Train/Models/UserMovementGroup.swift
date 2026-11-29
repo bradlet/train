@@ -2,9 +2,10 @@
 //  UserMovementGroup.swift
 //  Train
 //
-//  The athlete's own movement groups (#24), and every edit to a built-in:
+//  The athlete's own movement groups (#24), and every edit to a default:
 //  editing a bundled group writes a row with the built-in's id
-//  (copy-on-write), so app updates never overwrite the athlete's changes.
+//  (copy-on-write), so app updates never overwrite the athlete's changes,
+//  and deleting one writes a tombstone row (`isTombstone`).
 //  Read and written as a `MovementGroup` value through `group` / `update`.
 //  CloudKit-safe: every field defaulted, arrays stored as JSON `Data`
 //  (like `UserLibraryExercise.secondaryMuscleGroupsData`).
@@ -38,6 +39,11 @@ final class UserMovementGroup {
     var heldBlockIndex: Int? = nil
     /// Creation timestamp, for duplicate resolution and stable order.
     var createdAt: Date = Date()
+    /// A deleted default: a row with a built-in's id and this set hides that
+    /// group on every synced device (the bundled catalog would otherwise
+    /// bring it back). The athlete's own groups are deleted outright and
+    /// never carry it. Saving the group again clears it.
+    var isTombstone: Bool = false
 
     /// Creates a row holding `group`.
     /// - Parameter group: The group to store.

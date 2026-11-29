@@ -96,7 +96,7 @@ struct StrengthProgressView: View {
 
     /// Built-in and athlete groups.
     private var allGroups: [MovementGroup] {
-        MovementGroupCatalog.merged(builtIns: MovementGroupCatalog.bundled, user: userGroups.map(\.group))
+        StrengthSlotResolver.orderedGroups(rows: userGroups)
     }
 
     /// "This week: 6 lifts · 2 days".

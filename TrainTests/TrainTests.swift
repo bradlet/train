@@ -5526,7 +5526,25 @@ struct MovementGroupTests {
         edited.name = "My Row"
         let own = MovementGroup(id: "user-group-1", name: "Arms", members: [GroupMember(entry("curl"))])
         let merged = MovementGroupCatalog.merged(builtIns: [builtIn], user: [own, edited])
-        #expect(merged.map(\.name) == ["My Row", "Arms"])
+        #expect(merged.map(\.name) == ["Arms", "My Row"], "defaults and own groups sort together by name")
+    }
+
+    @Test func mergedDropsDeletedDefaults() {
+        let row = MovementGroup(id: "group-row", name: "Row", members: [GroupMember(entry("row"))])
+        let squat = MovementGroup(id: "group-squat", name: "Squat", members: [GroupMember(entry("squat"))])
+        let merged = MovementGroupCatalog.merged(builtIns: [row, squat], user: [], deletedIDs: ["group-row"])
+        #expect(merged.map(\.id) == ["group-squat"])
+    }
+
+    @Test func userRowIsTombstoneDefaultsAndPersists() throws {
+        let container = ModelContainerFactory.makePreviewContainer()
+        let context = ModelContext(container)
+        let row = UserMovementGroup(MovementGroup(id: "group-row", name: "Row", members: []))
+        #expect(!row.isTombstone)
+        row.isTombstone = true
+        context.insert(row)
+        try context.save()
+        #expect(try ModelContext(container).fetch(FetchDescriptor<UserMovementGroup>()).first?.isTombstone == true)
     }
 
     @Test func activeMembersSkipPausedButNeverEmpty() {
@@ -5739,6 +5757,24 @@ struct MovementGroupDraftTests {
         LibraryExercise(id: id, name: id.capitalized, details: "", muscleGroup: .chest, equipment: "", difficulty: "Beginner", pattern: pattern)
     }
 
+    @Test func deleteImpactNamesEachDayOnceInWeekOrder() {
+        func card(_ day: Int) -> StrengthExercise {
+            let card = StrengthExercise(name: "Row", groupID: "group-row")
+            card.weekdayIndex = day
+            return card
+        }
+        let symbols = Calendar.current.shortWeekdaySymbols
+        let message = MovementGroupDraft.deleteImpact(cards: [card(4), card(1), card(4)])
+        #expect(message?.hasPrefix("It's planned on \(symbols[1]) and \(symbols[4]).") == true)
+        #expect(message?.contains("up next") == true)
+        let three = MovementGroupDraft.deleteImpact(cards: [card(5), card(0), card(3)])
+        #expect(three?.hasPrefix("It's planned on \(symbols[0]), \(symbols[3]) and \(symbols[5]).") == true)
+    }
+
+    @Test func deleteImpactIsNilWhenNothingPlansTheGroup() {
+        #expect(MovementGroupDraft.deleteImpact(cards: []) == nil)
+    }
+
     @Test func saveNeedsANameAndAMember() {
         var group = MovementGroup(id: "g", name: " ", members: [])
         #expect(!MovementGroupDraft.canSave(group))
@@ -5887,6 +5923,114 @@ struct MovementGroupStoreTests {
         MovementGroupStore.revert(own.id, in: context)
         let left = try context.fetch(FetchDescriptor<UserMovementGroup>()).map(\.groupID)
         #expect(left == [own.id])
+    }
+
+    // MARK: Delete (defaults are ordinary groups)
+
+    @Test func deletingADefaultTombstonesIt() throws {
+        let context = ModelContext(ModelContainerFactory.makePreviewContainer())
+        MovementGroupStore.delete("group-row", in: context, firstWeekday: 1)
+        #expect(StrengthSlotResolver.groups(in: context)["group-row"] == nil)
+        let rows = try context.fetch(FetchDescriptor<UserMovementGroup>())
+        #expect(rows.map(\.groupID) == ["group-row"])
+        #expect(rows[0].isTombstone)
+        #expect(MovementGroupStore.hasDeletedDefaults(in: context))
+    }
+
+    @Test func deletingAnEditedDefaultTombstonesItsCopy() throws {
+        let context = ModelContext(ModelContainerFactory.makePreviewContainer())
+        var group = try #require(MovementGroupCatalog.bundled.first { $0.id == "group-row" })
+        group.name = "My Rows"
+        MovementGroupStore.save(group, in: context)
+        MovementGroupStore.delete("group-row", in: context, firstWeekday: 1)
+        let rows = try context.fetch(FetchDescriptor<UserMovementGroup>())
+        #expect(rows.count == 1, "the copy becomes the tombstone, no second row")
+        #expect(StrengthSlotResolver.groups(in: context)["group-row"] == nil)
+    }
+
+    @Test func deletingAnOwnGroupRemovesItsRow() throws {
+        let context = ModelContext(ModelContainerFactory.makePreviewContainer())
+        let builtIn = try #require(MovementGroupCatalog.bundled.first)
+        let own = MovementGroup(id: MovementGroup.userPrefix + "x", name: "Mine", members: builtIn.members)
+        MovementGroupStore.save(own, in: context)
+        MovementGroupStore.delete(own.id, in: context, firstWeekday: 1)
+        #expect(try context.fetch(FetchDescriptor<UserMovementGroup>()).isEmpty)
+        #expect(StrengthSlotResolver.groups(in: context)[own.id] == nil)
+        #expect(!MovementGroupStore.hasDeletedDefaults(in: context))
+    }
+
+    @Test func deletingTurnsCardsIntoTheirUpNextLift() throws {
+        let context = ModelContext(ModelContainerFactory.makePreviewContainer())
+        let group = try #require(MovementGroupCatalog.bundled.first { $0.id == "group-row" })
+        let card = StrengthExercise(name: "Row", groupID: "group-row")
+        card.plannedSets = 3
+        card.plannedReps = 8
+        card.targetValue = 135
+        let other = StrengthExercise(name: "Bench", libraryExerciseID: "barbell-bench-press", muscleGroup: .chest)
+        context.insert(card)
+        context.insert(other)
+        // Everything but the last member has been done, so the last is up next.
+        let upNext = try #require(group.members.last)
+        for (index, member) in group.members.dropLast().enumerated() {
+            context.insert(StrengthRecord(liftKey: member.liftKey, date: Date().addingTimeInterval(-Double(index + 1) * 86_400), value: 100))
+        }
+
+        let converted = MovementGroupStore.delete("group-row", in: context, firstWeekday: 1)
+
+        #expect(converted == 1)
+        #expect(card.groupID == nil)
+        #expect(card.name == upNext.name)
+        #expect(card.libraryExerciseID == upNext.libraryID)
+        #expect(card.liftKey == upNext.liftKey)
+        #expect(card.muscleGroup == upNext.muscleGroup)
+        #expect(card.plannedSets == 3 && card.plannedReps == 8 && card.targetValue == 135, "the plan stays on the card")
+        #expect(other.name == "Bench", "cards planning other things are untouched")
+        #expect(try context.fetch(FetchDescriptor<StrengthRecord>()).count == group.members.count - 1, "records are never deleted")
+        #expect(StrengthLiftRegistry.lift(forKey: upNext.liftKey, in: try context.fetch(FetchDescriptor<StrengthLift>())) != nil)
+    }
+
+    @Test func cardsPlanningFindsOnlyThatGroupsCards() {
+        let context = ModelContext(ModelContainerFactory.makePreviewContainer())
+        let row = StrengthExercise(name: "Row", groupID: "group-row")
+        let press = StrengthExercise(name: "Press", groupID: "group-chest-press")
+        let plain = StrengthExercise(name: "Curl")
+        [row, press, plain].forEach(context.insert)
+        #expect(MovementGroupStore.cardsPlanning("group-row", in: context).map(\.id) == [row.id])
+        #expect(MovementGroupStore.cardsPlanning("group-none", in: context).isEmpty)
+    }
+
+    @Test func savingADeletedDefaultBringsItBack() throws {
+        let context = ModelContext(ModelContainerFactory.makePreviewContainer())
+        let group = try #require(MovementGroupCatalog.bundled.first { $0.id == "group-row" })
+        MovementGroupStore.delete(group.id, in: context, firstWeekday: 1)
+        MovementGroupStore.save(group, in: context)
+        #expect(StrengthSlotResolver.groups(in: context)[group.id] != nil)
+        #expect(!MovementGroupStore.hasDeletedDefaults(in: context))
+    }
+
+    @Test func restoreDefaultsBringsBackDeletedOnesAndKeepsEdits() throws {
+        let context = ModelContext(ModelContainerFactory.makePreviewContainer())
+        MovementGroupStore.delete("group-row", in: context, firstWeekday: 1)
+        var press = try #require(MovementGroupCatalog.bundled.first { $0.id == "group-chest-press" })
+        press.name = "Pressing"
+        MovementGroupStore.save(press, in: context)
+
+        MovementGroupStore.restoreDefaults(in: context)
+
+        let groups = StrengthSlotResolver.groups(in: context)
+        #expect(groups["group-row"] != nil)
+        #expect(groups["group-chest-press"]?.name == "Pressing")
+        #expect(!MovementGroupStore.hasDeletedDefaults(in: context))
+    }
+
+    @Test func orderedGroupsSortByNameAndSkipTombstones() {
+        let context = ModelContext(ModelContainerFactory.makePreviewContainer())
+        MovementGroupStore.save(MovementGroup(id: MovementGroup.userPrefix + "a", name: "Arms", members: []), in: context)
+        MovementGroupStore.delete("group-row", in: context, firstWeekday: 1)
+        let names = StrengthSlotResolver.orderedGroups(in: context).map(\.name)
+        #expect(names == names.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending })
+        #expect(names.contains("Arms"))
+        #expect(!StrengthSlotResolver.orderedGroups(in: context).contains { $0.id == "group-row" })
     }
 }
 
