@@ -1,0 +1,512 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "id": "10k-hypertrophy",
+  "name": "10K + Hypertrophy",
+  "persona": "hybrid",
+  "disciplines": [
+    "cardio",
+    "strength"
+  ],
+  "level": "intermediate",
+  "prerequisites": [
+    "Running 3 days a week, about 15 miles",
+    "Lifting 2–3 days a week"
+  ],
+  "tagline": "A faster 10K and more muscle, without one stealing from the other.",
+  "summary": "Four runs and three lift days, built for size at moderate reps. Lower body comes after Tuesday's intervals and again on Friday, upper body mid-week. Running stays mostly easy so the lifting can grow. Strength eases off in the final weeks, and light weeks line up across both.",
+  "goodFit": [
+    "You want to look and run better",
+    "You like lifting more than running, but want a 10K"
+  ],
+  "notFor": [
+    "You want maximal running performance: try 10K Builder"
+  ],
+  "research": [
+    "docs/research/TRAINING_PLAN_RESEARCH.md#22-hypertrophy-bodybuilding",
+    "docs/research/TRAINING_PLAN_RESEARCH.md#31-the-interference-effect-then-and-now"
+  ],
+  "sources": [
+    {
+      "title": "Schumann et al. 2022 — concurrent training compatibility",
+      "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8891239/"
+    },
+    {
+      "title": "Schoenfeld et al. 2017 — weekly volume and hypertrophy",
+      "url": "https://www.pubmed.gov/27433992/"
+    },
+    {
+      "title": "Robineau et al. 2016 — recovery between strength and aerobic sessions",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/25546450/"
+    }
+  ],
+  "anchor": "race",
+  "lengthWeeks": 10,
+  "unit": "mi",
+  "phases": [
+    {
+      "name": "base",
+      "weeks": [
+        1,
+        3
+      ]
+    },
+    {
+      "name": "build",
+      "weeks": [
+        4,
+        8
+      ]
+    },
+    {
+      "name": "peak",
+      "weeks": [
+        9,
+        9
+      ]
+    },
+    {
+      "name": "taper",
+      "weeks": [
+        10,
+        10
+      ]
+    }
+  ],
+  "lightWeeks": [
+    4,
+    8
+  ],
+  "cardio": {
+    "weeks": [
+      {
+        "week": 1,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Interval Run",
+            "name": "Intervals",
+            "distance": 3.5,
+            "key": true,
+            "notes": "Warm up, 6 × 3 min at 5K–10K effort, 2 min jog. Lift legs after"
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 3.0,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 5,
+            "key": true,
+            "notes": "Easy, relaxed"
+          }
+        ]
+      },
+      {
+        "week": 2,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Interval Run",
+            "name": "Intervals",
+            "distance": 3.5,
+            "key": true,
+            "notes": "Warm up, 6 × 3 min at 5K–10K effort, 2 min jog. Lift legs after"
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 5.5,
+            "key": true,
+            "notes": "Easy, relaxed"
+          }
+        ]
+      },
+      {
+        "week": 3,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Interval Run",
+            "name": "Intervals",
+            "distance": 4.0,
+            "key": true,
+            "notes": "Warm up, 6 × 3 min at 5K–10K effort, 2 min jog. Lift legs after"
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 6,
+            "key": true,
+            "notes": "Easy, relaxed"
+          }
+        ]
+      },
+      {
+        "week": 4,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Interval Run",
+            "name": "Intervals",
+            "distance": 3.0,
+            "key": true,
+            "notes": "Warm up, 6 × 3 min at 5K–10K effort, 2 min jog. Lift legs after"
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 3.0,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 4.5,
+            "key": true,
+            "notes": "Easy, relaxed"
+          }
+        ]
+      },
+      {
+        "week": 5,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Interval Run",
+            "name": "Intervals",
+            "distance": 4.0,
+            "key": true,
+            "notes": "Warm up, 6 × 3 min at 5K–10K effort, 2 min jog. Lift legs after"
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 5.5,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 6,
+            "key": true,
+            "notes": "Easy, relaxed"
+          }
+        ]
+      },
+      {
+        "week": 6,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Interval Run",
+            "name": "Intervals",
+            "distance": 4.5,
+            "key": true,
+            "notes": "Warm up, 6 × 3 min at 5K–10K effort, 2 min jog. Lift legs after"
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 6.0,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 6.5,
+            "key": true,
+            "notes": "Easy, relaxed"
+          }
+        ]
+      },
+      {
+        "week": 7,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Interval Run",
+            "name": "Intervals",
+            "distance": 5.0,
+            "key": true,
+            "notes": "Warm up, 6 × 3 min at 5K–10K effort, 2 min jog. Lift legs after"
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 6.0,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 7,
+            "key": true,
+            "notes": "Easy, relaxed"
+          }
+        ]
+      },
+      {
+        "week": 8,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Interval Run",
+            "name": "Intervals",
+            "distance": 3.5,
+            "key": true,
+            "notes": "Warm up, 6 × 3 min at 5K–10K effort, 2 min jog. Lift legs after"
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 5.5,
+            "key": true,
+            "notes": "Easy, relaxed"
+          }
+        ]
+      },
+      {
+        "week": 9,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Interval Run",
+            "name": "Intervals",
+            "distance": 4.5,
+            "key": true,
+            "notes": "Warm up, 6 × 3 min at 5K–10K effort, 2 min jog. Lift legs after"
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 6.0,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 6.5,
+            "key": true,
+            "notes": "Easy, relaxed"
+          }
+        ]
+      },
+      {
+        "week": 10,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Interval Run",
+            "name": "Sharpener",
+            "distance": 4,
+            "key": true,
+            "notes": "4 × 2 min at 10K effort"
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Race",
+            "name": "10K race",
+            "distance": 6.2,
+            "key": true
+          }
+        ]
+      }
+    ]
+  },
+  "strength": {
+    "base": [
+      {
+        "id": "l1-sq",
+        "day": 1,
+        "sets": 3,
+        "reps": 8,
+        "lift": "back-squat",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        },
+        "primer": true
+      },
+      {
+        "id": "l1-rdl",
+        "day": 1,
+        "sets": 3,
+        "reps": 10,
+        "lift": "romanian-deadlift",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        }
+      },
+      {
+        "id": "l1-calf",
+        "day": 1,
+        "sets": 3,
+        "reps": 12,
+        "lift": "standing-calf-raise"
+      },
+      {
+        "id": "u-bench",
+        "day": 2,
+        "sets": 3,
+        "reps": 8,
+        "lift": "barbell-bench-press",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        }
+      },
+      {
+        "id": "u-row",
+        "day": 2,
+        "sets": 3,
+        "reps": 10,
+        "lift": "barbell-row",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        }
+      },
+      {
+        "id": "u-ohp",
+        "day": 2,
+        "sets": 3,
+        "reps": 10,
+        "lift": "seated-dumbbell-shoulder-press",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        }
+      },
+      {
+        "id": "u-pulldown",
+        "day": 2,
+        "sets": 3,
+        "reps": 12,
+        "lift": "lat-pulldown",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        }
+      },
+      {
+        "id": "u-curl",
+        "day": 2,
+        "sets": 2,
+        "reps": 12,
+        "lift": "dumbbell-curl"
+      },
+      {
+        "id": "l2-split",
+        "day": 4,
+        "sets": 3,
+        "reps": 10,
+        "lift": "bulgarian-split-squat",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        }
+      },
+      {
+        "id": "l2-thrust",
+        "day": 4,
+        "sets": 3,
+        "reps": 10,
+        "lift": "barbell-hip-thrust",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        }
+      },
+      {
+        "id": "l2-legcurl",
+        "day": 4,
+        "sets": 3,
+        "reps": 12,
+        "lift": "lying-leg-curl"
+      }
+    ]
+  }
+}

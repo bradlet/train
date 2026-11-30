@@ -1,0 +1,648 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "id": "first-marathon",
+  "name": "First Marathon",
+  "persona": "endurance",
+  "disciplines": [
+    "cardio"
+  ],
+  "level": "novice",
+  "prerequisites": [
+    "Running 4 days a week, about 20 miles",
+    "A long run of 8 miles",
+    "A finished half marathon or 10K"
+  ],
+  "tagline": "Finish your first marathon strong, one long run at a time.",
+  "summary": "Four runs a week peaking around 40 miles, with a long run that builds to 20. A novice's long run is a big share of the week, and that's on purpose. One marathon-pace session a week, light weeks every fourth week, and a three-week taper.",
+  "goodFit": [
+    "You want to finish a marathon feeling good",
+    "You can give four days a week"
+  ],
+  "notFor": [
+    "You want a fast marathon time: try Marathon Performance"
+  ],
+  "research": [
+    "docs/research/TRAINING_PLAN_RESEARCH.md#14-the-long-run-and-its-share-of-the-week",
+    "docs/research/TRAINING_PLAN_RESEARCH.md#17-taper"
+  ],
+  "sources": [
+    {
+      "title": "Hansons Marathon Method (Humphrey, Hanson & Hanson)",
+      "url": "https://www.barnesandnoble.com/w/hansons-marathon-method-luke-humphrey/1122001544"
+    },
+    {
+      "title": "Advanced Marathoning (Pfitzinger & Douglas)",
+      "url": "https://us.humankinetics.com/products/advanced-marathoning-3rd-edition"
+    },
+    {
+      "title": "Bosquet et al. 2007 — tapering meta-analysis",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/17762369/"
+    }
+  ],
+  "anchor": "race",
+  "lengthWeeks": 18,
+  "unit": "mi",
+  "phases": [
+    {
+      "name": "base",
+      "weeks": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "build",
+      "weeks": [
+        5,
+        12
+      ]
+    },
+    {
+      "name": "peak",
+      "weeks": [
+        13,
+        15
+      ]
+    },
+    {
+      "name": "taper",
+      "weeks": [
+        16,
+        18
+      ]
+    }
+  ],
+  "lightWeeks": [
+    4,
+    8,
+    12
+  ],
+  "cardio": {
+    "weeks": [
+      {
+        "week": 1,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy, with 4 strides"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 8,
+            "key": true,
+            "notes": "Slow. Practise race-day fuel and drinks"
+          }
+        ]
+      },
+      {
+        "week": 2,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 5.0,
+            "notes": "Easy, with 4 strides"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 9,
+            "key": true,
+            "notes": "Slow. Practise race-day fuel and drinks"
+          }
+        ]
+      },
+      {
+        "week": 3,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 5.5,
+            "notes": "Easy, with 4 strides"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 10,
+            "key": true,
+            "notes": "Slow. Practise race-day fuel and drinks"
+          }
+        ]
+      },
+      {
+        "week": 4,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy, with 4 strides"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3.0,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 8,
+            "key": true,
+            "notes": "Slow. Practise race-day fuel and drinks"
+          }
+        ]
+      },
+      {
+        "week": 5,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Marathon pace",
+            "distance": 5.5,
+            "key": true,
+            "notes": "Easy 2 mi, then the middle miles at goal marathon effort, easy to finish"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 11,
+            "key": true,
+            "notes": "Slow. Practise race-day fuel and drinks"
+          }
+        ]
+      },
+      {
+        "week": 6,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Marathon pace",
+            "distance": 6.0,
+            "key": true,
+            "notes": "Easy 2 mi, then the middle miles at goal marathon effort, easy to finish"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 12,
+            "key": true,
+            "notes": "Slow. Practise race-day fuel and drinks"
+          }
+        ]
+      },
+      {
+        "week": 7,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Marathon pace",
+            "distance": 6.0,
+            "key": true,
+            "notes": "Easy 2 mi, then the middle miles at goal marathon effort, easy to finish"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 13,
+            "key": true,
+            "notes": "Slow. Practise race-day fuel and drinks"
+          }
+        ]
+      },
+      {
+        "week": 8,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 5.0,
+            "notes": "Easy, with 4 strides"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 10,
+            "key": true,
+            "notes": "Slow. Practise race-day fuel and drinks"
+          }
+        ]
+      },
+      {
+        "week": 9,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Marathon pace",
+            "distance": 6.0,
+            "key": true,
+            "notes": "Easy 2 mi, then the middle miles at goal marathon effort, easy to finish"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 14,
+            "key": true,
+            "notes": "Slow. Practise race-day fuel and drinks"
+          }
+        ]
+      },
+      {
+        "week": 10,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 5.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Marathon pace",
+            "distance": 6.5,
+            "key": true,
+            "notes": "Easy 2 mi, then the middle miles at goal marathon effort, easy to finish"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 5.0,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 15,
+            "key": true,
+            "notes": "Slow. Practise race-day fuel and drinks"
+          }
+        ]
+      },
+      {
+        "week": 11,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 5.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Marathon pace",
+            "distance": 7.0,
+            "key": true,
+            "notes": "Easy 2 mi, then the middle miles at goal marathon effort, easy to finish"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 5.0,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 16,
+            "key": true,
+            "notes": "Slow. Practise race-day fuel and drinks"
+          }
+        ]
+      },
+      {
+        "week": 12,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 6.0,
+            "notes": "Easy, with 4 strides"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 12,
+            "key": true,
+            "notes": "Slow. Practise race-day fuel and drinks"
+          }
+        ]
+      },
+      {
+        "week": 13,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 5.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Marathon pace",
+            "distance": 7.0,
+            "key": true,
+            "notes": "Easy 2 mi, then the middle miles at goal marathon effort, easy to finish"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 5.0,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 16.5,
+            "key": true,
+            "notes": "Slow. Practise race-day fuel and drinks"
+          }
+        ]
+      },
+      {
+        "week": 14,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 5.5,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Marathon pace",
+            "distance": 7.5,
+            "key": true,
+            "notes": "Easy 2 mi, then the middle miles at goal marathon effort, easy to finish"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 5.5,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 18,
+            "key": true,
+            "notes": "Slow. Practise race-day fuel and drinks"
+          }
+        ]
+      },
+      {
+        "week": 15,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 6.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Marathon pace",
+            "distance": 8.0,
+            "key": true,
+            "notes": "Easy 2 mi, then the middle miles at goal marathon effort, easy to finish"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 6.0,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 19.5,
+            "key": true,
+            "notes": "Slow. Practise race-day fuel and drinks"
+          }
+        ]
+      },
+      {
+        "week": 16,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Marathon pace",
+            "distance": 6.0,
+            "key": true,
+            "notes": "Easy 2 mi, then the middle miles at goal marathon effort, easy to finish"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 14,
+            "key": true,
+            "notes": "Slow. Practise race-day fuel and drinks"
+          }
+        ]
+      },
+      {
+        "week": 17,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Marathon pace",
+            "distance": 4.5,
+            "key": true,
+            "notes": "Easy 2 mi, then the middle miles at goal marathon effort, easy to finish"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 10,
+            "key": true,
+            "notes": "Slow. Practise race-day fuel and drinks"
+          }
+        ]
+      },
+      {
+        "week": 18,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 4,
+            "notes": "Easy, with 4 strides"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "A few minutes at marathon effort"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 2,
+            "notes": "Very easy shakeout"
+          },
+          {
+            "day": 6,
+            "type": "Race",
+            "name": "Marathon",
+            "distance": 26.2,
+            "key": true,
+            "notes": "Patience for 20 miles. Fuel early and often"
+          }
+        ]
+      }
+    ]
+  }
+}

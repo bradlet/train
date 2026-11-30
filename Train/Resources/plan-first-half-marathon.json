@@ -1,0 +1,445 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "id": "first-half-marathon",
+  "name": "First Half Marathon",
+  "persona": "endurance",
+  "disciplines": [
+    "cardio"
+  ],
+  "level": "novice",
+  "prerequisites": [
+    "Running 3 days a week, about 10 miles",
+    "A comfortable 4-mile run"
+  ],
+  "tagline": "Your first 13.1, built on easy miles and a long run that grows.",
+  "summary": "Four runs a week: two easy, one steady effort, and a long run that climbs to 10 miles. Every fourth week is lighter, and the last two weeks taper so you start fresh.",
+  "goodFit": [
+    "You run regularly and want your first half",
+    "You want structure without speedwork"
+  ],
+  "notFor": [
+    "You've run a half and want a faster time: try Half Marathon PR"
+  ],
+  "research": [
+    "docs/research/TRAINING_PLAN_RESEARCH.md#14-the-long-run-and-its-share-of-the-week",
+    "docs/research/TRAINING_PLAN_RESEARCH.md#17-taper"
+  ],
+  "sources": [
+    {
+      "title": "Hansons Marathon Method (Humphrey, Hanson & Hanson)",
+      "url": "https://www.barnesandnoble.com/w/hansons-marathon-method-luke-humphrey/1122001544"
+    },
+    {
+      "title": "Daniels' Running Formula (Jack Daniels)",
+      "url": "https://us.humankinetics.com/products/daniels-running-formula-4th-edition"
+    },
+    {
+      "title": "Bosquet et al. 2007 — tapering meta-analysis",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/17762369/"
+    }
+  ],
+  "anchor": "race",
+  "lengthWeeks": 12,
+  "unit": "mi",
+  "phases": [
+    {
+      "name": "base",
+      "weeks": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "build",
+      "weeks": [
+        5,
+        10
+      ]
+    },
+    {
+      "name": "taper",
+      "weeks": [
+        11,
+        12
+      ]
+    }
+  ],
+  "lightWeeks": [
+    4,
+    8
+  ],
+  "cardio": {
+    "weeks": [
+      {
+        "week": 1,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 2.5,
+            "notes": "Easy, with 4 strides"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 2.0,
+            "notes": "Short and easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 4,
+            "key": true,
+            "notes": "Slow and steady. Practise drinking and fuelling"
+          }
+        ]
+      },
+      {
+        "week": 2,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 2.5,
+            "notes": "Easy, with 4 strides"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 2.0,
+            "notes": "Short and easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 4.5,
+            "key": true,
+            "notes": "Slow and steady. Practise drinking and fuelling"
+          }
+        ]
+      },
+      {
+        "week": 3,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 3,
+            "type": "Tempo Run",
+            "name": "Steady run",
+            "distance": 3.0,
+            "key": true,
+            "notes": "Easy 1 mi, then steady at a comfortably hard effort, easy to finish"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 2.0,
+            "notes": "Short and easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 5,
+            "key": true,
+            "notes": "Slow and steady. Practise drinking and fuelling"
+          }
+        ]
+      },
+      {
+        "week": 4,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 2.5,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 2.0,
+            "notes": "Easy, with 4 strides"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 1.5,
+            "notes": "Short and easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 4,
+            "key": true,
+            "notes": "Slow and steady. Practise drinking and fuelling"
+          }
+        ]
+      },
+      {
+        "week": 5,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 3,
+            "type": "Tempo Run",
+            "name": "Steady run",
+            "distance": 3.0,
+            "key": true,
+            "notes": "Easy 1 mi, then steady at a comfortably hard effort, easy to finish"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 2.0,
+            "notes": "Short and easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 6,
+            "key": true,
+            "notes": "Slow and steady. Practise drinking and fuelling"
+          }
+        ]
+      },
+      {
+        "week": 6,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 3,
+            "type": "Tempo Run",
+            "name": "Steady run",
+            "distance": 3.0,
+            "key": true,
+            "notes": "Easy 1 mi, then steady at a comfortably hard effort, easy to finish"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 2.0,
+            "notes": "Short and easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 7,
+            "key": true,
+            "notes": "Slow and steady. Practise drinking and fuelling"
+          }
+        ]
+      },
+      {
+        "week": 7,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 3,
+            "type": "Tempo Run",
+            "name": "Steady run",
+            "distance": 3.5,
+            "key": true,
+            "notes": "Easy 1 mi, then steady at a comfortably hard effort, easy to finish"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 2.5,
+            "notes": "Short and easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 8,
+            "key": true,
+            "notes": "Slow and steady. Practise drinking and fuelling"
+          }
+        ]
+      },
+      {
+        "week": 8,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 2.5,
+            "notes": "Easy, with 4 strides"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 2.0,
+            "notes": "Short and easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 6,
+            "key": true,
+            "notes": "Slow and steady. Practise drinking and fuelling"
+          }
+        ]
+      },
+      {
+        "week": 9,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 3,
+            "type": "Tempo Run",
+            "name": "Steady run",
+            "distance": 3.5,
+            "key": true,
+            "notes": "Easy 1 mi, then steady at a comfortably hard effort, easy to finish"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 2.5,
+            "notes": "Short and easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 9,
+            "key": true,
+            "notes": "Slow and steady. Practise drinking and fuelling"
+          }
+        ]
+      },
+      {
+        "week": 10,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 3,
+            "type": "Tempo Run",
+            "name": "Steady run",
+            "distance": 3.5,
+            "key": true,
+            "notes": "Easy 1 mi, then steady at a comfortably hard effort, easy to finish"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 2.5,
+            "notes": "Short and easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 9.5,
+            "key": true,
+            "notes": "Slow and steady. Practise drinking and fuelling"
+          }
+        ]
+      },
+      {
+        "week": 11,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 3,
+            "type": "Tempo Run",
+            "name": "Steady run",
+            "distance": 2.5,
+            "key": true,
+            "notes": "Easy 1 mi, then steady at a comfortably hard effort, easy to finish"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 2.0,
+            "notes": "Short and easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 7,
+            "key": true,
+            "notes": "Slow and steady. Practise drinking and fuelling"
+          }
+        ]
+      },
+      {
+        "week": 12,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, with 4 strides"
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 2,
+            "notes": "Short and relaxed"
+          },
+          {
+            "day": 6,
+            "type": "Race",
+            "name": "Half marathon",
+            "distance": 13.1,
+            "key": true,
+            "notes": "Start slower than goal effort. Settle, then hold steady"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,1024 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "id": "marathon-performance",
+  "name": "Marathon Performance",
+  "persona": "endurance",
+  "disciplines": [
+    "cardio"
+  ],
+  "level": "advanced",
+  "prerequisites": [
+    "Running 6 days a week, about 50 miles",
+    "A long run of 15 miles",
+    "At least one finished marathon"
+  ],
+  "tagline": "High-mileage marathon training for a time you'll be proud of.",
+  "summary": "Fifty to seventy miles a week with a threshold session, VO₂max intervals that turn into marathon-pace runs, a mid-week medium-long run and a long run of up to 21 miles. The long run stays under a third of the week. Recovery weeks every fourth week and a three-week taper.",
+  "goodFit": [
+    "You've run marathons and want to race one",
+    "You can handle 6+ runs a week"
+  ],
+  "notFor": [
+    "Your first marathon: try First Marathon",
+    "Under 45 miles a week now"
+  ],
+  "research": [
+    "docs/research/TRAINING_PLAN_RESEARCH.md#11-periodisation-base--build--peak--taper",
+    "docs/research/TRAINING_PLAN_RESEARCH.md#16-cutback-weeks"
+  ],
+  "sources": [
+    {
+      "title": "Advanced Marathoning (Pfitzinger & Douglas)",
+      "url": "https://us.humankinetics.com/products/advanced-marathoning-3rd-edition"
+    },
+    {
+      "title": "Daniels' Running Formula (Jack Daniels)",
+      "url": "https://us.humankinetics.com/products/daniels-running-formula-4th-edition"
+    },
+    {
+      "title": "80/20 Running (Matt Fitzgerald)",
+      "url": "https://penguinrandomhouse.com/books/316683/8020-running-by-matt-fitzgerald"
+    },
+    {
+      "title": "Bosquet et al. 2007 — tapering meta-analysis",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/17762369/"
+    }
+  ],
+  "anchor": "race",
+  "lengthWeeks": 18,
+  "unit": "mi",
+  "phases": [
+    {
+      "name": "base",
+      "weeks": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "build",
+      "weeks": [
+        5,
+        12
+      ]
+    },
+    {
+      "name": "peak",
+      "weeks": [
+        13,
+        15
+      ]
+    },
+    {
+      "name": "taper",
+      "weeks": [
+        16,
+        18
+      ]
+    }
+  ],
+  "lightWeeks": [
+    4,
+    8,
+    12
+  ],
+  "cardio": {
+    "weeks": [
+      {
+        "week": 1,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Steady run",
+            "distance": 7.5,
+            "key": true,
+            "notes": "Warm up, 30 min steady, cool down"
+          },
+          {
+            "day": 2,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 10.0,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 3.0,
+            "notes": "Very easy"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, with 8 × 100 m strides"
+          },
+          {
+            "day": 5,
+            "type": "Interval Run",
+            "name": "VO₂max intervals",
+            "distance": 7.5,
+            "key": true,
+            "notes": "Warm up, 5 × 1000 m at 5K pace, equal jog, cool down"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 14.5,
+            "key": true,
+            "notes": "Steady. In later weeks, the last third near marathon pace"
+          },
+          {
+            "day": 0,
+            "type": "Recovery Run",
+            "distance": 3.5,
+            "notes": "Very easy"
+          }
+        ]
+      },
+      {
+        "week": 2,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Steady run",
+            "distance": 7.5,
+            "key": true,
+            "notes": "Warm up, 30 min steady, cool down"
+          },
+          {
+            "day": 2,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 10.5,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 3.5,
+            "notes": "Very easy"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy, with 8 × 100 m strides"
+          },
+          {
+            "day": 5,
+            "type": "Interval Run",
+            "name": "VO₂max intervals",
+            "distance": 7.5,
+            "key": true,
+            "notes": "Warm up, 5 × 1000 m at 5K pace, equal jog, cool down"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 15.5,
+            "key": true,
+            "notes": "Steady. In later weeks, the last third near marathon pace"
+          },
+          {
+            "day": 0,
+            "type": "Recovery Run",
+            "distance": 4.0,
+            "notes": "Very easy"
+          }
+        ]
+      },
+      {
+        "week": 3,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Steady run",
+            "distance": 8.0,
+            "key": true,
+            "notes": "Warm up, 30 min steady, cool down"
+          },
+          {
+            "day": 2,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 11.0,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 3.5,
+            "notes": "Very easy"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy, with 8 × 100 m strides"
+          },
+          {
+            "day": 5,
+            "type": "Interval Run",
+            "name": "VO₂max intervals",
+            "distance": 8.0,
+            "key": true,
+            "notes": "Warm up, 5 × 1000 m at 5K pace, equal jog, cool down"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 16.0,
+            "key": true,
+            "notes": "Steady. In later weeks, the last third near marathon pace"
+          },
+          {
+            "day": 0,
+            "type": "Recovery Run",
+            "distance": 4.0,
+            "notes": "Very easy"
+          }
+        ]
+      },
+      {
+        "week": 4,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Steady run",
+            "distance": 6.5,
+            "key": true,
+            "notes": "Warm up, 30 min steady, cool down"
+          },
+          {
+            "day": 2,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 9.0,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 3.0,
+            "notes": "Very easy"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, with 8 × 100 m strides"
+          },
+          {
+            "day": 5,
+            "type": "Interval Run",
+            "name": "VO₂max intervals",
+            "distance": 6.5,
+            "key": true,
+            "notes": "Warm up, 5 × 1000 m at 5K pace, equal jog, cool down"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 13,
+            "key": true,
+            "notes": "Steady. In later weeks, the last third near marathon pace"
+          },
+          {
+            "day": 0,
+            "type": "Recovery Run",
+            "distance": 3.5,
+            "notes": "Very easy"
+          }
+        ]
+      },
+      {
+        "week": 5,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Lactate threshold",
+            "distance": 8.5,
+            "key": true,
+            "notes": "Warm up, 4–7 mi at threshold, cool down"
+          },
+          {
+            "day": 2,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 11.0,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 3.5,
+            "notes": "Very easy"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy, with 8 × 100 m strides"
+          },
+          {
+            "day": 5,
+            "type": "Interval Run",
+            "name": "VO₂max intervals",
+            "distance": 8.5,
+            "key": true,
+            "notes": "Warm up, 5 × 1000 m at 5K pace, equal jog, cool down"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 16.5,
+            "key": true,
+            "notes": "Steady. In later weeks, the last third near marathon pace"
+          },
+          {
+            "day": 0,
+            "type": "Recovery Run",
+            "distance": 4.0,
+            "notes": "Very easy"
+          }
+        ]
+      },
+      {
+        "week": 6,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Lactate threshold",
+            "distance": 9.0,
+            "key": true,
+            "notes": "Warm up, 4–7 mi at threshold, cool down"
+          },
+          {
+            "day": 2,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 12.0,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 3.5,
+            "notes": "Very easy"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy, with 8 × 100 m strides"
+          },
+          {
+            "day": 5,
+            "type": "Interval Run",
+            "name": "VO₂max intervals",
+            "distance": 9.0,
+            "key": true,
+            "notes": "Warm up, 5 × 1000 m at 5K pace, equal jog, cool down"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 17.5,
+            "key": true,
+            "notes": "Steady. In later weeks, the last third near marathon pace"
+          },
+          {
+            "day": 0,
+            "type": "Recovery Run",
+            "distance": 4.0,
+            "notes": "Very easy"
+          }
+        ]
+      },
+      {
+        "week": 7,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Lactate threshold",
+            "distance": 9.0,
+            "key": true,
+            "notes": "Warm up, 4–7 mi at threshold, cool down"
+          },
+          {
+            "day": 2,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 12.5,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 4.0,
+            "notes": "Very easy"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy, with 8 × 100 m strides"
+          },
+          {
+            "day": 5,
+            "type": "Interval Run",
+            "name": "VO₂max intervals",
+            "distance": 9.0,
+            "key": true,
+            "notes": "Warm up, 5 × 1000 m at 5K pace, equal jog, cool down"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 18.5,
+            "key": true,
+            "notes": "Steady. In later weeks, the last third near marathon pace"
+          },
+          {
+            "day": 0,
+            "type": "Recovery Run",
+            "distance": 4.5,
+            "notes": "Very easy"
+          }
+        ]
+      },
+      {
+        "week": 8,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Lactate threshold",
+            "distance": 7.5,
+            "key": true,
+            "notes": "Warm up, 4–7 mi at threshold, cool down"
+          },
+          {
+            "day": 2,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 10.0,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 3.5,
+            "notes": "Very easy"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy, with 8 × 100 m strides"
+          },
+          {
+            "day": 5,
+            "type": "Interval Run",
+            "name": "VO₂max intervals",
+            "distance": 7.5,
+            "key": true,
+            "notes": "Warm up, 5 × 1000 m at 5K pace, equal jog, cool down"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 15,
+            "key": true,
+            "notes": "Steady. In later weeks, the last third near marathon pace"
+          },
+          {
+            "day": 0,
+            "type": "Recovery Run",
+            "distance": 4.0,
+            "notes": "Very easy"
+          }
+        ]
+      },
+      {
+        "week": 9,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Lactate threshold",
+            "distance": 9.5,
+            "key": true,
+            "notes": "Warm up, 4–7 mi at threshold, cool down"
+          },
+          {
+            "day": 2,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 12.5,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 4.0,
+            "notes": "Very easy"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy, with 8 × 100 m strides"
+          },
+          {
+            "day": 5,
+            "type": "Interval Run",
+            "name": "VO₂max intervals",
+            "distance": 9.5,
+            "key": true,
+            "notes": "Warm up, 5 × 1000 m at 5K pace, equal jog, cool down"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 19,
+            "key": true,
+            "notes": "Steady. In later weeks, the last third near marathon pace"
+          },
+          {
+            "day": 0,
+            "type": "Recovery Run",
+            "distance": 4.5,
+            "notes": "Very easy"
+          }
+        ]
+      },
+      {
+        "week": 10,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Lactate threshold",
+            "distance": 9.5,
+            "key": true,
+            "notes": "Warm up, 4–7 mi at threshold, cool down"
+          },
+          {
+            "day": 2,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 13.0,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 4.0,
+            "notes": "Very easy"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 5.0,
+            "notes": "Easy, with 8 × 100 m strides"
+          },
+          {
+            "day": 5,
+            "type": "Interval Run",
+            "name": "VO₂max intervals",
+            "distance": 9.5,
+            "key": true,
+            "notes": "Warm up, 5 × 1000 m at 5K pace, equal jog, cool down"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 19.5,
+            "key": true,
+            "notes": "Steady. In later weeks, the last third near marathon pace"
+          },
+          {
+            "day": 0,
+            "type": "Recovery Run",
+            "distance": 5.0,
+            "notes": "Very easy"
+          }
+        ]
+      },
+      {
+        "week": 11,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Lactate threshold",
+            "distance": 10.0,
+            "key": true,
+            "notes": "Warm up, 4–7 mi at threshold, cool down"
+          },
+          {
+            "day": 2,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 13.5,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 4.0,
+            "notes": "Very easy"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 5.0,
+            "notes": "Easy, with 8 × 100 m strides"
+          },
+          {
+            "day": 5,
+            "type": "Interval Run",
+            "name": "VO₂max intervals",
+            "distance": 10.0,
+            "key": true,
+            "notes": "Warm up, 5 × 1000 m at 5K pace, equal jog, cool down"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 20,
+            "key": true,
+            "notes": "Steady. In later weeks, the last third near marathon pace"
+          },
+          {
+            "day": 0,
+            "type": "Recovery Run",
+            "distance": 5.0,
+            "notes": "Very easy"
+          }
+        ]
+      },
+      {
+        "week": 12,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Lactate threshold",
+            "distance": 8.0,
+            "key": true,
+            "notes": "Warm up, 4–7 mi at threshold, cool down"
+          },
+          {
+            "day": 2,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 11.0,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 3.5,
+            "notes": "Very easy"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy, with 8 × 100 m strides"
+          },
+          {
+            "day": 5,
+            "type": "Interval Run",
+            "name": "VO₂max intervals",
+            "distance": 8.0,
+            "key": true,
+            "notes": "Warm up, 5 × 1000 m at 5K pace, equal jog, cool down"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 16,
+            "key": true,
+            "notes": "Steady. In later weeks, the last third near marathon pace"
+          },
+          {
+            "day": 0,
+            "type": "Recovery Run",
+            "distance": 4.5,
+            "notes": "Very easy"
+          }
+        ]
+      },
+      {
+        "week": 13,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Lactate threshold",
+            "distance": 10.0,
+            "key": true,
+            "notes": "Warm up, 4–7 mi at threshold, cool down"
+          },
+          {
+            "day": 2,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 13.5,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 4.0,
+            "notes": "Very easy"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 5.0,
+            "notes": "Easy, with 8 × 100 m strides"
+          },
+          {
+            "day": 5,
+            "type": "Interval Run",
+            "name": "Marathon pace",
+            "distance": 10.0,
+            "key": true,
+            "notes": "Warm up, 8–10 mi at goal marathon pace"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 20,
+            "key": true,
+            "notes": "Steady. In later weeks, the last third near marathon pace"
+          },
+          {
+            "day": 0,
+            "type": "Recovery Run",
+            "distance": 5.0,
+            "notes": "Very easy"
+          }
+        ]
+      },
+      {
+        "week": 14,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Lactate threshold",
+            "distance": 10.5,
+            "key": true,
+            "notes": "Warm up, 4–7 mi at threshold, cool down"
+          },
+          {
+            "day": 2,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 14.0,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 4.0,
+            "notes": "Very easy"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy, with 8 × 100 m strides"
+          },
+          {
+            "day": 5,
+            "type": "Interval Run",
+            "name": "Marathon pace",
+            "distance": 10.5,
+            "key": true,
+            "notes": "Warm up, 8–10 mi at goal marathon pace"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 20.5,
+            "key": true,
+            "notes": "Steady. In later weeks, the last third near marathon pace"
+          },
+          {
+            "day": 0,
+            "type": "Recovery Run",
+            "distance": 4.5,
+            "notes": "Very easy"
+          }
+        ]
+      },
+      {
+        "week": 15,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Lactate threshold",
+            "distance": 10.5,
+            "key": true,
+            "notes": "Warm up, 4–7 mi at threshold, cool down"
+          },
+          {
+            "day": 2,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 14.0,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 4.0,
+            "notes": "Very easy"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy, with 8 × 100 m strides"
+          },
+          {
+            "day": 5,
+            "type": "Interval Run",
+            "name": "Marathon pace",
+            "distance": 10.5,
+            "key": true,
+            "notes": "Warm up, 8–10 mi at goal marathon pace"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 20.5,
+            "key": true,
+            "notes": "Steady. In later weeks, the last third near marathon pace"
+          },
+          {
+            "day": 0,
+            "type": "Recovery Run",
+            "distance": 4.5,
+            "notes": "Very easy"
+          }
+        ]
+      },
+      {
+        "week": 16,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Lactate threshold",
+            "distance": 8.0,
+            "key": true,
+            "notes": "Warm up, 4–7 mi at threshold, cool down"
+          },
+          {
+            "day": 2,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 11.0,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 3.5,
+            "notes": "Very easy"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy, with 8 × 100 m strides"
+          },
+          {
+            "day": 5,
+            "type": "Interval Run",
+            "name": "Marathon pace",
+            "distance": 8.0,
+            "key": true,
+            "notes": "Warm up, 8–10 mi at goal marathon pace"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 16,
+            "key": true,
+            "notes": "Steady. In later weeks, the last third near marathon pace"
+          },
+          {
+            "day": 0,
+            "type": "Recovery Run",
+            "distance": 4.5,
+            "notes": "Very easy"
+          }
+        ]
+      },
+      {
+        "week": 17,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Lactate threshold",
+            "distance": 6.5,
+            "key": true,
+            "notes": "Warm up, 4–7 mi at threshold, cool down"
+          },
+          {
+            "day": 2,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 8.5,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 2.5,
+            "notes": "Very easy"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3.0,
+            "notes": "Easy, with 8 × 100 m strides"
+          },
+          {
+            "day": 5,
+            "type": "Interval Run",
+            "name": "Marathon pace",
+            "distance": 6.5,
+            "key": true,
+            "notes": "Warm up, 8–10 mi at goal marathon pace"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 12.5,
+            "key": true,
+            "notes": "Steady. In later weeks, the last third near marathon pace"
+          },
+          {
+            "day": 0,
+            "type": "Recovery Run",
+            "distance": 3.0,
+            "notes": "Very easy"
+          }
+        ]
+      },
+      {
+        "week": 18,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Tune-up",
+            "distance": 6,
+            "key": true,
+            "notes": "Warm up, 2 mi at marathon pace, cool down"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 5,
+            "notes": "Easy"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, with 4 strides"
+          },
+          {
+            "day": 6,
+            "type": "Race",
+            "name": "Marathon",
+            "distance": 26.2,
+            "key": true,
+            "notes": "Run your plan. The race starts at 20 miles"
+          }
+        ]
+      }
+    ]
+  }
+}

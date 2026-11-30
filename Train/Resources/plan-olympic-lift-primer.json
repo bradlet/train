@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "id": "olympic-lift-primer",
+  "name": "Power & Olympic Lift Primer",
+  "persona": "strength",
+  "disciplines": [
+    "strength"
+  ],
+  "level": "intermediate",
+  "prerequisites": [
+    "Comfortable front squatting and deadlifting",
+    "Some coaching or video review of the clean and snatch"
+  ],
+  "tagline": "Practise the clean and snatch often, light, and fast.",
+  "summary": "Three non-consecutive sessions a week of low-rep Olympic lifts from the hang and the floor, backed by front squats and pulls for strength. The technique work stays light while the strength work climbs slowly. Light weeks 4 and 8.",
+  "goodFit": [
+    "You want explosive power",
+    "You're learning the Olympic lifts"
+  ],
+  "notFor": [
+    "You have no coaching on the lifts yet",
+    "Your goal is muscle size"
+  ],
+  "research": [
+    "docs/research/TRAINING_PLAN_RESEARCH.md#24-olympic-lifting-and-power"
+  ],
+  "sources": [
+    {
+      "title": "Suchomel et al. 2015 — weightlifting derivatives",
+      "url": "https://link.springer.com/content/pdf/10.1007%2Fs40279-015-0314-y.pdf"
+    },
+    {
+      "title": "ACSM 2009 — progression models in resistance training",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/19204579/"
+    }
+  ],
+  "anchor": "start",
+  "lengthWeeks": 8,
+  "phases": [
+    {
+      "name": "base",
+      "weeks": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "build",
+      "weeks": [
+        5,
+        8
+      ]
+    }
+  ],
+  "lightWeeks": [
+    4,
+    8
+  ],
+  "strength": {
+    "base": [
+      {
+        "id": "hpc",
+        "day": 0,
+        "sets": 5,
+        "reps": 3,
+        "lift": "hang-power-clean",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 2
+        }
+      },
+      {
+        "id": "fsq",
+        "day": 0,
+        "sets": 4,
+        "reps": 4,
+        "lift": "front-squat",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 1
+        }
+      },
+      {
+        "id": "jump",
+        "day": 0,
+        "sets": 3,
+        "reps": 3,
+        "lift": "box-jump",
+        "progression": {
+          "kind": "hold"
+        }
+      },
+      {
+        "id": "snatch",
+        "day": 2,
+        "sets": 6,
+        "reps": 2,
+        "lift": "snatch",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "Technique first: stop a set when speed drops"
+      },
+      {
+        "id": "pushpress",
+        "day": 2,
+        "sets": 4,
+        "reps": 3,
+        "lift": "push-press",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 2
+        }
+      },
+      {
+        "id": "rdl",
+        "day": 2,
+        "sets": 3,
+        "reps": 6,
+        "lift": "romanian-deadlift",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 1
+        }
+      },
+      {
+        "id": "cj",
+        "day": 4,
+        "sets": 5,
+        "reps": 2,
+        "lift": "clean-and-jerk",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "Crisp singles and doubles"
+      },
+      {
+        "id": "pc",
+        "day": 4,
+        "sets": 4,
+        "reps": 2,
+        "lift": "power-clean",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 2
+        }
+      },
+      {
+        "id": "bsq",
+        "day": 4,
+        "sets": 3,
+        "reps": 5,
+        "lift": "back-squat",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 1
+        }
+      }
+    ]
+  }
+}

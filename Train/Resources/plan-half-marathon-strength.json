@@ -1,0 +1,643 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "id": "half-marathon-strength",
+  "name": "Half Marathon + Strength",
+  "persona": "hybrid",
+  "disciplines": [
+    "cardio",
+    "strength"
+  ],
+  "level": "intermediate",
+  "prerequisites": [
+    "Running 4 days a week, about 20 miles",
+    "Lifting at least once a week",
+    "A finished 10K or half"
+  ],
+  "tagline": "Train for a half marathon and get stronger in the same 12 weeks.",
+  "summary": "Five runs and two lift days on one schedule. Heavy legs come on the interval day, after the run, so the key sessions stay fresh. Upper body and core come mid-week. Strength drops to maintenance at the peak, then one light session in the taper. Light weeks line up across both.",
+  "goodFit": [
+    "You want a half PR without giving up the gym",
+    "You believe strong runners last longer (they do)"
+  ],
+  "notFor": [
+    "This is your first half: try First Half Marathon with Runner's Strength 2×"
+  ],
+  "research": [
+    "docs/research/TRAINING_PLAN_RESEARCH.md#3-hybrid-concurrent-training"
+  ],
+  "sources": [
+    {
+      "title": "Schumann et al. 2022 — concurrent training compatibility",
+      "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8891239/"
+    },
+    {
+      "title": "Robineau et al. 2016 — recovery between strength and aerobic sessions",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/25546450/"
+    },
+    {
+      "title": "Blagrove et al. 2018 — strength training for distance runners",
+      "url": "https://link.springer.com/article/10.1007/s40279-017-0835-7"
+    },
+    {
+      "title": "Rønnestad et al. 2010 — in-season strength maintenance",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/20799042/"
+    }
+  ],
+  "anchor": "race",
+  "lengthWeeks": 12,
+  "unit": "mi",
+  "phases": [
+    {
+      "name": "base",
+      "weeks": [
+        1,
+        3
+      ]
+    },
+    {
+      "name": "build",
+      "weeks": [
+        4,
+        8
+      ]
+    },
+    {
+      "name": "peak",
+      "weeks": [
+        9,
+        10
+      ]
+    },
+    {
+      "name": "taper",
+      "weeks": [
+        11,
+        12
+      ]
+    }
+  ],
+  "lightWeeks": [
+    4,
+    8
+  ],
+  "cardio": {
+    "weeks": [
+      {
+        "week": 1,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Interval Run",
+            "name": "Intervals",
+            "distance": 4.0,
+            "key": true,
+            "notes": "Warm up, 5 × 1 km at 10K effort, 90 s jog. Lift after, ideally 6 h later"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 3.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 3,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 4.0,
+            "key": true,
+            "notes": "Warm up, 20–30 min at threshold, cool down"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 2.5,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 6,
+            "key": true,
+            "notes": "Easy; the last 2 mi at goal pace in the final month"
+          }
+        ]
+      },
+      {
+        "week": 2,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Interval Run",
+            "name": "Intervals",
+            "distance": 4.0,
+            "key": true,
+            "notes": "Warm up, 5 × 1 km at 10K effort, 90 s jog. Lift after, ideally 6 h later"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 3,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 4.0,
+            "key": true,
+            "notes": "Warm up, 20–30 min at threshold, cool down"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 3.0,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 7,
+            "key": true,
+            "notes": "Easy; the last 2 mi at goal pace in the final month"
+          }
+        ]
+      },
+      {
+        "week": 3,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Interval Run",
+            "name": "Intervals",
+            "distance": 4.5,
+            "key": true,
+            "notes": "Warm up, 5 × 1 km at 10K effort, 90 s jog. Lift after, ideally 6 h later"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 3,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 4.5,
+            "key": true,
+            "notes": "Warm up, 20–30 min at threshold, cool down"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 3.0,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 7.5,
+            "key": true,
+            "notes": "Easy; the last 2 mi at goal pace in the final month"
+          }
+        ]
+      },
+      {
+        "week": 4,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Interval Run",
+            "name": "Intervals",
+            "distance": 3.5,
+            "key": true,
+            "notes": "Warm up, 5 × 1 km at 10K effort, 90 s jog. Lift after, ideally 6 h later"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 3.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 3,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 3.5,
+            "key": true,
+            "notes": "Warm up, 20–30 min at threshold, cool down"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 2.5,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 6,
+            "key": true,
+            "notes": "Easy; the last 2 mi at goal pace in the final month"
+          }
+        ]
+      },
+      {
+        "week": 5,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Interval Run",
+            "name": "Intervals",
+            "distance": 5.0,
+            "key": true,
+            "notes": "Warm up, 5 × 1 km at 10K effort, 90 s jog. Lift after, ideally 6 h later"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 3,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 5.0,
+            "key": true,
+            "notes": "Warm up, 20–30 min at threshold, cool down"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 3.0,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 8,
+            "key": true,
+            "notes": "Easy; the last 2 mi at goal pace in the final month"
+          }
+        ]
+      },
+      {
+        "week": 6,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Interval Run",
+            "name": "Intervals",
+            "distance": 5.0,
+            "key": true,
+            "notes": "Warm up, 5 × 1 km at 10K effort, 90 s jog. Lift after, ideally 6 h later"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 3,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 5.0,
+            "key": true,
+            "notes": "Warm up, 20–30 min at threshold, cool down"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 9,
+            "key": true,
+            "notes": "Easy; the last 2 mi at goal pace in the final month"
+          }
+        ]
+      },
+      {
+        "week": 7,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Interval Run",
+            "name": "Intervals",
+            "distance": 5.5,
+            "key": true,
+            "notes": "Warm up, 5 × 1 km at 10K effort, 90 s jog. Lift after, ideally 6 h later"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 3,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 5.5,
+            "key": true,
+            "notes": "Warm up, 20–30 min at threshold, cool down"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 3.0,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 9.5,
+            "key": true,
+            "notes": "Easy; the last 2 mi at goal pace in the final month"
+          }
+        ]
+      },
+      {
+        "week": 8,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Interval Run",
+            "name": "Intervals",
+            "distance": 4.0,
+            "key": true,
+            "notes": "Warm up, 5 × 1 km at 10K effort, 90 s jog. Lift after, ideally 6 h later"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 3,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 4.0,
+            "key": true,
+            "notes": "Warm up, 20–30 min at threshold, cool down"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 2.5,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 7.5,
+            "key": true,
+            "notes": "Easy; the last 2 mi at goal pace in the final month"
+          }
+        ]
+      },
+      {
+        "week": 9,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Interval Run",
+            "name": "Intervals",
+            "distance": 5.5,
+            "key": true,
+            "notes": "Warm up, 5 × 1 km at 10K effort, 90 s jog. Lift after, ideally 6 h later"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 3,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 5.5,
+            "key": true,
+            "notes": "Warm up, 20–30 min at threshold, cool down"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 9.5,
+            "key": true,
+            "notes": "Easy; the last 2 mi at goal pace in the final month"
+          }
+        ]
+      },
+      {
+        "week": 10,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Interval Run",
+            "name": "Intervals",
+            "distance": 6.0,
+            "key": true,
+            "notes": "Warm up, 5 × 1 km at 10K effort, 90 s jog. Lift after, ideally 6 h later"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 3,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 6.0,
+            "key": true,
+            "notes": "Warm up, 20–30 min at threshold, cool down"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 3.0,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 10.0,
+            "key": true,
+            "notes": "Easy; the last 2 mi at goal pace in the final month"
+          }
+        ]
+      },
+      {
+        "week": 11,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Interval Run",
+            "name": "Intervals",
+            "distance": 4.5,
+            "key": true,
+            "notes": "Warm up, 5 × 1 km at 10K effort, 90 s jog. Lift after, ideally 6 h later"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 3.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 3,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 4.5,
+            "key": true,
+            "notes": "Warm up, 20–30 min at threshold, cool down"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 2.5,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 7.5,
+            "key": true,
+            "notes": "Easy; the last 2 mi at goal pace in the final month"
+          }
+        ]
+      },
+      {
+        "week": 12,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Interval Run",
+            "name": "Sharpener",
+            "distance": 4,
+            "key": true,
+            "notes": "3 × 1 km at half-marathon pace"
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, with 4 strides"
+          },
+          {
+            "day": 6,
+            "type": "Race",
+            "name": "Half marathon",
+            "distance": 13.1,
+            "key": true
+          }
+        ]
+      }
+    ]
+  },
+  "strength": {
+    "base": [
+      {
+        "id": "sq",
+        "day": 1,
+        "sets": 3,
+        "reps": 5,
+        "lift": "back-squat",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 2
+        },
+        "primer": true
+      },
+      {
+        "id": "rdl",
+        "day": 1,
+        "sets": 3,
+        "reps": 6,
+        "lift": "romanian-deadlift",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 2
+        }
+      },
+      {
+        "id": "split",
+        "day": 1,
+        "sets": 2,
+        "reps": 8,
+        "lift": "bulgarian-split-squat",
+        "progression": {
+          "kind": "hold"
+        }
+      },
+      {
+        "id": "calf",
+        "day": 1,
+        "sets": 3,
+        "reps": 10,
+        "lift": "standing-calf-raise",
+        "progression": {
+          "kind": "hold"
+        }
+      },
+      {
+        "id": "bench",
+        "day": 4,
+        "sets": 3,
+        "reps": 6,
+        "lift": "barbell-bench-press",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 2
+        }
+      },
+      {
+        "id": "row",
+        "day": 4,
+        "sets": 3,
+        "reps": 8,
+        "lift": "barbell-row",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 2
+        }
+      },
+      {
+        "id": "chin",
+        "day": 4,
+        "sets": 3,
+        "reps": 6,
+        "lift": "chin-up",
+        "progression": {
+          "kind": "hold"
+        }
+      },
+      {
+        "id": "core",
+        "day": 4,
+        "sets": 3,
+        "reps": 10,
+        "lift": "dead-bug",
+        "progression": {
+          "kind": "hold"
+        }
+      }
+    ]
+  }
+}

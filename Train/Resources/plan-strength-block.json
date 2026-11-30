@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "id": "strength-block",
+  "name": "Strength Block",
+  "persona": "strength",
+  "disciplines": [
+    "strength"
+  ],
+  "level": "intermediate",
+  "prerequisites": [
+    "A year of consistent lifting",
+    "Recent sessions logged for the squat, bench and deadlift"
+  ],
+  "tagline": "Six weeks of heavy, low-rep work to push your main lifts up.",
+  "summary": "Three sessions a week of heavy sets of 3–5 on the squat, bench, deadlift and press, with a few accessories. Targets climb each week, and week 4 is light. Week 6 is the heaviest. Start from what you lift now.",
+  "goodFit": [
+    "Your goal is a stronger squat, bench and deadlift",
+    "Your progress has stalled week to week"
+  ],
+  "notFor": [
+    "You're new to the lifts: try Strength Foundations",
+    "Your goal is muscle size: try Upper/Lower Hypertrophy"
+  ],
+  "research": [
+    "docs/research/TRAINING_PLAN_RESEARCH.md#23-maximal-strength-and-the-minimum-effective-dose"
+  ],
+  "sources": [
+    {
+      "title": "Rhea et al. 2003 — dose response for strength",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/12618576/"
+    },
+    {
+      "title": "Androulakis-Korakakis et al. 2021 — minimum effective dose",
+      "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8435792/"
+    },
+    {
+      "title": "Bell et al. 2023 — deloading consensus",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10511399/"
+    }
+  ],
+  "anchor": "start",
+  "lengthWeeks": 6,
+  "phases": [
+    {
+      "name": "build",
+      "weeks": [
+        1,
+        5
+      ]
+    },
+    {
+      "name": "peak",
+      "weeks": [
+        6,
+        6
+      ]
+    }
+  ],
+  "lightWeeks": [
+    4
+  ],
+  "strength": {
+    "base": [
+      {
+        "id": "sq",
+        "day": 0,
+        "sets": 5,
+        "reps": 3,
+        "lift": "back-squat",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 1
+        }
+      },
+      {
+        "id": "bench-a",
+        "day": 0,
+        "sets": 4,
+        "reps": 5,
+        "lift": "barbell-bench-press",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 1
+        }
+      },
+      {
+        "id": "row",
+        "day": 0,
+        "sets": 3,
+        "reps": 6,
+        "lift": "pendlay-row",
+        "progression": {
+          "kind": "hold"
+        }
+      },
+      {
+        "id": "dl",
+        "day": 2,
+        "sets": 3,
+        "reps": 3,
+        "lift": "conventional-deadlift",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 1
+        }
+      },
+      {
+        "id": "ohp",
+        "day": 2,
+        "sets": 4,
+        "reps": 5,
+        "lift": "overhead-press",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 1
+        }
+      },
+      {
+        "id": "chin",
+        "day": 2,
+        "sets": 3,
+        "reps": 6,
+        "lift": "chin-up",
+        "progression": {
+          "kind": "hold"
+        }
+      },
+      {
+        "id": "fsq",
+        "day": 4,
+        "sets": 3,
+        "reps": 5,
+        "lift": "front-squat",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 1
+        }
+      },
+      {
+        "id": "bench-b",
+        "day": 4,
+        "sets": 3,
+        "reps": 6,
+        "lift": "close-grip-bench-press",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 1
+        }
+      },
+      {
+        "id": "rdl",
+        "day": 4,
+        "sets": 3,
+        "reps": 8,
+        "lift": "romanian-deadlift",
+        "progression": {
+          "kind": "hold"
+        }
+      }
+    ]
+  }
+}

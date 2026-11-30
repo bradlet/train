@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "id": "runners-strength",
+  "name": "Runner's Strength 2×",
+  "persona": "strength",
+  "disciplines": [
+    "strength"
+  ],
+  "level": "novice",
+  "prerequisites": [
+    "Running regularly",
+    "Comfortable with bodyweight squats and lunges"
+  ],
+  "tagline": "Two short strength sessions that make runners faster and harder to injure.",
+  "summary": "One leg-focused session (single-leg work, a hinge and calves) and one upper-body and core session each week. On its own it repeats as a steady week. Add it to a running plan and it lines up with that plan, easing off at the peak and in the taper, with leg day kept away from key runs.",
+  "goodFit": [
+    "You run and don't lift yet",
+    "You want to pair strength with a running plan"
+  ],
+  "notFor": [
+    "Your goal is maximal strength or size"
+  ],
+  "research": [
+    "docs/research/TRAINING_PLAN_RESEARCH.md#33-strength-makes-endurance-athletes-better",
+    "docs/research/TRAINING_PLAN_RESEARCH.md#35-durability-and-longevity-why-the-app-is-hybrid-by-default"
+  ],
+  "sources": [
+    {
+      "title": "Blagrove et al. 2018 — strength training for distance runners",
+      "url": "https://link.springer.com/article/10.1007/s40279-017-0835-7"
+    },
+    {
+      "title": "Lauersen et al. 2014 — strength training and injury prevention",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/24100287/"
+    },
+    {
+      "title": "Rønnestad et al. 2010 — in-season strength maintenance",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/20799042/"
+    }
+  ],
+  "anchor": "start",
+  "lengthWeeks": 0,
+  "phases": [
+    {
+      "name": "steady",
+      "weeks": [
+        1,
+        1
+      ]
+    }
+  ],
+  "strength": {
+    "base": [
+      {
+        "id": "split",
+        "day": 1,
+        "sets": 3,
+        "reps": 8,
+        "lift": "bulgarian-split-squat",
+        "progression": {
+          "kind": "hold"
+        }
+      },
+      {
+        "id": "rdl",
+        "day": 1,
+        "sets": 3,
+        "reps": 8,
+        "lift": "romanian-deadlift",
+        "progression": {
+          "kind": "hold"
+        },
+        "primer": true
+      },
+      {
+        "id": "stepup",
+        "day": 1,
+        "sets": 2,
+        "reps": 10,
+        "lift": "step-up",
+        "progression": {
+          "kind": "hold"
+        }
+      },
+      {
+        "id": "calf",
+        "day": 1,
+        "sets": 3,
+        "reps": 12,
+        "lift": "single-leg-calf-raise",
+        "progression": {
+          "kind": "hold"
+        }
+      },
+      {
+        "id": "pushup",
+        "day": 4,
+        "sets": 3,
+        "reps": 10,
+        "lift": "push-up",
+        "progression": {
+          "kind": "hold"
+        }
+      },
+      {
+        "id": "row",
+        "day": 4,
+        "sets": 3,
+        "reps": 10,
+        "lift": "single-arm-dumbbell-row",
+        "progression": {
+          "kind": "hold"
+        }
+      },
+      {
+        "id": "deadbug",
+        "day": 4,
+        "sets": 3,
+        "reps": 10,
+        "lift": "dead-bug",
+        "progression": {
+          "kind": "hold"
+        }
+      },
+      {
+        "id": "pallof",
+        "day": 4,
+        "sets": 3,
+        "reps": 10,
+        "lift": "pallof-press",
+        "progression": {
+          "kind": "hold"
+        }
+      }
+    ]
+  }
+}

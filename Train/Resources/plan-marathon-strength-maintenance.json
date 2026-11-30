@@ -1,0 +1,874 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "id": "marathon-strength-maintenance",
+  "name": "Marathon + Strength Maintenance",
+  "persona": "hybrid",
+  "disciplines": [
+    "cardio",
+    "strength"
+  ],
+  "level": "intermediate",
+  "prerequisites": [
+    "Running 5 days a week, about 30 miles",
+    "Lifting twice a week",
+    "A finished marathon or half"
+  ],
+  "tagline": "Marathon training that keeps the strength you've built.",
+  "summary": "Five runs a week building to about 50 miles, with two lift days through base and build. At the peak, strength switches to maintenance (heavy, fewer sets, no new progression). The taper keeps one light session and race week a short primer. Legs always come after the key run, never the day before one.",
+  "goodFit": [
+    "You lift and want to run a marathon without losing it",
+    "You want to stay durable through a big build"
+  ],
+  "notFor": [
+    "Your first marathon and you don't lift yet: try First Marathon with Runner's Strength 2×"
+  ],
+  "research": [
+    "docs/research/TRAINING_PLAN_RESEARCH.md#34-maintenance-during-the-peak",
+    "docs/research/TRAINING_PLAN_RESEARCH.md#32-order-and-spacing"
+  ],
+  "sources": [
+    {
+      "title": "Rønnestad et al. 2010 — in-season strength maintenance",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/20799042/"
+    },
+    {
+      "title": "Schumann et al. 2022 — concurrent training compatibility",
+      "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8891239/"
+    },
+    {
+      "title": "Robineau et al. 2016 — recovery between strength and aerobic sessions",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/25546450/"
+    },
+    {
+      "title": "Advanced Marathoning (Pfitzinger & Douglas)",
+      "url": "https://us.humankinetics.com/products/advanced-marathoning-3rd-edition"
+    }
+  ],
+  "anchor": "race",
+  "lengthWeeks": 18,
+  "unit": "mi",
+  "phases": [
+    {
+      "name": "base",
+      "weeks": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "build",
+      "weeks": [
+        5,
+        12
+      ]
+    },
+    {
+      "name": "peak",
+      "weeks": [
+        13,
+        15
+      ]
+    },
+    {
+      "name": "taper",
+      "weeks": [
+        16,
+        18
+      ]
+    }
+  ],
+  "lightWeeks": [
+    4,
+    8,
+    12
+  ],
+  "cardio": {
+    "weeks": [
+      {
+        "week": 1,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Threshold",
+            "distance": 4.5,
+            "key": true,
+            "notes": "Warm up, 20–30 min at threshold. Lift after"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy"
+          },
+          {
+            "day": 3,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 5.0,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 6.0,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 10,
+            "key": true,
+            "notes": "Steady. Practise fuelling"
+          }
+        ]
+      },
+      {
+        "week": 2,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Threshold",
+            "distance": 4.5,
+            "key": true,
+            "notes": "Warm up, 20–30 min at threshold. Lift after"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy"
+          },
+          {
+            "day": 3,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 5.5,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 6.5,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 11,
+            "key": true,
+            "notes": "Steady. Practise fuelling"
+          }
+        ]
+      },
+      {
+        "week": 3,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Threshold",
+            "distance": 5.0,
+            "key": true,
+            "notes": "Warm up, 20–30 min at threshold. Lift after"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy"
+          },
+          {
+            "day": 3,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 6.0,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 7.0,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 12,
+            "key": true,
+            "notes": "Steady. Practise fuelling"
+          }
+        ]
+      },
+      {
+        "week": 4,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Threshold",
+            "distance": 4.0,
+            "key": true,
+            "notes": "Warm up, 20–30 min at threshold. Lift after"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy"
+          },
+          {
+            "day": 3,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 5.0,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 5.5,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 9.5,
+            "key": true,
+            "notes": "Steady. Practise fuelling"
+          }
+        ]
+      },
+      {
+        "week": 5,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Threshold",
+            "distance": 5.0,
+            "key": true,
+            "notes": "Warm up, 20–30 min at threshold. Lift after"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 5.0,
+            "notes": "Easy"
+          },
+          {
+            "day": 3,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 6.0,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 7.5,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 12,
+            "key": true,
+            "notes": "Steady. Practise fuelling"
+          }
+        ]
+      },
+      {
+        "week": 6,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Threshold",
+            "distance": 5.5,
+            "key": true,
+            "notes": "Warm up, 20–30 min at threshold. Lift after"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 5.0,
+            "notes": "Easy"
+          },
+          {
+            "day": 3,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 7.0,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 8.0,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 13,
+            "key": true,
+            "notes": "Steady. Practise fuelling"
+          }
+        ]
+      },
+      {
+        "week": 7,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Threshold",
+            "distance": 6.0,
+            "key": true,
+            "notes": "Warm up, 20–30 min at threshold. Lift after"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 5.5,
+            "notes": "Easy"
+          },
+          {
+            "day": 3,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 7.5,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 8.5,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 14,
+            "key": true,
+            "notes": "Steady. Practise fuelling"
+          }
+        ]
+      },
+      {
+        "week": 8,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Threshold",
+            "distance": 5.0,
+            "key": true,
+            "notes": "Warm up, 20–30 min at threshold. Lift after"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy"
+          },
+          {
+            "day": 3,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 6.0,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 6.5,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 11.5,
+            "key": true,
+            "notes": "Steady. Practise fuelling"
+          }
+        ]
+      },
+      {
+        "week": 9,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Marathon pace",
+            "distance": 6.0,
+            "key": true,
+            "notes": "Warm up, the middle miles at goal marathon pace"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 5.5,
+            "notes": "Easy"
+          },
+          {
+            "day": 3,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 7.5,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 8.5,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 14.5,
+            "key": true,
+            "notes": "Steady. Practise fuelling"
+          }
+        ]
+      },
+      {
+        "week": 10,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Marathon pace",
+            "distance": 6.5,
+            "key": true,
+            "notes": "Warm up, the middle miles at goal marathon pace"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 6.0,
+            "notes": "Easy"
+          },
+          {
+            "day": 3,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 8.0,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 9.0,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 15.5,
+            "key": true,
+            "notes": "Steady. Practise fuelling"
+          }
+        ]
+      },
+      {
+        "week": 11,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Marathon pace",
+            "distance": 7.0,
+            "key": true,
+            "notes": "Warm up, the middle miles at goal marathon pace"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 6.0,
+            "notes": "Easy"
+          },
+          {
+            "day": 3,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 8.0,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 9.5,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 16,
+            "key": true,
+            "notes": "Steady. Practise fuelling"
+          }
+        ]
+      },
+      {
+        "week": 12,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Marathon pace",
+            "distance": 5.5,
+            "key": true,
+            "notes": "Warm up, the middle miles at goal marathon pace"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 5.0,
+            "notes": "Easy"
+          },
+          {
+            "day": 3,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 6.5,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 7.5,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 13,
+            "key": true,
+            "notes": "Steady. Practise fuelling"
+          }
+        ]
+      },
+      {
+        "week": 13,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Marathon pace",
+            "distance": 7.0,
+            "key": true,
+            "notes": "Warm up, the middle miles at goal marathon pace"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 6.0,
+            "notes": "Easy"
+          },
+          {
+            "day": 3,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 8.5,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 9.5,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 16.5,
+            "key": true,
+            "notes": "Steady. Practise fuelling"
+          }
+        ]
+      },
+      {
+        "week": 14,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Marathon pace",
+            "distance": 7.5,
+            "key": true,
+            "notes": "Warm up, the middle miles at goal marathon pace"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 6.0,
+            "notes": "Easy"
+          },
+          {
+            "day": 3,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 9.0,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 9.5,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 17.0,
+            "key": true,
+            "notes": "Steady. Practise fuelling"
+          }
+        ]
+      },
+      {
+        "week": 15,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Marathon pace",
+            "distance": 7.5,
+            "key": true,
+            "notes": "Warm up, the middle miles at goal marathon pace"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 7.0,
+            "notes": "Easy"
+          },
+          {
+            "day": 3,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 9.0,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 10.5,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 18,
+            "key": true,
+            "notes": "Steady. Practise fuelling"
+          }
+        ]
+      },
+      {
+        "week": 16,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Marathon pace",
+            "distance": 6.0,
+            "key": true,
+            "notes": "Warm up, the middle miles at goal marathon pace"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 5.5,
+            "notes": "Easy"
+          },
+          {
+            "day": 3,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 7.0,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 8.0,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 13,
+            "key": true,
+            "notes": "Steady. Practise fuelling"
+          }
+        ]
+      },
+      {
+        "week": 17,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Marathon pace",
+            "distance": 4.5,
+            "key": true,
+            "notes": "Warm up, the middle miles at goal marathon pace"
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "distance": 4.0,
+            "notes": "Easy"
+          },
+          {
+            "day": 3,
+            "type": "Run",
+            "name": "Medium-long run",
+            "distance": 5.0,
+            "notes": "Steady aerobic, not hard"
+          },
+          {
+            "day": 5,
+            "type": "Easy Run",
+            "distance": 6.0,
+            "notes": "Easy, with 6 strides"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 10,
+            "key": true,
+            "notes": "Steady. Practise fuelling"
+          }
+        ]
+      },
+      {
+        "week": 18,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Tempo Run",
+            "name": "Tune-up",
+            "distance": 5,
+            "key": true,
+            "notes": "2 mi at marathon pace"
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 4,
+            "notes": "Easy"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 2,
+            "notes": "Shakeout"
+          },
+          {
+            "day": 6,
+            "type": "Race",
+            "name": "Marathon",
+            "distance": 26.2,
+            "key": true
+          }
+        ]
+      }
+    ]
+  },
+  "strength": {
+    "base": [
+      {
+        "id": "sq",
+        "day": 1,
+        "sets": 3,
+        "reps": 5,
+        "lift": "back-squat",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 2
+        },
+        "primer": true
+      },
+      {
+        "id": "rdl",
+        "day": 1,
+        "sets": 3,
+        "reps": 6,
+        "lift": "romanian-deadlift",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 2
+        }
+      },
+      {
+        "id": "split",
+        "day": 1,
+        "sets": 2,
+        "reps": 8,
+        "lift": "bulgarian-split-squat",
+        "progression": {
+          "kind": "hold"
+        }
+      },
+      {
+        "id": "calf",
+        "day": 1,
+        "sets": 3,
+        "reps": 10,
+        "lift": "standing-calf-raise",
+        "progression": {
+          "kind": "hold"
+        }
+      },
+      {
+        "id": "bench",
+        "day": 4,
+        "sets": 3,
+        "reps": 6,
+        "lift": "barbell-bench-press",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 2
+        }
+      },
+      {
+        "id": "row",
+        "day": 4,
+        "sets": 3,
+        "reps": 8,
+        "lift": "barbell-row",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 2
+        }
+      },
+      {
+        "id": "chin",
+        "day": 4,
+        "sets": 3,
+        "reps": 6,
+        "lift": "chin-up",
+        "progression": {
+          "kind": "hold"
+        }
+      },
+      {
+        "id": "core",
+        "day": 4,
+        "sets": 3,
+        "reps": 10,
+        "lift": "dead-bug",
+        "progression": {
+          "kind": "hold"
+        }
+      }
+    ]
+  }
+}

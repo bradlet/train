@@ -1,0 +1,272 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "id": "upper-lower-hypertrophy",
+  "name": "Upper/Lower Hypertrophy",
+  "persona": "strength",
+  "disciplines": [
+    "strength"
+  ],
+  "level": "intermediate",
+  "prerequisites": [
+    "A year of consistent lifting",
+    "Training 4 days a week"
+  ],
+  "tagline": "Build muscle with an upper/lower split that hits everything twice.",
+  "summary": "Four sessions a week, each region twice, at moderate reps taken close to failure. Reps climb across each three-week wave, then the weight steps up. Lighter weeks 4 and 8 let you recover and grow.",
+  "goodFit": [
+    "Your goal is muscle size",
+    "You can lift four days a week"
+  ],
+  "notFor": [
+    "You want maximal strength: try Strength Block",
+    "You're new to the big lifts: try Strength Foundations"
+  ],
+  "research": [
+    "docs/research/TRAINING_PLAN_RESEARCH.md#22-hypertrophy-bodybuilding",
+    "docs/research/TRAINING_PLAN_RESEARCH.md#25-deloads"
+  ],
+  "sources": [
+    {
+      "title": "Schoenfeld et al. 2017 — weekly volume and hypertrophy",
+      "url": "https://www.pubmed.gov/27433992/"
+    },
+    {
+      "title": "Schoenfeld et al. 2016 — training frequency and hypertrophy",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/27102172/"
+    },
+    {
+      "title": "Bell et al. 2023 — deloading consensus",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10511399/"
+    }
+  ],
+  "anchor": "start",
+  "lengthWeeks": 8,
+  "phases": [
+    {
+      "name": "build",
+      "weeks": [
+        1,
+        6
+      ]
+    },
+    {
+      "name": "peak",
+      "weeks": [
+        7,
+        8
+      ]
+    }
+  ],
+  "lightWeeks": [
+    4,
+    8
+  ],
+  "strength": {
+    "base": [
+      {
+        "id": "u1-bench",
+        "day": 0,
+        "sets": 3,
+        "reps": 8,
+        "lift": "barbell-bench-press",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        }
+      },
+      {
+        "id": "u1-row",
+        "day": 0,
+        "sets": 3,
+        "reps": 10,
+        "lift": "barbell-row",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        }
+      },
+      {
+        "id": "u1-incline",
+        "day": 0,
+        "sets": 3,
+        "reps": 10,
+        "lift": "incline-dumbbell-press",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        }
+      },
+      {
+        "id": "u1-pulldown",
+        "day": 0,
+        "sets": 3,
+        "reps": 10,
+        "lift": "lat-pulldown",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        }
+      },
+      {
+        "id": "u1-raise",
+        "day": 0,
+        "sets": 3,
+        "reps": 12,
+        "lift": "lateral-raise",
+        "progression": {
+          "kind": "hold"
+        }
+      },
+      {
+        "id": "l1-squat",
+        "day": 1,
+        "sets": 3,
+        "reps": 8,
+        "lift": "back-squat",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        }
+      },
+      {
+        "id": "l1-rdl",
+        "day": 1,
+        "sets": 3,
+        "reps": 10,
+        "lift": "romanian-deadlift",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        }
+      },
+      {
+        "id": "l1-split",
+        "day": 1,
+        "sets": 3,
+        "reps": 10,
+        "lift": "bulgarian-split-squat",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        }
+      },
+      {
+        "id": "l1-calf",
+        "day": 1,
+        "sets": 3,
+        "reps": 12,
+        "lift": "standing-calf-raise",
+        "progression": {
+          "kind": "hold"
+        }
+      },
+      {
+        "id": "u2-ohp",
+        "day": 3,
+        "sets": 3,
+        "reps": 8,
+        "lift": "overhead-press",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        }
+      },
+      {
+        "id": "u2-pullup",
+        "day": 3,
+        "sets": 3,
+        "reps": 8,
+        "lift": "pull-up",
+        "progression": {
+          "kind": "hold"
+        }
+      },
+      {
+        "id": "u2-db-bench",
+        "day": 3,
+        "sets": 3,
+        "reps": 10,
+        "lift": "dumbbell-bench-press",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        }
+      },
+      {
+        "id": "u2-cable-row",
+        "day": 3,
+        "sets": 3,
+        "reps": 12,
+        "lift": "seated-cable-row",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        }
+      },
+      {
+        "id": "u2-curl",
+        "day": 3,
+        "sets": 3,
+        "reps": 12,
+        "lift": "dumbbell-curl",
+        "progression": {
+          "kind": "hold"
+        }
+      },
+      {
+        "id": "u2-tri",
+        "day": 3,
+        "sets": 3,
+        "reps": 12,
+        "lift": "triceps-pushdown",
+        "progression": {
+          "kind": "hold"
+        }
+      },
+      {
+        "id": "l2-trapbar",
+        "day": 4,
+        "sets": 3,
+        "reps": 6,
+        "lift": "trap-bar-deadlift",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        }
+      },
+      {
+        "id": "l2-legpress",
+        "day": 4,
+        "sets": 3,
+        "reps": 12,
+        "lift": "leg-press",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        }
+      },
+      {
+        "id": "l2-thrust",
+        "day": 4,
+        "sets": 3,
+        "reps": 10,
+        "lift": "barbell-hip-thrust",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        }
+      },
+      {
+        "id": "l2-legcurl",
+        "day": 4,
+        "sets": 3,
+        "reps": 12,
+        "lift": "lying-leg-curl",
+        "progression": {
+          "kind": "hold"
+        }
+      }
+    ]
+  }
+}

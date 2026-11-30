@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "id": "strength-foundations",
+  "name": "Strength Foundations",
+  "persona": "strength",
+  "disciplines": [
+    "strength"
+  ],
+  "level": "novice",
+  "prerequisites": [
+    "Comfortable with the squat, bench press and deadlift at light weights",
+    "Access to a barbell"
+  ],
+  "tagline": "Learn the big lifts and add weight week after week.",
+  "summary": "Three full-body sessions built on the squat, presses, deadlift and rows. While you're new, strength comes quickly, so targets step up every week. Weeks 4 and 8 are lighter to consolidate.",
+  "goodFit": [
+    "You're new to lifting, or returning after a long break",
+    "You want a simple routine that progresses"
+  ],
+  "notFor": [
+    "You've lifted consistently for a year or more: try Strength Block"
+  ],
+  "research": [
+    "docs/research/TRAINING_PLAN_RESEARCH.md#21-principles-and-progression-models"
+  ],
+  "sources": [
+    {
+      "title": "ACSM 2009 — progression models in resistance training",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/19204579/"
+    },
+    {
+      "title": "Rippetoe — the novice effect",
+      "url": "https://startingstrength.com/contentfiles/novice_effect_rippetoe.pdf"
+    },
+    {
+      "title": "Rhea et al. 2003 — dose response for strength",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/12618576/"
+    }
+  ],
+  "anchor": "start",
+  "lengthWeeks": 8,
+  "phases": [
+    {
+      "name": "base",
+      "weeks": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "build",
+      "weeks": [
+        5,
+        8
+      ]
+    }
+  ],
+  "lightWeeks": [
+    4,
+    8
+  ],
+  "strength": {
+    "base": [
+      {
+        "id": "sq-a",
+        "day": 0,
+        "sets": 3,
+        "reps": 5,
+        "lift": "back-squat",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 1
+        }
+      },
+      {
+        "id": "bench",
+        "day": 0,
+        "sets": 3,
+        "reps": 5,
+        "lift": "barbell-bench-press",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 1
+        }
+      },
+      {
+        "id": "row",
+        "day": 0,
+        "sets": 3,
+        "reps": 8,
+        "lift": "barbell-row",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 1
+        }
+      },
+      {
+        "id": "dl",
+        "day": 2,
+        "sets": 1,
+        "reps": 5,
+        "lift": "conventional-deadlift",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 1
+        }
+      },
+      {
+        "id": "ohp",
+        "day": 2,
+        "sets": 3,
+        "reps": 5,
+        "lift": "overhead-press",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 1
+        }
+      },
+      {
+        "id": "chin",
+        "day": 2,
+        "sets": 3,
+        "reps": 6,
+        "lift": "chin-up",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 2
+        }
+      },
+      {
+        "id": "sq-b",
+        "day": 4,
+        "sets": 3,
+        "reps": 5,
+        "lift": "back-squat",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 1
+        }
+      },
+      {
+        "id": "db-bench",
+        "day": 4,
+        "sets": 3,
+        "reps": 8,
+        "lift": "dumbbell-bench-press",
+        "progression": {
+          "kind": "stepEvery",
+          "weeks": 1
+        }
+      },
+      {
+        "id": "core",
+        "day": 4,
+        "sets": 3,
+        "reps": 10,
+        "lift": "dead-bug",
+        "progression": {
+          "kind": "hold"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "id": "minimum-effective-dose",
+  "name": "Minimum Effective Dose",
+  "persona": "strength",
+  "disciplines": [
+    "strength"
+  ],
+  "level": "novice",
+  "prerequisites": [
+    "Comfortable with basic lifts at light weights",
+    "About 20 minutes, twice a week"
+  ],
+  "tagline": "Two short sessions a week that keep you strong for life.",
+  "summary": "Two full-body sessions of about 20 minutes with a few hard sets each: a squat or hinge, a push and a pull. It's the least you can do and still get stronger, matching the twice-a-week strength the WHO recommends for everyone.",
+  "goodFit": [
+    "You're busy, or strength is the second sport",
+    "You want the health benefits of lifting with little time"
+  ],
+  "notFor": [
+    "You want big strength or size gains: try Strength Foundations"
+  ],
+  "research": [
+    "docs/research/TRAINING_PLAN_RESEARCH.md#23-maximal-strength-and-the-minimum-effective-dose",
+    "docs/research/TRAINING_PLAN_RESEARCH.md#35-durability-and-longevity-why-the-app-is-hybrid-by-default"
+  ],
+  "sources": [
+    {
+      "title": "Androulakis-Korakakis et al. 2021 — minimum effective dose",
+      "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8435792/"
+    },
+    {
+      "title": "WHO 2020 physical activity guidelines",
+      "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7719906/"
+    },
+    {
+      "title": "ACSM 2009 — progression models in resistance training",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/19204579/"
+    }
+  ],
+  "anchor": "start",
+  "lengthWeeks": 0,
+  "phases": [
+    {
+      "name": "steady",
+      "weeks": [
+        1,
+        1
+      ]
+    }
+  ],
+  "strength": {
+    "base": [
+      {
+        "id": "trapbar",
+        "day": 0,
+        "sets": 2,
+        "reps": 5,
+        "lift": "trap-bar-deadlift"
+      },
+      {
+        "id": "push",
+        "day": 0,
+        "sets": 2,
+        "reps": 8,
+        "lift": "dumbbell-bench-press"
+      },
+      {
+        "id": "row",
+        "day": 0,
+        "sets": 2,
+        "reps": 10,
+        "lift": "single-arm-dumbbell-row"
+      },
+      {
+        "id": "goblet",
+        "day": 3,
+        "sets": 2,
+        "reps": 8,
+        "lift": "goblet-squat"
+      },
+      {
+        "id": "ohp",
+        "day": 3,
+        "sets": 2,
+        "reps": 8,
+        "lift": "overhead-press"
+      },
+      {
+        "id": "chin",
+        "day": 3,
+        "sets": 2,
+        "reps": 5,
+        "lift": "chin-up"
+      }
+    ]
+  }
+}

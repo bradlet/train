@@ -2,6 +2,7 @@
 # (small checked-in resources like the exercise library JSON are negated below)
 Train/Resources/*
 !Train/Resources/StrengthExerciseLibrary.json
+!Train/Resources/plan-*.json
 
 # Swift Package Manager build artifacts
 .build/

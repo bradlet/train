@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "id": "aerobic-base",
+  "name": "Aerobic Base",
+  "persona": "endurance",
+  "disciplines": [
+    "cardio"
+  ],
+  "level": "intermediate",
+  "prerequisites": [
+    "Running 4 days a week, about 20 miles"
+  ],
+  "tagline": "A steady week that builds the engine between races.",
+  "summary": "Four runs that repeat every week: easy miles, strides, one steady threshold run and a long run. It's mostly easy on purpose. Stay as long as you like, and nudge distances up when it feels routine.",
+  "goodFit": [
+    "You're between races",
+    "You want a sustainable routine"
+  ],
+  "notFor": [
+    "You have a race date: pick a race plan"
+  ],
+  "research": [
+    "docs/research/TRAINING_PLAN_RESEARCH.md#12-intensity-distribution-mostly-easy"
+  ],
+  "sources": [
+    {
+      "title": "80/20 Running (Matt Fitzgerald)",
+      "url": "https://penguinrandomhouse.com/books/316683/8020-running-by-matt-fitzgerald"
+    },
+    {
+      "title": "Daniels' Running Formula (Jack Daniels)",
+      "url": "https://us.humankinetics.com/products/daniels-running-formula-4th-edition"
+    }
+  ],
+  "anchor": "start",
+  "lengthWeeks": 0,
+  "unit": "mi",
+  "phases": [
+    {
+      "name": "steady",
+      "weeks": [
+        1,
+        1
+      ]
+    }
+  ],
+  "cardio": {
+    "weeks": [
+      {
+        "week": 1,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 5,
+            "notes": "Easy, with 6 × 20 s strides"
+          },
+          {
+            "day": 3,
+            "type": "Tempo Run",
+            "name": "Steady threshold",
+            "distance": 6,
+            "key": true,
+            "notes": "Warm up, 20 min comfortably hard, cool down"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 5,
+            "notes": "Easy"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 8,
+            "key": true,
+            "notes": "Easy, relaxed"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -12716,3 +12716,38 @@ struct PresetHallmarksTests {
         }
     }
 }
+
+// MARK: - Bundled Plan Catalog Tests
+
+struct BundledPlanCatalogTests {
+
+    @Test func everyPersonaShipsSeveralPlansAcrossLevels() {
+        let presets = PlanCatalog.bundled
+        #expect(presets.count >= 15)
+        for persona in PlanPersona.allCases {
+            #expect(presets.filter { $0.persona == persona }.count >= 3, "\(persona)")
+        }
+        #expect(Set(presets.map(\.level)) == Set(PlanLevel.allCases))
+        #expect(Set(presets.map(\.id)).count == presets.count, "ids are unique")
+    }
+
+    @Test func everyPresetHasPromoCopyAndSources() {
+        for preset in PlanCatalog.bundled {
+            #expect(!preset.goodFit.isEmpty && !preset.notFor.isEmpty, "\(preset.id)")
+            #expect(!(preset.sources ?? []).isEmpty, "\(preset.id) cites what it builds on")
+            #expect((preset.research ?? []).allSatisfy { $0.hasPrefix("docs/research/") }, "\(preset.id)")
+        }
+    }
+
+    @Test func everyPresetLaysOutAndAppliesCleanly() throws {
+        for preset in PlanCatalog.bundled {
+            let context = ModelContext(ModelContainerFactory.makePreviewContainer())
+            let outcome = try PlanApplier.apply(preset, parameters: PlanParameters(startDate: PlanFixtures.monday, raceDate: PlanFixtures.day(7 * 20 + 6), longRunWeekday: nil, firstWeekday: 2), in: context, now: PlanFixtures.monday)
+            if let race = preset.cardio.map({ _ in preset }), race.anchor == .race {
+                let last = try context.fetch(FetchDescriptor<Exercise>()).max { $0.date < $1.date }
+                #expect(last?.type == .race && last?.date == PlanFixtures.day(7 * 20 + 6), "\(preset.id): the race lands on race day")
+            }
+            #expect(outcome.cardsAdded.count + outcome.cardsAdopted.count + outcome.cardsSkipped.count == (preset.strength?.base.count ?? 0), "\(preset.id)")
+        }
+    }
+}
