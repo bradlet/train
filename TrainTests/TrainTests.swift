@@ -11798,3 +11798,341 @@ struct StrengthBoardInserterTests {
         #expect(try context.fetch(FetchDescriptor<StrengthExercise>()).count == 1)
     }
 }
+
+// MARK: - Training Plan Fixtures
+
+enum PlanFixtures {
+    /// A 3-week race-anchored cardio plan: easy Tue, key Thu, long Sun, race on the last Sunday.
+    static let raceJSON = """
+    {"schemaVersion":1,"id":"fixture-race","version":1,"name":"Fixture 10K","persona":"endurance",
+     "disciplines":["cardio"],"level":"novice","prerequisites":["Running 3 days a week"],
+     "tagline":"t","summary":"s","goodFit":["a"],"notFor":["b"],"anchor":"race","lengthWeeks":3,"unit":"km",
+     "phases":[{"name":"build","weeks":[1,2]},{"name":"taper","weeks":[3,3]}],"lightWeeks":[2],
+     "cardio":{"weeks":[
+       {"week":1,"sessions":[{"day":1,"type":"Easy Run","distance":5},{"day":3,"type":"Tempo Run","duration":30,"key":true,"notes":"20 min steady"},{"day":6,"type":"Long Run","distance":10,"key":true}]},
+       {"week":2,"sessions":[{"day":1,"type":"Easy Run","distance":5},{"day":6,"type":"Long Run","distance":8}]},
+       {"week":3,"sessions":[{"day":1,"type":"Easy Run","duration":20},{"day":6,"type":"Race","distance":10,"key":true}]}]}}
+    """
+
+    /// A steady hybrid plan: one cardio week repeated, two strength days.
+    static let hybridJSON = """
+    {"schemaVersion":1,"id":"fixture-hybrid","version":1,"name":"Fixture Hybrid","persona":"hybrid",
+     "disciplines":["cardio","strength"],"level":"intermediate","prerequisites":["Lifting twice a week"],
+     "tagline":"t","summary":"s","goodFit":["a"],"notFor":["b"],"anchor":"start","lengthWeeks":0,
+     "phases":[{"name":"steady","weeks":[1,1]}],
+     "cardio":{"weeks":[{"week":1,"sessions":[{"day":2,"type":"Easy Run","distance":4},{"day":5,"type":"Long Run","distance":8,"key":true}]}]},
+     "strength":{"base":[
+       {"id":"sq","day":0,"lift":"back-squat","sets":3,"reps":5,"progression":{"kind":"stepEvery","weeks":1}},
+       {"id":"row","day":0,"group":"group-row","sets":3,"reps":8},
+       {"id":"rdl","day":3,"lift":"romanian-deadlift","sets":3,"reps":8,"primer":true}],
+      "phaseRules":{"peak":"maintain"}}}
+    """
+
+    static var race: PlanPreset { try! PlanCatalog.decode(Data(raceJSON.utf8)) }
+    static var hybrid: PlanPreset { try! PlanCatalog.decode(Data(hybridJSON.utf8)) }
+
+    /// Monday 2026-11-30.
+    static let monday = Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 30))!
+    static func day(_ offset: Int) -> Date { PlanCalendar.adding(days: offset, to: monday) }
+
+    static var libraryIDs: Set<String> { Set(MovementGroupCatalog.bundledLibrary.map(\.id)) }
+    static var groupIDs: Set<String> { Set(MovementGroupCatalog.bundled.map(\.id)) }
+    static var library: [String: LibraryExercise] { MuscleBalance.bundledLibraryByID }
+    static var groups: [String: MovementGroup] { Dictionary(MovementGroupCatalog.bundled.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }) }
+}
+
+// MARK: - PlanPreset & Catalog Tests
+
+struct PlanPresetTests {
+
+    @Test func fixturesDecodeAndAnswerQuestions() {
+        let race = PlanFixtures.race
+        #expect(race.level == .novice && race.anchor == .race && !race.isSteady)
+        #expect(race.phase(forWeek: 0)?.name == .build)
+        #expect(race.phase(forWeek: 2)?.name == .taper)
+        #expect(race.isLightWeek(1) && !race.isLightWeek(0))
+        #expect(abs(race.cardioMiles(forWeek: 0) - 15 / 1.609344) < 0.0001, "km converted to miles")
+        #expect(race.cardioMinutes(forWeek: 0) == 30, "only time-only sessions count as minutes")
+        #expect(race.sessionsPerWeek.cardio == 3 && race.sessionsPerWeek.strengthDays == 0)
+        let hybrid = PlanFixtures.hybrid
+        #expect(hybrid.isSteady)
+        #expect(hybrid.cardioSessions(forWeek: 7).count == 2, "steady weeks cycle")
+        #expect(hybrid.phase(forWeek: 40)?.name == .steady)
+        #expect(hybrid.strengthRule(for: .peak) == .maintain)
+        #expect(hybrid.strengthRule(for: .base) == .full)
+        #expect(hybrid.sessionsPerWeek.strengthDays == 2)
+    }
+
+    @Test func levelsOrder() {
+        #expect(PlanLevel.novice < .intermediate && PlanLevel.intermediate < .advanced)
+        #expect(PlanLevel.advanced.displayName == "Advanced")
+    }
+
+    @Test func catalogSortsAndFilters() {
+        let presets = PlanCatalog.sorted([PlanFixtures.hybrid, PlanFixtures.race])
+        #expect(presets.map(\.id) == ["fixture-race", "fixture-hybrid"], "endurance before hybrid")
+        #expect(PlanCatalog.filter(presets, personas: [.hybrid], level: nil).map(\.id) == ["fixture-hybrid"])
+        #expect(PlanCatalog.filter(presets, personas: [], level: .novice).map(\.id) == ["fixture-race"])
+        #expect(PlanCatalog.personas(for: .cardio) == [.endurance, .hybrid])
+        #expect(PlanCatalog.personas(for: .strength) == [.strength, .hybrid])
+        #expect(PlanCatalog.preset(id: "fixture-hybrid", in: presets)?.name == "Fixture Hybrid")
+    }
+
+    @Test func fixturesAreValid() {
+        #expect(PresetValidator.problems(PlanFixtures.race, libraryIDs: PlanFixtures.libraryIDs, groupIDs: PlanFixtures.groupIDs).isEmpty)
+        #expect(PresetValidator.problems(PlanFixtures.hybrid, libraryIDs: PlanFixtures.libraryIDs, groupIDs: PlanFixtures.groupIDs).isEmpty)
+    }
+
+    @Test func validatorCatchesStructuralMistakes() {
+        var broken = PlanFixtures.race
+        broken.prerequisites = []
+        broken.phases = [PlanPhase(name: .build, weeks: [1, 1])]
+        broken.lightWeeks = [9]
+        broken.cardio?.weeks[0].sessions.append(PresetCardioSession(day: 7, type: "Jog"))
+        broken.persona = .strength
+        let problems = PresetValidator.problems(broken, libraryIDs: [], groupIDs: [])
+        #expect(problems.contains("no prerequisites"))
+        #expect(problems.contains("phases don't cover 3 weeks"))
+        #expect(problems.contains("light week 9 is outside the plan"))
+        #expect(problems.contains("week 1 day 7: day out of range"))
+        #expect(problems.contains("week 1 day 7: unknown type Jog"))
+        #expect(problems.contains("week 1 day 7: no distance or duration"))
+        #expect(problems.contains("persona strength doesn't match disciplines"))
+
+        var strength = PlanFixtures.hybrid
+        strength.strength?.base.append(PresetStrengthItem(id: "sq", day: 1, lift: "nope", sets: 3))
+        let strengthProblems = PresetValidator.problems(strength, libraryIDs: PlanFixtures.libraryIDs, groupIDs: PlanFixtures.groupIDs)
+        #expect(strengthProblems.contains("duplicate strength item ids"))
+        #expect(strengthProblems.contains("sq: unknown lift nope"))
+        #expect(strengthProblems.contains("sq: sets and reps go together"))
+    }
+
+    @Test func everyBundledPresetIsValid() {
+        for preset in PlanCatalog.bundled {
+            let problems = PresetValidator.problems(preset, libraryIDs: PlanFixtures.libraryIDs, groupIDs: PlanFixtures.groupIDs)
+            #expect(problems.isEmpty, "\(preset.id): \(problems)")
+        }
+    }
+}
+
+// MARK: - PlanMaterializer Tests
+
+struct PlanMaterializerTests {
+
+    private func params(start: Date = PlanFixtures.day(2), race: Date? = nil, longRun: Int? = nil, firstWeekday: Int = 2) -> PlanParameters {
+        PlanParameters(startDate: start, raceDate: race, longRunWeekday: longRun, firstWeekday: firstWeekday)
+    }
+
+    @Test func raceAnchorCountsBackAndLandsTheRaceOnRaceDay() {
+        // Race on Saturday 2026-12-19 (day 19), Monday weeks.
+        let layout = PlanMaterializer.layout(PlanFixtures.race, parameters: params(race: PlanFixtures.day(19)), library: [:], groups: [:])
+        #expect(layout.startDate == PlanFixtures.monday)
+        #expect(layout.rotation == 6, "preset race is day 6 (Sunday); Saturday is day 5")
+        let race = layout.sessions.last
+        #expect(race?.type == .race)
+        #expect(race?.date == PlanFixtures.day(19))
+        #expect(layout.sessions.count == 7)
+        #expect(layout.sessions.first?.week == 0)
+    }
+
+    @Test func startAnchorUsesTheWeekOfTheStartDate() {
+        var preset = PlanFixtures.race
+        preset.anchor = .start
+        let layout = PlanMaterializer.layout(preset, parameters: params(start: PlanFixtures.day(10)), library: [:], groups: [:])
+        #expect(layout.startDate == PlanFixtures.day(7))
+        #expect(layout.rotation == 0)
+        let first = layout.sessions.first
+        #expect(first?.date == PlanFixtures.day(8) && first?.type == .easyRun)
+        #expect(abs((first?.distanceMiles ?? 0) - 5 / 1.609344) < 0.0001)
+        let tempo = layout.sessions.first { $0.type == .tempoRun }
+        #expect(tempo?.durationSeconds == 1800 && tempo?.isKey == true && tempo?.notes == "20 min steady")
+        #expect(tempo?.name == "Tempo Run", "name defaults to the type")
+    }
+
+    @Test func longRunDayRotatesTheWholeWeek() {
+        var preset = PlanFixtures.race
+        preset.anchor = .start
+        // Long run is day 6 (Sunday in Monday weeks); ask for Saturday (weekday 6).
+        let layout = PlanMaterializer.layout(preset, parameters: params(start: PlanFixtures.monday, longRun: 6), library: [:], groups: [:])
+        #expect(layout.rotation == 6)
+        let long = layout.sessions.first { $0.type == .longRun }
+        #expect(long?.date == PlanFixtures.day(5))
+        #expect(layout.sessions.first?.dayOffset == 0, "Tuesday easy run → Monday")
+    }
+
+    @Test func steadyPlansMaterialiseAHorizonAndCardsLandInLanes() {
+        let layout = PlanMaterializer.layout(PlanFixtures.hybrid, parameters: params(start: PlanFixtures.monday), library: PlanFixtures.library, groups: PlanFixtures.groups)
+        #expect(layout.sessions.count == 2 * PlanMaterializer.steadyHorizonWeeks)
+        let squat = layout.cards.first { $0.id == "sq" }
+        #expect(squat?.weekdayIndex == 1, "day 0 of a Monday week is Monday (lane 1)")
+        #expect(squat?.name == PlanFixtures.library["back-squat"]?.name)
+        #expect(squat?.sets == 3 && squat?.reps == 5)
+        let row = layout.cards.first { $0.id == "row" }
+        #expect(row?.groupID == "group-row" && row?.libraryExerciseID == nil)
+        #expect(layout.cards.first { $0.id == "rdl" }?.weekdayIndex == 4)
+    }
+
+    @Test func weekdayIndexWrapsFromTheWeekStart() {
+        #expect(PlanMaterializer.weekdayIndex(dayOffset: 0, firstWeekday: 1) == 0)
+        #expect(PlanMaterializer.weekdayIndex(dayOffset: 6, firstWeekday: 2) == 0, "Monday weeks end on Sunday")
+        #expect(PlanMaterializer.weekdayIndex(dayOffset: 2, firstWeekday: 7) == 1)
+    }
+
+    @Test func layoutIsDeterministic() {
+        let a = PlanMaterializer.layout(PlanFixtures.hybrid, parameters: params(), library: PlanFixtures.library, groups: PlanFixtures.groups)
+        let b = PlanMaterializer.layout(PlanFixtures.hybrid, parameters: params(), library: PlanFixtures.library, groups: PlanFixtures.groups)
+        #expect(a == b, "preview and apply see the same layout")
+    }
+}
+
+// MARK: - PlanApplier / Remover / Shifter Tests
+
+struct PlanApplierTests {
+
+    private func context() -> ModelContext { ModelContext(ModelContainerFactory.makePreviewContainer()) }
+    private func raceParams() -> PlanParameters {
+        PlanParameters(startDate: PlanFixtures.monday, raceDate: PlanFixtures.day(20), longRunWeekday: nil, firstWeekday: 2)
+    }
+
+    @Test func applyAddsLinkedSessionsAndCards() throws {
+        let context = context()
+        let existing = StrengthExercise(name: "Back Squat", libraryExerciseID: "back-squat", weekdayIndex: 1)
+        context.insert(existing)
+        let outcome = try PlanApplier.apply(PlanFixtures.hybrid, parameters: PlanParameters(startDate: PlanFixtures.monday, raceDate: nil, longRunWeekday: nil, firstWeekday: 2), in: context, now: PlanFixtures.monday)
+        #expect(outcome.sessionsAdded == 2 * PlanMaterializer.steadyHorizonWeeks)
+        #expect(outcome.cardsSkipped == ["Back Squat"], "a lift already in the lane isn't doubled")
+        #expect(outcome.cardsAdded.count == 2)
+        let sessions = try context.fetch(FetchDescriptor<Exercise>())
+        #expect(sessions.allSatisfy { $0.planID == outcome.plan.id && $0.planWeekIndex != nil && $0.planDayOffset != nil })
+        #expect(sessions.filter(\.isKeyWorkout).count == PlanMaterializer.steadyHorizonWeeks)
+        let cards = try context.fetch(FetchDescriptor<StrengthExercise>()).filter { $0.planID == outcome.plan.id }
+        #expect(Set(cards.compactMap(\.planItemID)) == ["row", "rdl"])
+        #expect(try context.fetch(FetchDescriptor<StrengthLift>()).contains { $0.liftKey == "romanian-deadlift" })
+        #expect(outcome.plan.preset?.id == "fixture-hybrid", "the preset is snapshotted")
+        #expect(outcome.plan.disciplines == [.cardio, .strength])
+    }
+
+    @Test func oneActivePlanPerTrackAndRaceNeedsADate() throws {
+        let context = context()
+        _ = try PlanApplier.apply(PlanFixtures.race, parameters: raceParams(), in: context)
+        #expect(throws: PlanApplyError.trackBusy(.cardio, planName: "Fixture 10K")) {
+            try PlanApplier.apply(PlanFixtures.hybrid, parameters: raceParams(), in: context)
+        }
+        var noDate = raceParams()
+        noDate.raceDate = nil
+        #expect(throws: PlanApplyError.missingRaceDate) {
+            try PlanApplier.apply(PlanFixtures.race, parameters: noDate, in: ModelContext(ModelContainerFactory.makePreviewContainer()))
+        }
+    }
+
+    @Test func trainingInclusionFollowsTheAthletesDefaults() throws {
+        let context = context()
+        var preset = PlanFixtures.race
+        preset.cardio?.weeks[0].sessions.append(PresetCardioSession(day: 4, type: "Walk", duration: 30))
+        _ = try PlanApplier.apply(preset, parameters: raceParams(), in: context)
+        let walk = try context.fetch(FetchDescriptor<Exercise>()).first { $0.type == .walk }
+        #expect(walk?.countsTowardTraining == false, "walks are excluded on a fresh install")
+    }
+
+    @Test func steadyTopUpAddsOnlyMissingWeeks() throws {
+        let context = context()
+        let params = PlanParameters(startDate: PlanFixtures.monday, raceDate: nil, longRunWeekday: nil, firstWeekday: 2)
+        let plan = try PlanApplier.apply(PlanFixtures.hybrid, parameters: params, in: context, now: PlanFixtures.monday).plan
+        var sessions = try context.fetch(FetchDescriptor<Exercise>())
+        #expect(PlanApplier.topUp(plan, sessions: sessions, in: context, now: PlanFixtures.monday) == 0)
+        let threeWeeksOn = PlanFixtures.day(21)
+        #expect(PlanApplier.topUp(plan, sessions: sessions, in: context, now: threeWeeksOn) == 6)
+        sessions = try context.fetch(FetchDescriptor<Exercise>())
+        #expect(sessions.compactMap(\.planWeekIndex).max() == 3 + PlanMaterializer.steadyHorizonWeeks - 1)
+        #expect(PlanApplier.topUp(plan, sessions: sessions, in: context, now: threeWeeksOn) == 0, "idempotent")
+    }
+
+    @Test func undoRemovesUnrecordedWorkAndKeepsRecords() throws {
+        let context = context()
+        let outcome = try PlanApplier.apply(PlanFixtures.hybrid, parameters: raceParams(), in: context, now: PlanFixtures.monday)
+        let sessions = try context.fetch(FetchDescriptor<Exercise>())
+        sessions[0].workout = Workout(draftFrom: sessions[0])
+        context.insert(StrengthRecord(liftKey: "romanian-deadlift", value: 135))
+        PlanRemover.end(outcome.plan, removal: .removeUnrecorded, deletePlan: true, in: context)
+        let left = try context.fetch(FetchDescriptor<Exercise>())
+        #expect(left.count == 1 && left[0].planID == nil, "the recorded session stays, unlinked from the deleted plan")
+        #expect(try context.fetch(FetchDescriptor<StrengthExercise>()).isEmpty)
+        #expect(try context.fetch(FetchDescriptor<StrengthRecord>()).count == 1)
+        #expect(try context.fetch(FetchDescriptor<TrainingPlan>()).isEmpty)
+    }
+
+    @Test func stopKeepingAsOwnUnlinksEverything() throws {
+        let context = context()
+        let outcome = try PlanApplier.apply(PlanFixtures.hybrid, parameters: raceParams(), in: context, now: PlanFixtures.monday)
+        PlanRemover.end(outcome.plan, removal: .keepAsOwn, in: context)
+        #expect(outcome.plan.status == .stopped)
+        #expect(try context.fetch(FetchDescriptor<Exercise>()).allSatisfy { $0.planID == nil })
+        #expect(try context.fetch(FetchDescriptor<StrengthExercise>()).allSatisfy { $0.planID == nil && $0.planItemID == nil })
+        #expect(PlanApplier.activePlan(for: .cardio, in: PlanApplier.livePlans(in: context)) == nil)
+    }
+}
+
+struct PlanShifterTests {
+
+    private func applied() throws -> (ModelContext, TrainingPlan, [Exercise]) {
+        let context = ModelContext(ModelContainerFactory.makePreviewContainer())
+        let plan = try PlanApplier.apply(PlanFixtures.race, parameters: PlanParameters(startDate: PlanFixtures.monday, raceDate: PlanFixtures.day(20), longRunWeekday: nil, firstWeekday: 2), in: context).plan
+        let sessions = PlanShifter.sessions(of: plan, in: context).sorted { $0.date < $1.date }
+        return (context, plan, sessions)
+    }
+
+    @Test func aMovedSessionKeepsItsMoveThroughANudge() throws {
+        let (_, plan, sessions) = try applied()
+        let moved = sessions[1] // week 0 tempo, Thursday (day 3)
+        let original = moved.date
+        moved.date = PlanCalendar.adding(days: 1, to: original) // athlete drags it to Friday
+        let untouched = sessions[0]
+        let untouchedDate = untouched.date
+        #expect(PlanShifter.isMoved(moved, plan: plan))
+        #expect(!PlanShifter.isMoved(untouched, plan: plan))
+
+        #expect(PlanShifter.shift(plan, fromWeek: 0, byDays: 7, sessions: sessions))
+        #expect(moved.date == PlanCalendar.adding(days: 8, to: original), "moved session shifts by the same week, keeping its +1 day")
+        #expect(untouched.date == PlanCalendar.adding(days: 7, to: untouchedDate))
+        #expect(PlanShifter.isMoved(moved, plan: plan), "still marked moved")
+        #expect(!PlanShifter.isMoved(untouched, plan: plan), "still on plan")
+        #expect(moved.planID == plan.id, "the link is never broken")
+    }
+
+    @Test func recordedSessionsAndEarlierWeeksNeverMove() throws {
+        let (_, plan, sessions) = try applied()
+        let recorded = sessions.last { $0.planWeekIndex == 1 }!
+        recorded.workout = Workout(draftFrom: recorded)
+        let recordedDate = recorded.date
+        let weekZero = sessions.first!
+        let weekZeroDate = weekZero.date
+        let laterUnrecorded = sessions.first { $0.planWeekIndex == 1 && !$0.isCompleted }!
+        let laterDate = laterUnrecorded.date
+        PlanShifter.shift(plan, fromWeek: 1, byDays: 7, sessions: sessions)
+        #expect(recorded.date == recordedDate)
+        #expect(weekZero.date == weekZeroDate)
+        #expect(laterUnrecorded.date == PlanCalendar.adding(days: 7, to: laterDate))
+        #expect(plan.calendar.position(of: PlanCalendar.adding(days: 1, to: laterDate)) == .gap)
+    }
+
+    @Test func undoRestoresDatesAndOverlapsAreRefused() throws {
+        let (_, plan, sessions) = try applied()
+        let before = sessions.map(\.date)
+        #expect(!PlanShifter.shift(plan, fromWeek: 1, byDays: -7, sessions: sessions), "would overlap week 0")
+        #expect(PlanShifter.shift(plan, fromWeek: 1, byDays: 7, sessions: sessions))
+        #expect(PlanShifter.undoLastShift(plan, sessions: sessions))
+        #expect(sessions.map(\.date) == before)
+        #expect(plan.shifts.isEmpty)
+        #expect(!PlanShifter.undoLastShift(plan, sessions: sessions))
+    }
+
+    @Test func resetToPlanReturnsAMovedSession() throws {
+        let (_, plan, sessions) = try applied()
+        PlanShifter.shift(plan, fromWeek: 0, byDays: 7, sessions: sessions)
+        let session = sessions[2]
+        session.date = PlanCalendar.adding(days: -2, to: session.date)
+        PlanShifter.resetToPlan(session, plan: plan)
+        #expect(!PlanShifter.isMoved(session, plan: plan))
+        #expect(session.date == plan.calendar.expectedDate(week: session.planWeekIndex!, dayOffset: session.planDayOffset!))
+    }
+}

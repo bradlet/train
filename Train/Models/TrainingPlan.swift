@@ -62,6 +62,10 @@ final class TrainingPlan {
     var appliedAt: Date = Date()
     /// The cardio plan a strength plan is attached to (#34), if any.
     var parentPlanID: UUID? = nil
+    /// Days every preset day was rotated by when applied (0–6), so a race
+    /// lands on race day or the long run on the chosen weekday. Topping up
+    /// a steady plan reuses it.
+    var rotation: Int = 0
     /// Raw `PlanStatus`. Access through `status`.
     private var statusRaw: String = PlanStatus.active.rawValue
     /// Comma-joined raw `PlanDiscipline`s. Access through `disciplines`.
@@ -92,6 +96,11 @@ final class TrainingPlan {
 
     /// Whether the plan repeats forever (a steady plan).
     var isSteady: Bool { lengthWeeks <= 0 }
+
+    /// The preset as applied (the snapshot), or `nil` for a custom plan.
+    var preset: PlanPreset? {
+        specData.flatMap { try? JSONDecoder().decode(PlanPreset.self, from: $0) }
+    }
 
     /// The pure calendar for this plan's weeks.
     var calendar: PlanCalendar {
