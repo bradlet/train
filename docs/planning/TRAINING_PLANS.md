@@ -233,6 +233,15 @@ flowchart LR
 - Strength needs no row changes: its plan week is computed from the same calendar, so a shift moves it too.
 - Missed-week **Repeat the week** is the same primitive (shift from the missed week by +7).
 
+### Replacing a lift on a plan card
+An athlete who doesn't like a planned movement swaps it with **Replace Lift…** (Replace Group… on a group card) from the card's menu, and stays on the plan. `PlanCardReplacer` changes only the card's identity (name, library id or group, muscle group).
+- **Kept:** the link (`planID` + `planItemID`), day, order, sets × reps and notes, so progression, phase rules and light weeks carry on.
+- **Target:** rebased so **this week asks for the new lift's last value**: `base = value − StrengthPlanWeek.progressionOffset(…)`, using the new lift's step. The change is logged under the new lift. With no history, or for a group, the card follows the trend.
+- **Overrides:** one-week target overrides from this week on are dropped, because they were in the old lift's units. Their sets, reps and skips stay.
+- **Snapshot:** the plan's snapshot (`specData`) learns the swap, so "Run it again" keeps it. The bundled preset never changes.
+- **Never touched:** records. The old lift's history stays on the old lift, and a session already logged on the slot this week still ticks it.
+- **Refused:** a lift or group the same day already plans (active section) is refused, with a notice and never a duplicate.
+
 ### Preset format
 One schema-versioned JSON file per preset, `Train/Resources/plan-<id>.json`. Cardio is written **explicitly per week** (race plans are irregular; the plan you read is the plan you get). Strength is a base week with per-item progression rules and the §7 phase coupling. Presets carry promo copy (tagline, summary, good fit / not for), prerequisites, and links to the research doc. Presets never invent weights: strength targets come from the athlete's own records, else the card is trend-only.
 
