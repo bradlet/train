@@ -35,6 +35,23 @@ struct PlanDetailView: View {
     @State private var busyPlan: TrainingPlan?
     @State private var applied: PlanApplyOutcome?
     @State private var didLoad = false
+    /// Whether a strength plan lines up with the running cardio plan (#34).
+    @State private var attachToCardio = true
+
+    /// The running cardio-only plan a strength preset can attach to.
+    private var attachableParent: TrainingPlan? {
+        guard preset.disciplines == [.strength],
+              let cardio = PlanApplier.activePlan(for: .cardio, in: plans),
+              cardio.disciplines == [.cardio], cardio.preset?.cardio != nil else { return nil }
+        return cardio
+    }
+
+    /// The parent the plan will attach to, when the athlete keeps it lined up.
+    private var parent: TrainingPlan? { attachToCardio ? attachableParent : nil }
+
+    private var pinnedWeekdays: Set<Int> {
+        (try? modelContext.fetch(FetchDescriptor<AppConfiguration>()))?.first?.pinnedWeekdays ?? []
+    }
 
     private var parameters: PlanParameters {
         PlanParameters(
@@ -46,7 +63,13 @@ struct PlanDetailView: View {
     }
 
     private var layout: PlanLayout {
-        PlanMaterializer.layout(preset, parameters: parameters, library: MuscleBalance.bundledLibraryByID, groups: groups)
+        if let parent, let attached = HybridPlanCoupling.attachedLayout(
+            strength: preset, parent: parent, firstWeekday: weekStartDay, strategy: keyDayStrategy,
+            pinned: pinnedWeekdays, groups: groups, library: MuscleBalance.bundledLibraryByID
+        ) {
+            return attached.layout
+        }
+        return PlanMaterializer.layout(preset, parameters: parameters, library: MuscleBalance.bundledLibraryByID, groups: groups)
     }
 
     var body: some View {
@@ -198,7 +221,18 @@ struct PlanDetailView: View {
         let busy = PlanPreview.busyDays(layout, existing: exercises)
         return VStack(alignment: .leading, spacing: 12) {
             Text("Preview on my calendar").font(.headline)
-            if preset.anchor == .race {
+            if let attachableParent {
+                Toggle("Line up with \(attachableParent.name)", isOn: $attachToCardio)
+                    .accessibilityIdentifier("plans.attach")
+                Text(attachToCardio
+                     ? "Follows its weeks and phases: lifts ease off at its peak and taper, and lift days steer clear of its key sessions."
+                     : "Runs on its own dates.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            if parent != nil {
+                EmptyView()
+            } else if preset.anchor == .race {
                 DatePicker("Race day", selection: $raceDate, in: Date()..., displayedComponents: .date)
                     .accessibilityIdentifier("plans.raceDate")
             } else {
@@ -311,7 +345,13 @@ struct PlanDetailView: View {
 
     private func apply() {
         do {
-            let outcome = try PlanApplier.apply(preset, parameters: parameters, in: modelContext)
+            let outcome: PlanApplyOutcome
+            if let parent {
+                outcome = try PlanApplier.attach(preset, to: parent, firstWeekday: weekStartDay, strategy: keyDayStrategy,
+                                                 pinned: pinnedWeekdays, in: modelContext)
+            } else {
+                outcome = try PlanApplier.apply(preset, parameters: parameters, in: modelContext)
+            }
             withAnimation { applied = outcome }
         } catch PlanApplyError.trackBusy(let discipline, _) {
             busyPlan = PlanApplier.activePlan(for: discipline, in: plans)

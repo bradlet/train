@@ -78,7 +78,8 @@ struct ActivePlanHeader: View {
                     }
                 }
             }
-            if state.position != .after {
+            // An attached plan (#34) follows its cardio plan's nudges.
+            if state.position != .after && plan.parentPlanID == nil {
                 Section {
                     Button { nudge(7, state) } label: { Label("Nudge Plan a Week Later", systemImage: "calendar.badge.plus") }
                         .accessibilityIdentifier("plan.nudgeLater")
@@ -105,17 +106,15 @@ struct ActivePlanHeader: View {
     }
 
     private func nudge(_ days: Int, _ state: PlanHeaderState) {
-        let sessions = PlanShifter.sessions(of: plan, in: modelContext)
         withAnimation {
-            if PlanShifter.shift(plan, fromWeek: state.nudgeFromWeek, byDays: days, sessions: sessions) {
+            if PlanShifter.nudge(plan, fromWeek: state.nudgeFromWeek, byDays: days, in: modelContext) {
                 flash(days > 0 ? "Plan moved a week later" : "Plan moved a week earlier")
             }
         }
     }
 
     private func undoNudge() {
-        let sessions = PlanShifter.sessions(of: plan, in: modelContext)
-        withAnimation { PlanShifter.undoLastShift(plan, sessions: sessions) }
+        withAnimation { PlanShifter.undoNudge(plan, in: modelContext) }
         flash("Nudge undone")
     }
 

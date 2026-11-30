@@ -136,7 +136,7 @@ struct HomeView: View {
         withAnimation {
             switch choice {
             case .repeatWeek:
-                PlanShifter.shift(plan, fromWeek: missed.week, byDays: 7, sessions: allExercises.filter { $0.planID == plan.id })
+                PlanShifter.nudge(plan, fromWeek: missed.week, byDays: 7, in: modelContext)
             case .carryOn:
                 break
             case .makeLight:
