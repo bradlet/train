@@ -38,8 +38,10 @@ final class UserLibraryExercise {
     private var secondaryMuscleGroupsData: Data? = nil
     /// Equipment needed, e.g. "Barbell", "Dumbbells", "Bodyweight".
     var equipment: String = ""
-    /// Difficulty label matching the bundled catalog's values.
-    var difficulty: String = "Beginner"
+    /// Level label matching the bundled catalog's values (an
+    /// `ExerciseDifficulty` raw value). Rows saved before the rename may hold
+    /// a legacy "Beginner"…"Advanced"; read through `difficultyLevel`.
+    var difficulty: String = ExerciseDifficulty.foundational.rawValue
     /// Raw value of the lift's primary metric. Stored as String (see
     /// `muscleGroupRaw`); access through `primaryMetric`, never this.
     private var primaryMetricRaw: String = LiftMetric.weight.rawValue
@@ -77,6 +79,9 @@ final class UserLibraryExercise {
     }
 
     /// This entry mapped to the value type the library UI consumes.
+    /// The level as a typed value, mapping legacy labels.
+    var difficultyLevel: ExerciseDifficulty { ExerciseDifficulty(label: difficulty) }
+
     var libraryEntry: LibraryExercise {
         LibraryExercise(
             id: id,
@@ -106,7 +111,7 @@ final class UserLibraryExercise {
         muscleGroup: MuscleGroup = .other,
         secondaryMuscleGroups: [MuscleGroup] = [],
         equipment: String = "",
-        difficulty: String = "Beginner",
+        difficulty: String = ExerciseDifficulty.foundational.rawValue,
         primaryMetric: LiftMetric = .weight
     ) {
         self.id = UserLibraryExercise.idPrefix + UUID().uuidString

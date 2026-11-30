@@ -377,7 +377,7 @@ struct ExerciseLibrarySheet: View {
                     Text(entry.equipment)
                     Text("·")
                 }
-                Text(entry.difficulty)
+                Text(entry.difficultyLevel.rawValue)
             }
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -469,7 +469,7 @@ struct LibraryExerciseDetailView: View {
             Section("Description") {
                 Text(entry.details)
             }
-            Section("Details") {
+            Section {
                 LabeledContent("Muscle Group", value: entry.muscleGroup.rawValue)
                 if !entry.secondaryMuscleGroups.isEmpty {
                     LabeledContent(
@@ -478,7 +478,11 @@ struct LibraryExerciseDetailView: View {
                     )
                 }
                 LabeledContent("Equipment", value: entry.equipment)
-                LabeledContent("Difficulty", value: entry.difficulty)
+                LabeledContent("Level", value: entry.difficultyLevel.rawValue)
+            } header: {
+                Text("Details")
+            } footer: {
+                Text(entry.difficultyLevel.summary)
             }
             StrengthPlanFields(draft: $plan)
             Section {

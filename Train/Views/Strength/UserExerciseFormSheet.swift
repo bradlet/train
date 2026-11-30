@@ -23,11 +23,8 @@ struct UserExerciseFormSheet: View {
     @State private var muscleGroup: MuscleGroup = .other
     @State private var secondaryMuscleGroups: Set<MuscleGroup> = []
     @State private var equipment: String = ""
-    @State private var difficulty: String = "Beginner"
+    @State private var difficulty: ExerciseDifficulty = .foundational
     @State private var primaryMetric: LiftMetric = .weight
-
-    /// Difficulty labels matching the bundled catalog's values.
-    private static let difficulties = ["Beginner", "Intermediate", "Advanced"]
 
     /// Whether the form can be saved.
     private var canSave: Bool {
@@ -77,9 +74,9 @@ struct UserExerciseFormSheet: View {
                 Section("Details") {
                     TextField("Equipment", text: $equipment)
                         .accessibilityIdentifier("userExerciseForm.equipment")
-                    Picker("Difficulty", selection: $difficulty) {
-                        ForEach(Self.difficulties, id: \.self) { level in
-                            Text(level).tag(level)
+                    Picker("Level", selection: $difficulty) {
+                        ForEach(ExerciseDifficulty.allCases) { level in
+                            Text(level.rawValue).tag(level)
                         }
                     }
                     .accessibilityIdentifier("userExerciseForm.difficulty")
@@ -130,7 +127,7 @@ struct UserExerciseFormSheet: View {
             muscleGroup: muscleGroup,
             secondaryMuscleGroups: MuscleGroup.allCases.filter { secondaryMuscleGroups.contains($0) && $0 != muscleGroup },
             equipment: equipment,
-            difficulty: difficulty,
+            difficulty: difficulty.rawValue,
             primaryMetric: primaryMetric
         ) else { return }
         modelContext.insert(exercise)

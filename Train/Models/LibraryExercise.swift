@@ -28,8 +28,9 @@ struct LibraryExercise: Codable, Hashable, Sendable, Identifiable {
     let secondaryMuscleGroups: [MuscleGroup]
     /// Equipment needed, e.g. "Barbell", "Dumbbells", "Bodyweight".
     let equipment: String
-    /// Difficulty label, e.g. "Beginner", "Intermediate", "Advanced". Kept
-    /// as a free-form string for forward compatibility with server data.
+    /// Level label — always one of `ExerciseDifficulty`'s ("Foundational",
+    /// "Building", "Challenging"); legacy labels are normalised on the way in.
+    /// Kept as a string for forward compatibility with server data.
     let difficulty: String
     /// The one number this lift is tracked by. Optional in source JSON,
     /// defaulting to weight; an unknown value (e.g. from a newer server
@@ -64,10 +65,13 @@ struct LibraryExercise: Codable, Hashable, Sendable, Identifiable {
         self.muscleGroup = muscleGroup
         self.secondaryMuscleGroups = secondaryMuscleGroups
         self.equipment = equipment
-        self.difficulty = difficulty
+        self.difficulty = ExerciseDifficulty(label: difficulty).rawValue
         self.primaryMetric = primaryMetric
         self.pattern = pattern
     }
+
+    /// The level as a typed value.
+    var difficultyLevel: ExerciseDifficulty { ExerciseDifficulty(label: difficulty) }
 
     /// Tolerant decoding: `secondaryMuscleGroups` may be omitted in source
     /// JSON, defaulting to empty, and `primaryMetric` may be omitted or
@@ -81,7 +85,7 @@ struct LibraryExercise: Codable, Hashable, Sendable, Identifiable {
         self.muscleGroup = try container.decode(MuscleGroup.self, forKey: .muscleGroup)
         self.secondaryMuscleGroups = try container.decodeIfPresent([MuscleGroup].self, forKey: .secondaryMuscleGroups) ?? []
         self.equipment = try container.decode(String.self, forKey: .equipment)
-        self.difficulty = try container.decode(String.self, forKey: .difficulty)
+        self.difficulty = ExerciseDifficulty(label: try container.decode(String.self, forKey: .difficulty)).rawValue
         let metricRaw = try container.decodeIfPresent(String.self, forKey: .primaryMetric)
         self.primaryMetric = metricRaw.flatMap(LiftMetric.init(rawValue:)) ?? .weight
         let patternRaw = try container.decodeIfPresent(String.self, forKey: .pattern)

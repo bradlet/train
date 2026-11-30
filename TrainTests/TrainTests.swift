@@ -7545,7 +7545,7 @@ struct LibraryExerciseTests {
         #expect(entry.muscleGroup == .chest)
         #expect(entry.secondaryMuscleGroups == [.triceps, .shoulders])
         #expect(entry.equipment == "Barbell")
-        #expect(entry.difficulty == "Intermediate")
+        #expect(entry.difficulty == "Building") // legacy label normalised
     }
 
     @Test func secondaryMuscleGroupsDefaultsToEmpty() throws {
@@ -7617,6 +7617,46 @@ struct LibraryExerciseTests {
     }
 }
 
+// MARK: - ExerciseDifficulty Tests
+
+struct ExerciseDifficultyTests {
+
+    @Test func currentLabelsReadAsThemselves() {
+        for level in ExerciseDifficulty.allCases {
+            #expect(ExerciseDifficulty(label: level.rawValue) == level)
+        }
+    }
+
+    @Test func legacyLabelsMapOntoTheNewLevels() {
+        #expect(ExerciseDifficulty(label: "Beginner") == .foundational)
+        #expect(ExerciseDifficulty(label: "Intermediate") == .building)
+        #expect(ExerciseDifficulty(label: "Advanced") == .challenging)
+    }
+
+    @Test func matchingIgnoresCaseAndWhitespace() {
+        #expect(ExerciseDifficulty(label: " challenging ") == .challenging)
+        #expect(ExerciseDifficulty(label: "ADVANCED") == .challenging)
+    }
+
+    @Test func unknownLabelsAreFoundational() {
+        #expect(ExerciseDifficulty(label: "Expert") == .foundational)
+        #expect(ExerciseDifficulty(label: "") == .foundational)
+    }
+
+    @Test func orderAndSummaries() {
+        #expect(ExerciseDifficulty.allCases.map(\.rawValue) == ["Foundational", "Building", "Challenging"])
+        for level in ExerciseDifficulty.allCases {
+            #expect(!level.summary.isEmpty)
+        }
+    }
+
+    @Test func libraryEntryInitNormalisesLegacyLabels() {
+        let entry = LibraryExercise(id: "a", name: "A", details: "", muscleGroup: .chest, equipment: "", difficulty: "Advanced")
+        #expect(entry.difficulty == "Challenging")
+        #expect(entry.difficultyLevel == .challenging)
+    }
+}
+
 // MARK: - UserLibraryExercise Tests
 
 struct UserLibraryExerciseTests {
@@ -7629,7 +7669,7 @@ struct UserLibraryExerciseTests {
         #expect(exercise.muscleGroup == .other)
         #expect(exercise.secondaryMuscleGroups.isEmpty)
         #expect(exercise.equipment == "")
-        #expect(exercise.difficulty == "Beginner")
+        #expect(exercise.difficulty == "Foundational")
         #expect(exercise.primaryMetric == .weight)
     }
 
@@ -7670,7 +7710,8 @@ struct UserLibraryExerciseTests {
         #expect(exercise.muscleGroup == .shoulders)
         #expect(exercise.secondaryMuscleGroups == [.triceps, .core])
         #expect(exercise.equipment == "Barbell")
-        #expect(exercise.difficulty == "Intermediate")
+        #expect(exercise.difficulty == "Intermediate") // legacy rows keep their stored label…
+        #expect(exercise.difficultyLevel == .building)  // …and read as the new level
     }
 
     @Test func secondaryMuscleGroupsRoundTripThroughBackingData() {
@@ -7697,7 +7738,7 @@ struct UserLibraryExerciseTests {
         #expect(entry.muscleGroup == .shoulders)
         #expect(entry.secondaryMuscleGroups == [.triceps])
         #expect(entry.equipment == "Barbell")
-        #expect(entry.difficulty == "Advanced")
+        #expect(entry.difficulty == "Challenging")
     }
 
     @Test func persistsInModelContainer() throws {
@@ -7854,7 +7895,7 @@ struct UserLibraryEditorTests {
             muscleGroup: .shoulders,
             secondaryMuscleGroups: [.triceps, .core],
             equipment: " Barbell ",
-            difficulty: "Intermediate",
+            difficulty: "Building",
             primaryMetric: .reps
         ))
         #expect(exercise.primaryMetric == .reps)
@@ -7863,7 +7904,7 @@ struct UserLibraryEditorTests {
         #expect(exercise.muscleGroup == .shoulders)
         #expect(exercise.secondaryMuscleGroups == [.triceps, .core])
         #expect(exercise.equipment == "Barbell")
-        #expect(exercise.difficulty == "Intermediate")
+        #expect(exercise.difficulty == "Building")
     }
 
     @Test func makeExerciseRejectsBlankName() {
