@@ -54,6 +54,17 @@ final class Exercise {
     /// can remove exactly that batch. `nil` for anything entered in the app.
     var importBatchID: UUID? = nil
 
+    /// The applied `TrainingPlan` this session belongs to (#33), or `nil`.
+    /// Moving the session never clears it: a moved session stays in its
+    /// plan and still follows plan-wide nudges (`PlanShifter`).
+    var planID: UUID? = nil
+    /// The plan week (0-based) this session was laid out in.
+    var planWeekIndex: Int? = nil
+    /// The day within its plan week (0–6) this session was laid out on.
+    /// With `planWeekIndex` it gives the session's expected date, so a
+    /// session the athlete moved can be told apart (`PlanCalendar.isMoved`).
+    var planDayOffset: Int? = nil
+
     /// Stored backing for `countsTowardTraining`. Keeps its original name on
     /// purpose: a CloudKit-backed store refuses to migrate a renamed
     /// property, even with `@Attribute(originalName:)` (it fails to load).

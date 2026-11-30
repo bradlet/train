@@ -27,6 +27,8 @@ enum ModelContainerFactory {
         StrengthTargetChange.self,
         FavoriteWorkout.self,
         ImportBatch.self,
+        TrainingPlan.self,
+        PlanWeekOverride.self,
         AppConfiguration.self,
     ]
 

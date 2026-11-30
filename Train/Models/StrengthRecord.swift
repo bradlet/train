@@ -45,6 +45,10 @@ final class StrengthRecord {
     var externalID: String? = nil
     /// The import that created this record (#21), for "Undo last import".
     var importBatchID: UUID? = nil
+    /// The plan the record was logged under (#33), or `nil`.
+    var planID: UUID? = nil
+    /// The plan week (0-based) it was logged in, so past weeks show as they were.
+    var planWeekIndex: Int? = nil
 
     /// The metric the value was recorded in. Stored per record so a later
     /// change to the lift's metric never reinterprets old values. Unknown

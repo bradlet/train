@@ -54,6 +54,12 @@ final class StrengthExercise {
     var targetValue: Double? = nil
     /// "Not yet" on a target nudge hides it until this date.
     var nudgeSnoozedUntil: Date? = nil
+    /// The applied `TrainingPlan` this card came from (#33), or `nil` for
+    /// a card the athlete added (an "extra": a plan doesn't own the board).
+    var planID: UUID? = nil
+    /// The preset item this card plans, so its week-by-week prescription
+    /// can be computed (`PlanWeekPrescription`).
+    var planItemID: String? = nil
 
     /// Primary muscle group, denormalized from the library for card display.
     /// Unknown stored raw values (e.g. synced from a newer app version) read
