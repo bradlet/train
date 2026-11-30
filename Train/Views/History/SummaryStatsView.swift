@@ -14,26 +14,22 @@ import SwiftData
 /// Layout is a 3-row VStack: a full-width All Time card on top, then two
 /// rows of two cards each. Sits on page 1 of `PerformanceHubView`.
 struct SummaryStatsView: View {
-    /// Recorded exercises (pre-filtered to completed by parent).
+    /// Recorded exercises in the selected scope (pre-filtered to completed by
+    /// the parent). The scope already decided whether opted-out workouts
+    /// count, so every total here sums exactly these.
     let exercises: [Exercise]
     @Environment(\.useMetricUnits) private var useMetricUnits
     @Environment(\.weekStartDay) private var weekStartDay
 
-    /// Exercises whose distance counts toward mileage totals. Walks and other
-    /// opted-out activity stay visible in History but don't inflate stats.
-    private var countingExercises: [Exercise] {
-        exercises.filter(\.countsTowardTraining)
-    }
-
     /// Total recorded mileage across all exercises.
     private var allTimeMiles: Double {
-        countingExercises.reduce(0) { $0 + ($1.workout?.distanceMiles ?? 0) }
+        exercises.reduce(0) { $0 + ($1.workout?.distanceMiles ?? 0) }
     }
 
     /// Total recorded mileage for the current calendar year.
     private var yearMiles: Double {
         let startOfYear = Date().startOfYear
-        return countingExercises
+        return exercises
             .filter { $0.date >= startOfYear }
             .reduce(0) { $0 + ($1.workout?.distanceMiles ?? 0) }
     }
@@ -41,7 +37,7 @@ struct SummaryStatsView: View {
     /// Total recorded mileage for the current calendar month.
     private var monthMiles: Double {
         let startOfMonth = Date().startOfMonth
-        return countingExercises
+        return exercises
             .filter { $0.date >= startOfMonth }
             .reduce(0) { $0 + ($1.workout?.distanceMiles ?? 0) }
     }

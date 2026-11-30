@@ -2,8 +2,9 @@
 //  TrainingScopeChips.swift
 //  Train
 //
-//  The scope chip row at the top of Cardio → Progress (#17): All, then each
-//  family present. Long-press a family chip to drill into one of its types
+//  The scope chip row at the top of Cardio → Progress (#17): Training (what
+//  counts toward training), All (every cardio workout), then each family
+//  present. Long-press a family chip to drill into one of its types
 //  (Running → Tempo Run); a type scope shows as its own chip with a clear
 //  button. The selection is sticky (`@AppStorage` in `HistoryView`).
 //
@@ -19,7 +20,8 @@ struct TrainingScopeChips: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                chip(.all, title: "All", systemImage: nil, tint: .blue)
+                chip(.training, title: "Training", systemImage: nil, tint: .blue)
+                chip(.all, title: "All", systemImage: nil, tint: .gray)
                 ForEach(TrainingScope.families(in: exercises)) { family in
                     familyChip(family)
                 }
@@ -58,7 +60,7 @@ struct TrainingScopeChips: View {
 
     private func chip(_ value: TrainingScope, title: String, systemImage: String?, tint: Color) -> some View {
         // A family chip stays lit while one of its types is drilled into.
-        let selected = value == .all ? scope == .all : scope.family == value.family
+        let selected = value.family == nil ? scope == value : scope.family == value.family
         return Button {
             scope = value
         } label: {

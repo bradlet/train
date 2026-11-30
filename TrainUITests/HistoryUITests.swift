@@ -24,9 +24,12 @@ final class HistoryUITests: XCTestCase {
     // MARK: - Helpers
 
     /// Launches the app with the UI test seed argument and navigates to the
-    /// History tab.
+    /// History tab. By default it then picks the All scope, so every one of
+    /// the 25 seeded workouts is listed — the fixture's walks don't count
+    /// toward training, so the default Training scope would hide them.
+    /// - Parameter showAll: Pass `false` to stay on the default Training scope.
     @MainActor
-    private func launchAndOpenHistory() -> XCUIApplication {
+    private func launchAndOpenHistory(showAll: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments.append("-uiTestSeed")
         app.launch()
@@ -38,6 +41,11 @@ final class HistoryUITests: XCTestCase {
         let progress = app.segmentedControls["cardio.segment"].buttons["Progress"]
         XCTAssertTrue(progress.waitForExistence(timeout: 5), "Cardio should offer a Progress segment")
         progress.tap()
+        if showAll {
+            let all = app.buttons["progressScope.all"]
+            XCTAssertTrue(all.waitForExistence(timeout: 5), "Progress should offer the All scope")
+            all.tap()
+        }
         return app
     }
 
@@ -56,13 +64,20 @@ final class HistoryUITests: XCTestCase {
 
     // MARK: - Scope (#17)
 
-    /// The Running chip narrows the list to runs (the seeded walk drops
-    /// out), a long-press drills into one type, and All brings everything
-    /// back.
+    /// Progress opens on Training, which leaves out the seeded walk (it
+    /// doesn't count toward training); All adds it; the Running chip narrows
+    /// to runs; All brings everything back.
     @MainActor
     func testScopeChipsNarrowTheList() throws {
-        let app = launchAndOpenHistory()
+        let app = launchAndOpenHistory(showAll: false)
         let walk = app.staticTexts["Test Workout 4"]
+        let training = app.buttons["progressScope.training"]
+        XCTAssertTrue(training.waitForExistence(timeout: 5), "Training is the first chip")
+        XCTAssertTrue(training.isSelected, "Progress opens on Training")
+        XCTAssertTrue(app.staticTexts["Test Workout 1"].waitForExistence(timeout: 5), "counted runs are listed")
+        XCTAssertFalse(walk.exists, "Training leaves out the walk that doesn't count")
+
+        app.buttons["progressScope.all"].tap()
         XCTAssertTrue(walk.waitForExistence(timeout: 5), "the seeded walk is listed under All")
 
         let running = app.buttons["progressScope.family:Running"]

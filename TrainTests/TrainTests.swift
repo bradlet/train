@@ -3679,9 +3679,9 @@ struct WorkoutAggregationsTests {
         #expect(points.allSatisfy { $0.value == 0 })
     }
 
-    @Test func weeklyMileageExcludesOptedOutExercises() {
-        // A 5-mile run and a 2-mile walk (opted out) in the current week —
-        // only the run counts toward the weekly total.
+    @Test func weeklyMileageSumsOptedOutExercisesItIsGiven() {
+        // The All scope hands over a 5-mile run and a 2-mile walk (opted
+        // out) — both add up.
         let workouts = [
             makeExercise(date: makeDate(year: 2026, month: 4, day: 6), miles: 5.0),
             makeExercise(date: makeDate(year: 2026, month: 4, day: 7), miles: 2.0, counts: false)
@@ -3691,15 +3691,28 @@ struct WorkoutAggregationsTests {
             weekCount: 4,
             anchor: anchorWednesday
         )
+        #expect(points.last?.value == 7.0)
+    }
+
+    @Test func weeklyMileageUnderTheTrainingScopeExcludesOptedOut() {
+        let workouts = [
+            makeExercise(date: makeDate(year: 2026, month: 4, day: 6), miles: 5.0),
+            makeExercise(date: makeDate(year: 2026, month: 4, day: 7), miles: 2.0, counts: false)
+        ]
+        let points = WorkoutAggregations.weeklyMileage(
+            exercises: TrainingScope.training.filter(workouts),
+            weekCount: 4,
+            anchor: anchorWednesday
+        )
         #expect(points.last?.value == 5.0)
     }
 
-    @Test func weeklyMileageWeekWithOnlyOptedOutIsZero() {
+    @Test func weeklyMileageWeekWithOnlyOptedOutIsZeroUnderTraining() {
         let workouts = [
             makeExercise(date: makeDate(year: 2026, month: 4, day: 7), miles: 2.0, counts: false)
         ]
         let points = WorkoutAggregations.weeklyMileage(
-            exercises: workouts,
+            exercises: TrainingScope.training.filter(workouts),
             weekCount: 4,
             anchor: anchorWednesday
         )
@@ -3828,16 +3841,16 @@ struct WorkoutAggregationsTests {
         #expect(total == 9.0)
     }
 
-    @Test func currentWeekMileageExcludesOptedOutExercises() {
+    @Test func currentWeekMileageCountsWhatTheScopeGives() {
         let workouts = [
             makeExercise(date: makeDate(year: 2026, month: 4, day: 6), miles: 4.0),
             makeExercise(date: makeDate(year: 2026, month: 4, day: 7), miles: 2.5, counts: false)
         ]
-        let total = WorkoutAggregations.currentWeekMileage(
-            exercises: workouts,
+        #expect(WorkoutAggregations.currentWeekMileage(exercises: workouts, anchor: anchorWednesday) == 6.5)
+        #expect(WorkoutAggregations.currentWeekMileage(
+            exercises: TrainingScope.training.filter(workouts),
             anchor: anchorWednesday
-        )
-        #expect(total == 4.0)
+        ) == 4.0)
     }
 
     @Test func currentWeekMileageBoundarySundayStart() {
@@ -6568,16 +6581,32 @@ struct TrainingScopeTests {
     }
 
     @Test func rawValuesRoundTripForStickyStorage() {
-        for scope in [TrainingScope.all, .family(.bike), .type(.tempoRun)] {
+        for scope in [TrainingScope.training, .all, .family(.bike), .type(.tempoRun)] {
             #expect(TrainingScope(rawValue: scope.rawValue) == scope)
         }
         #expect(TrainingScope(rawValue: "family:Teleport") == nil)
         #expect(TrainingScope(rawValue: "") == nil)
     }
 
+    @Test func trainingKeepsOnlyCountedWorkoutsAndAllKeepsEverything() {
+        let walk = Exercise(name: "Walk", type: .walk, durationSeconds: 1800, distanceMiles: 2, date: Date(), countsTowardTraining: false)
+        let run = exercise(.easyRun)
+        #expect(TrainingScope.training.filter([walk, run]).map(\.type) == [.easyRun])
+        #expect(TrainingScope.all.filter([walk, run]).count == 2)
+        #expect(TrainingScope.training.title == "Training")
+        #expect(TrainingScope.all.title == "All")
+    }
+
+    @Test func familyAndTypePillsNarrowAllNotTraining() {
+        let walk = Exercise(name: "Walk", type: .walk, durationSeconds: 1800, distanceMiles: 2, date: Date(), countsTowardTraining: false)
+        #expect(TrainingScope.family(.walk).contains(walk), "a Walk pill shows walks that don't count toward training")
+        #expect(TrainingScope.type(.walk).contains(walk))
+    }
+
     @Test func aTypeScopeBelongsToItsFamily() {
         #expect(TrainingScope.type(.intervalRun).family == .running)
         #expect(TrainingScope.all.family == nil)
+        #expect(TrainingScope.training.family == nil)
         #expect(TrainingScope.type(.tempoRun).title == "Tempo Run")
     }
 }

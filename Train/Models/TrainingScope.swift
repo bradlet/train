@@ -3,11 +3,12 @@
 //  Train
 //
 //  One value that drives every Cardio → Progress component (#17): stats,
-//  charts, calendar and list. `All` is the training summary; a family
-//  ("Running", "Bike") or a single type ("Tempo Run") narrows everything to
-//  that scope. Inclusion still applies inside any scope — only workouts that
-//  count toward training add to mileage — so a scope never changes what
-//  "my training" means, only how much of it is shown. Pure and unit-tested.
+//  charts, calendar and list. The scope alone decides what counts:
+//  `Training` is only workouts that count toward training (the "My
+//  training" inclusion), `All` is every cardio workout, and a family
+//  ("Running", "Walk") or a single type ("Tempo Run") narrows All — so a
+//  Walk pill shows the athlete's walks even when walks don't count toward
+//  training. Pure and unit-tested.
 //
 
 import Foundation
@@ -49,7 +50,9 @@ extension ExerciseType {
 
 /// What a Progress segment is showing.
 enum TrainingScope: Hashable, Identifiable {
-    /// Everything — the training summary.
+    /// Only workouts that count toward training — the training summary.
+    case training
+    /// Every cardio workout, counted toward training or not.
     case all
     /// One family of types.
     case family(ExerciseFamily)
@@ -61,6 +64,7 @@ enum TrainingScope: Hashable, Identifiable {
     /// Chip label.
     var title: String {
         switch self {
+        case .training: return "Training"
         case .all: return "All"
         case .family(let family): return family.rawValue
         case .type(let type): return type.rawValue
@@ -70,6 +74,7 @@ enum TrainingScope: Hashable, Identifiable {
     /// Whether an exercise is in scope.
     func contains(_ exercise: Exercise) -> Bool {
         switch self {
+        case .training: return exercise.countsTowardTraining
         case .all: return true
         case .family(let family): return exercise.type.family == family
         case .type(let type): return exercise.type == type
@@ -84,7 +89,7 @@ enum TrainingScope: Hashable, Identifiable {
     /// The family a scope sits in, for highlighting its chip.
     var family: ExerciseFamily? {
         switch self {
-        case .all: return nil
+        case .training, .all: return nil
         case .family(let family): return family
         case .type(let type): return type.family
         }
@@ -106,9 +111,11 @@ enum TrainingScope: Hashable, Identifiable {
 // MARK: - Storage
 
 extension TrainingScope: RawRepresentable {
-    /// "all", "family:Running" or "type:Tempo Run" — sticky in `@AppStorage`.
+    /// "training", "all", "family:Running" or "type:Tempo Run" — sticky in
+    /// `@AppStorage`.
     var rawValue: String {
         switch self {
+        case .training: return "training"
         case .all: return "all"
         case .family(let family): return "family:" + family.rawValue
         case .type(let type): return "type:" + type.rawValue
@@ -117,6 +124,7 @@ extension TrainingScope: RawRepresentable {
 
     /// Parses a stored scope; anything unknown reads as `nil`.
     init?(rawValue: String) {
+        if rawValue == "training" { self = .training; return }
         if rawValue == "all" { self = .all; return }
         if rawValue.hasPrefix("family:"), let family = ExerciseFamily(rawValue: String(rawValue.dropFirst(7))) {
             self = .family(family); return

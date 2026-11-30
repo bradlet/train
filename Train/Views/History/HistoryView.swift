@@ -17,7 +17,7 @@ struct HistoryView: View {
     @Query private var allExercises: [Exercise]
     @State private var selectedMonth: Date = Date()
     /// The scope every component shows; sticky between visits.
-    @AppStorage("cardioProgressScope") private var scope: TrainingScope = .all
+    @AppStorage("cardioProgressScope") private var scope: TrainingScope = .training
 
     /// Recorded exercises (those with a `workout`), most recent first.
     /// `workout != nil` cannot be expressed in a `#Predicate` over a Codable
