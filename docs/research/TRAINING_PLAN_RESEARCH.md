@@ -1,0 +1,287 @@
+# Training Plan Research: Endurance, Strength and Hybrid
+
+> Status: research dump for #10 (2026-11-30). It informs the bundled presets in `Train/Resources/plan-*.json` and the `PresetHallmarks` lint (§4).
+> Every claim links to its source. Book summaries describe the books' **principles** in our own words. The presets are **original plans built on those principles, never copies** of the published schedules.
+> Evidence strength varies. Each section says when a guideline is coaching practice rather than a trial result.
+
+## Contents
+1. [Endurance training](#1-endurance-training)
+2. [Strength training](#2-strength-training)
+3. [Hybrid (concurrent) training](#3-hybrid-concurrent-training)
+4. [Hallmarks → lint rules](#4-hallmarks--lint-rules)
+5. [How this shapes the presets](#5-how-this-shapes-the-presets)
+6. [Sources](#6-sources)
+
+---
+
+## 1. Endurance training
+
+### 1.1 Periodisation: base → build → peak → taper
+All four primary books organise a race build into phases with a different job each:
+- **Base:** aerobic volume and durability.
+- **Build:** threshold work and race-specific quality.
+- **Peak:** the most specific sessions.
+- **Taper:** shed fatigue while keeping fitness.
+
+How each book frames it:
+- **Daniels' Running Formula** splits a season into four phases. It moves from foundation and injury-prevention work through early quality and transition quality to final quality, and prescribes intensities from the VDOT tables ([Human Kinetics, 4th ed.](https://us.humankinetics.com/products/daniels-running-formula-4th-edition)).
+- **Advanced Marathoning** (Pfitzinger & Douglas) groups weeks into mesocycles: endurance, then lactate threshold + endurance, then race preparation, then the taper. Its plans are organised by weekly-mileage band (up to 55, 55–70, 70–85 and 85+ mi/week) and come in 18- and 12-week versions ([Human Kinetics, 3rd ed.](https://us.humankinetics.com/products/advanced-marathoning-3rd-edition)).
+- **Hansons Marathon Method** builds "cumulative fatigue" through many days of moderate running rather than one very long run. It caps the long run at 16 miles, to simulate "the last 16 miles of the marathon, not the first" ([Luke Humphrey, *The 16 Miler*](https://lukehumphreyrunning.com/hansons-marathon-method-the-16-miler/); [book listing, VeloPress 2nd ed.](https://www.barnesandnoble.com/w/hansons-marathon-method-luke-humphrey/1122001544)). The second edition adds a lower-mileage "Just Finish" plan for newer runners.
+- **80/20 Running** (Fitzgerald) organises plans around an intensity budget (§1.2) rather than mileage alone ([Penguin Random House](https://penguinrandomhouse.com/books/316683/8020-running-by-matt-fitzgerald)).
+
+```mermaid
+flowchart LR
+    B["Base<br/>volume, easy running,<br/>strides"] --> Bu["Build<br/>threshold & race-specific<br/>quality, long run grows"]
+    Bu --> P["Peak<br/>most specific sessions,<br/>volume plateaus"]
+    P --> T["Taper<br/>volume −40–60 %,<br/>intensity kept"]
+    T --> R(("Race"))
+    Bu -.->|"every 3–4 weeks"| C["Cutback week"]
+    C -.-> Bu
+```
+
+### 1.2 Intensity distribution: mostly easy
+- Elite endurance athletes do about 75–80 % of their training at low intensity, around 5 % at threshold and 15–20 % at high intensity. The "polarised" model came from analyses of elite rowers and cross-country skiers ([Stöggl & Sperlich 2015, *Front. Physiol.*](https://www.frontiersin.org/articles/10.3389/fphys.2015.00295/full)).
+- Across 175 recorded intensity distributions of high-level athletes, **pyramidal** and polarised patterns were the most common, and they shift with the phase of the season ([Sperlich et al. 2023, *Front. Sports Act. Living*](https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2023.1258585/pdf); [Perspectives on TID, *IJSPP* 2019](https://pubmed.ncbi.nlm.nih.gov/31484159/)).
+- A 2024 meta-analysis found polarised training better than other distributions for VO₂peak, mostly in interventions under 12 weeks, with no clear advantage on other performance measures ([Silva Oliveira et al. 2024, *Sports Med.*](https://link.springer.com/content/pdf/10.1007/s40279-024-02034-z.pdf)).
+- Fitzgerald's *80/20 Running* turns this into a rule for recreational runners: keep about 80 % of running easy (conversational, below the ventilatory threshold). He names the most common mistake as "moderate" easy days run too hard ([PRH](https://penguinrandomhouse.com/books/316683/8020-running-by-matt-fitzgerald); [LetsRun review](https://letsrun.com/news/2014/11/book-review-8020-running-matt-fitzgerald)).
+
+**For Train:** the app never infers intensity (*the athlete decides what is hard*). Presets therefore express intensity only through the **⚡ key flag** on their hard sessions, and the lint limits how many key sessions a week may hold.
+
+### 1.3 How fast volume can grow (the "10 % rule")
+- **The 10 % rule is a heuristic, not a law.** In the GRONORUN randomised trial (532 novices), a graded 13-week program built on the 10 % rule had the same injury rate (20.8 %) as a standard 8-week program (20.3 %) ([Buist et al. 2008, *AJSM*](https://research.rug.nl/en/publications/no-effect-of-a-graded-training-program-on-the-number-of-running-r/); [trial design](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC1821023/)).
+- **Big jumps look riskier for novices.** Novices who raised weekly distance by more than 30 % over two weeks appeared more vulnerable to distance-related injuries (HR 1.59, CI 0.96–2.66, not significant) ([Nielsen et al. 2014, *JOSPT*](https://vbn.aau.dk/da/publications/excessive-progression-in-weekly-running-distance-and-risk-of-runn)).
+- A systematic review rated the evidence linking load changes to running injury as **very limited** ([Damsted et al. 2018](https://pubmed.ncbi.nlm.nih.gov/30534459/)).
+
+**For Train:** cap the week-over-week ramp more tightly for novices than for advanced runners, measured against the highest of the previous two weeks, so returning from a cutback week isn't counted as a "jump".
+
+### 1.4 The long run and its share of the week
+- The long-run cap of about 25–30 % of weekly mileage is widely attributed to Daniels. A common tiered reading keeps the long run to ≤30 % under 40 mi/week, and to ≤25 % or 150 minutes (whichever is shorter) above that ([Outside / Running 101](https://www.outsideonline.com/health/running/training-advice/running-101/mastering-the-long-run/?scope=anon); [Strength Running](https://strengthrunning.com/2016/02/how-long-should-my-long-run-be-relative-to-my-weekly-mileage/)).
+- The figure is secondhand. Pfitzinger's plans imply roughly 20–25 % in the higher-mileage plans and about 35 % in the shortest ([BeginnerTriathlete discussion](https://beginnertriathlete.com/discussion/forums/thread-view.asp?tid=107410)).
+- Hansons avoids the problem by capping the long run at 16 miles ([Humphrey](https://lukehumphreyrunning.com/hansons-marathon-method-the-16-miler/)).
+- **Why this differs by level** (decided with the product owner, 2026-11-30): a first-time marathoner peaking at about 35 mi/week who still needs a long run near 20 miles **cannot** keep a 25 % rule. This is why Train's presets target **one level each and are never scaled**. The lint's long-run cap is set per level.
+
+### 1.5 Quality sessions
+Each book's emphasis, summarised from the books ([Daniels](https://us.humankinetics.com/products/daniels-running-formula-4th-edition), [Pfitzinger](https://us.humankinetics.com/products/advanced-marathoning-3rd-edition), [Hansons](https://www.barnesandnoble.com/w/hansons-marathon-method-luke-humphrey/1122001544)):
+
+| Session | Purpose | Typical form |
+|---|---|---|
+| Strides | Economy, leg speed, little fatigue | 4–8 × 20 s quick, full recovery |
+| Threshold / tempo ("T", "LT") | Raise lactate threshold | 20–40 min "comfortably hard", or cruise intervals |
+| Intervals ("I", VO₂max) | Aerobic power | 3–5 min reps, near 5K effort, equal jog |
+| Repetitions ("R", speed) | Economy, speed | 200–400 m fast, full recovery |
+| Marathon pace ("M") | Race specificity | Long-run segments or midweek runs at goal pace |
+| Long run | Endurance, durability, fuelling | Easy, sometimes with a finishing segment |
+
+Hansons calls its key days "something of substance" (speed, strength and tempo). Pfitzinger adds a mid-week medium-long run. Daniels sets every pace from the VDOT table.
+
+### 1.6 Cutback weeks
+- Periodic lighter weeks every 3–4 weeks are standard practice in the books' plans. The evidence for them is **coaching consensus**, not trials. Strength coaches describe the same idea as a "deload" (§2.5).
+- **For Train:** programs carry `lightWeeks`. The lint requires one at least every 3 (novice), 4 (intermediate) or 5 (advanced) weeks of building, and a light week has to be lighter than the week before.
+
+### 1.7 Taper
+- The best-supported taper lasts **two weeks** and cuts volume **41–60 %**, reduced progressively, **without lowering intensity or frequency** ([Bosquet et al. 2007, meta-analysis](https://pubmed.ncbi.nlm.nih.gov/17762369/)).
+- A 2023 meta-analysis limited to endurance athletes agrees: a taper of 21 days or less with a progressive 41–60 % volume reduction ([Wang et al. 2023, *PLoS One*](https://pmc.ncbi.nlm.nih.gov/articles/PMC10171681/)).
+- Shorter races need shorter tapers: about a week for 5K/10K, one to two for a half, two to three for a marathon, as in the books' plans.
+
+---
+
+## 2. Strength training
+
+### 2.1 Principles and progression models
+- The ACSM position stand names **progressive overload, specificity and variation** as the core principles.
+  - Novices should train all major muscles **2–3 days a week** (full body).
+  - Periodisation pays off mainly after about **6 months** of continuous training ([ACSM 2009 position stand](https://pubmed.ncbi.nlm.nih.gov/19204579/); [full text PDF](https://sfu.ca/~ryand/kin343/ACSMresistance.pdf)).
+- **Novice linear progression:**
+  - A novice can add load almost every session (the "novice effect"). The classic layout is three full-body sessions a week built on squat, press, bench and deadlift, about 3×5, with roughly 5 lb jumps ([Rippetoe, *Novice Effect*](https://startingstrength.com/contentfiles/novice_effect_rippetoe.pdf); [summary of the program](https://barbell-logic.com/starting-strength-novice-linear-progression/)).
+  - When session-to-session jumps stall, the lifter is an intermediate and needs weekly or block progression.
+- **Intensity for strength:** a mean of about **60 % 1RM** gave the largest strength gains in untrained people, and about **80 %** in trained people. The best frequency was **3 days a week (untrained)** and **2 days a week (trained)** per muscle group, at about **4 sets** per muscle group ([Rhea et al. 2003, meta-analysis](https://pubmed.ncbi.nlm.nih.gov/12618576/)).
+
+```mermaid
+flowchart LR
+    N["Novice<br/>add load each session<br/>3× full body"] -->|"stalls session to session"| I["Intermediate<br/>weekly steps, waves,<br/>3:1 blocks"]
+    I -->|"stalls week to week"| A["Advanced<br/>block periodisation,<br/>planned deloads"]
+```
+
+### 2.2 Hypertrophy (bodybuilding)
+- **Volume:** muscle growth rises with weekly sets per muscle ([Schoenfeld, Ogborn & Krieger 2017, dose-response meta-analysis](https://www.pubmed.gov/27433992/)).
+  - Beyond moderate volumes the extra benefit is muscle-specific and small.
+  - 12–20 vs >20 weekly sets differed only for the triceps ([review of moderate vs high volume](https://jhk.termedia.pl/A-Systematic-Review-of-the-Effects-of-Different-Resistance-Training-Volumes-on-Muscle,158681,0,2.html)).
+- **Frequency:**
+  - Training a muscle **at least twice a week** beat once a week ([Schoenfeld et al. 2016](https://pubmed.ncbi.nlm.nih.gov/27102172/)).
+  - When volume is equated, frequency matters little, so its main job is to spread volume across the week ([frequency review](https://pubmed.ncbi.nlm.nih.gov/30236847/)).
+- **Load:** growth is similar across a wide range of loads when sets are taken close to failure, while **heavy loads give the most strength** ([Schoenfeld et al. 2017, low vs high load](https://pubmed.ncbi.nlm.nih.gov/28834797/)).
+
+**For Train:** a hypertrophy preset uses moderate reps (6–12) on an upper/lower split, trains each region twice a week, and progresses as a wave (reps rise, then load).
+
+### 2.3 Maximal strength and the minimum effective dose
+For powerlifters:
+- About **3–6 hard working sets of 1–5 reps per lift per week**, over 1–3 sessions, at >80 % 1RM and RPE 7.5–9.5, can still produce meaningful 1RM gains over 6–12 weeks.
+- A single top set is the bare minimum, but its gains are less likely to be meaningful ([Androulakis-Korakakis et al. 2021, *Front. Sports Act. Living*](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8435792/)).
+
+**For Train:** this underpins a "Minimum Effective Dose" preset (two short sessions a week) and the maintenance rule in hybrid peaks (§3.4).
+
+### 2.4 Olympic lifting and power
+- Weightlifting **derivatives** (pulls, hang variations, jump shrugs, mid-thigh pulls) teach the full lifts and build power without the technical catch. Suchomel and colleagues propose sequencing them over the year ([Suchomel, Comfort & Stone 2015, *Sports Med.*](https://link.springer.com/content/pdf/10.1007%2Fs40279-015-0314-y.pdf)).
+- The NSCA position statement supports weightlifting movements for sport performance ([NSCA, *Weightlifting for sports performance*](https://dxpprod.nsca.com/globalassets/about/position-statements/weighlifting-for-sports-performance.pdf)).
+- Beginner weightlifting programs commonly run **3 non-consecutive days a week**. Experienced lifters train 5–6 days, with technique practised often at moderate loads ([BarBend on frequency](https://barbend.com/weightlifting-frequency); [Lift Vault overview](https://liftvault.com/programs/olympic/)). These are practitioner sources, not trials.
+
+**For Train:**
+- A "Power & Olympic Lift Primer" practises the lifts 3× a week at low reps (1–3), pairs them with a squat and a pull, and progresses slowly.
+- The app records one weight per session, so the target follows the top working weight.
+
+### 2.5 Deloads
+- An international Delphi panel of strength and physique coaches defines deloading as "a period of reduced training stress designed to mitigate physiological and psychological fatigue, promote recovery, and enhance preparedness". It is usually done by cutting volume (fewer reps or sets), and it is common in practice although its prevalence hasn't been measured ([Bell et al. 2023, *Sports Med. Open*](https://pmc.ncbi.nlm.nih.gov/articles/PMC10511399/)).
+- **For Train:** this is the planned light week. Targets drop to ×0.9 (decided in #20), records are tagged light, and progression skips the week.
+
+---
+
+## 3. Hybrid (concurrent) training
+
+### 3.1 The interference effect, then and now
+- **Hickson 1980:** doing strength and endurance training together at high volume (strength 5×/week plus endurance 6×/week) made strength plateau and fall after about 7 weeks, while VO₂max gains were unaffected ([Hickson 1980](https://pubmed.ncbi.nlm.nih.gov/7193134/)).
+- **Wilson et al. 2012** (21 studies) found concurrent training trailed strength-only training for hypertrophy, strength and power. The interference grew with the frequency and duration of the endurance work, and showed up with **running but not cycling** ([meta-analysis](https://pesquisa.bvsalud.org/sms/resource/pt/mdl-22002517)).
+- **Schumann et al. 2022** (43 studies, an update) concluded that concurrent training **does not compromise hypertrophy or maximal strength**. Only explosive strength was blunted, and mainly when both were done **in the same session** rather than ≥3 h apart ([*Sports Med.*](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8891239/)).
+
+```mermaid
+flowchart TB
+    H["1980 · Hickson<br/>interference after ~7 wks<br/>(very high volume)"] --> W["2012 · Wilson<br/>interference grows with endurance<br/>frequency & duration; running > cycling"]
+    W --> S["2022 · Schumann<br/>no loss of size or max strength;<br/>explosive strength blunted in same session"]
+    S --> T["Train's rule: hybrid by default,<br/>separate hard sessions, legs away from key days"]
+```
+
+### 3.2 Order and spacing
+- Strength gains were smaller when strength and aerobic sessions were **back to back (0 h)** than with **6 h or 24 h** between them. VO₂max improved most with 24 h. The authors advise **at least 6 h** between contradictory qualities ([Robineau et al. 2016, *JSCR*](https://pubmed.ncbi.nlm.nih.gov/25546450/)).
+- When both happen in one session, doing resistance first favoured lower-body strength ([intra-session sequence meta-analysis](https://pubmed.ncbi.nlm.nih.gov/28917030/)).
+- **For Train:** this matches #25's placement rules. Lower-body work stacks on a key day (key workout first, lift later) or moves away from it, and never lands the day before a key session.
+
+### 3.3 Strength makes endurance athletes better
+- Heavy or explosive strength training improves **running economy** and speed or power at VO₂max. Heavy strength training is recommended for cycling economy, and no study reports harm to economy ([Rønnestad & Mujika 2014](https://pubmed.ncbi.nlm.nih.gov/23914932/)).
+- Across 24 studies, strength training improved running economy by about **2–8 %**. The authors suggest **2–3 sessions a week** of mixed modalities for middle- and long-distance runners, with no harm to body composition ([Blagrove et al. 2018, *Sports Med.*](https://link.springer.com/article/10.1007/s40279-017-0835-7)).
+- Strength training improved time-trial performance, economy and power in competitive endurance athletes ([Beattie et al. 2014, *Sports Med.*](https://pubmed.ncbi.nlm.nih.gov/24532151/)).
+
+### 3.4 Maintenance during the peak
+- **Cyclists:** after 12 weeks of heavy strength training twice a week, **one session a week** for 13 weeks of the competition period kept the gains in muscle size and strength, and further improved performance determinants ([Rønnestad et al. 2010, *Eur J Appl Physiol*](https://pubmed.ncbi.nlm.nih.gov/20799042/)).
+- **Soccer players:** one session a week kept strength and sprint gains over 12 weeks, where one every second week did not ([Rønnestad et al. 2011, *JSCR*](https://nih.brage.unit.no/nih-xmlui/bitstream/handle/11250/171044/raastad%20JStrengthCondRes%202011.pdf?sequence=1)).
+- **For Train:** this is the §7 coupling in TRAINING_PLANS.md (decided earlier, now cited):
+
+  | Phase | Strength |
+  |---|---|
+  | Peak | Maintenance: heavy, one fewer set, no new progression |
+  | Taper | One light day |
+  | Race week | Primer only |
+
+### 3.5 Durability and longevity (why the app is hybrid by default)
+- **Injuries:** strength training cut sports injuries to about a third (RR 0.315), while stretching showed no protective effect ([Lauersen et al. 2014, *BJSM*](https://pubmed.ncbi.nlm.nih.gov/24100287/)).
+- **Mortality:** muscle-strengthening activity was associated with 10–17 % lower all-cause and cardiovascular mortality, with the most benefit around 30–60 min/week. Combined with aerobic activity it was associated with **40 % lower all-cause mortality** ([Momma et al. 2022, *BJSM*](https://pubmed.ncbi.nlm.nih.gov/35228201/)).
+- **Guidelines:** WHO recommends 150–300 min of moderate aerobic activity **plus muscle-strengthening on 2 or more days a week** for all adults ([Bull et al. 2020, WHO guidelines](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7719906/)).
+- **For Train:** this is the evidence under the product vision. Every endurance preset's page points to a strength pairing, and every hybrid and strength preset has at least two lift days a week.
+
+---
+
+## 4. Hallmarks → lint rules
+
+`PresetHallmarks` (`Train/Services/Plans/PresetHallmarks.swift`) runs these rules over every bundled preset in the unit tests. Thresholds are **per level**, because presets are never scaled.
+
+**Weekly volume** = distance in miles + time-only minutes ÷ 10 (a nominal 10 min/mi, used only for the lint).
+
+| ID | Rule | Novice | Intermediate | Advanced | Basis |
+|---|---|---|---|---|---|
+| H1 | Week-over-week volume increase vs the higher of the previous two weeks | ≤ 20 % | ≤ 25 % | ≤ 25 % | §1.3 ([Nielsen](https://vbn.aau.dk/da/publications/excessive-progression-in-weekly-running-distance-and-risk-of-runn), [Buist](https://research.rug.nl/en/publications/no-effect-of-a-graded-training-program-on-the-number-of-running-r/)) |
+| H2 | Most consecutive building weeks before a light week or the taper (programs) | 3 | 4 | 5 | §1.6, §2.5 ([Bell](https://pmc.ncbi.nlm.nih.gov/articles/PMC10511399/)) |
+| H3 | A light week is lighter than the week before it (cardio volume ≤ 90 %) | ✓ | ✓ | ✓ | §1.6 |
+| H4 | Race plans end in a taper. Its length fits the distance: ≥1 week up to the half, ≥2 weeks for the marathon. The taper's average volume, with race week counted without the race, is 30–75 % of the peak week | ✓ | ✓ | ✓ | §1.7 ([Bosquet](https://pubmed.ncbi.nlm.nih.gov/17762369/), [Wang](https://pmc.ncbi.nlm.nih.gov/articles/PMC10171681/)) |
+| H5 | Long run as a share of its week's distance (outside the taper) | ≤ 50 % | ≤ 35 % | ≤ 30 % | §1.4 ([Daniels via Outside](https://www.outsideonline.com/health/running/training-advice/running-101/mastering-the-long-run/?scope=anon)) |
+| H6 | Key (⚡) sessions per week, and at least one non-key session when a week has 3 or more | ≤ 2 | ≤ 3 | ≤ 3 | §1.2 ([Stöggl & Sperlich](https://www.frontiersin.org/articles/10.3389/fphys.2015.00295/full), [80/20](https://penguinrandomhouse.com/books/316683/8020-running-by-matt-fitzgerald)) |
+| H7 | Plans with cardio and strength move strength to maintenance or less in peak, taper and race phases | ✓ | ✓ | ✓ | §3.4 ([Rønnestad 2010](https://pubmed.ncbi.nlm.nih.gov/20799042/)) |
+| H8 | No lower-body strength lane the day before a ⚡ key session | ✓ | ✓ | ✓ | §3.2 ([Robineau](https://pubmed.ncbi.nlm.nih.gov/25546450/), [Schumann](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8891239/)) |
+| H9 | Strength and hybrid presets have ≥ 2 lift days a week | ✓ | ✓ | ✓ | §2.1, §3.5 ([ACSM](https://pubmed.ncbi.nlm.nih.gov/19204579/), [WHO](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7719906/)) |
+| H10 | Every strength item has sets × reps, with reps 1–20 | ✓ | ✓ | ✓ | low-friction recording (product rule) |
+
+## 5. How this shapes the presets
+
+```mermaid
+flowchart TB
+    subgraph Endurance
+      E1["First 5K · novice · 8 wk"]
+      E2["10K Builder · intermediate · 10 wk"]
+      E3["First Half · novice · 12 wk"]
+      E4["Half Marathon PR · intermediate · 12 wk"]
+      E5["First Marathon · novice · 18 wk"]
+      E6["Marathon Performance · advanced · 18 wk"]
+      E7["Aerobic Base · intermediate · steady"]
+    end
+    subgraph Strength
+      S1["Strength Foundations · novice · 8 wk"]
+      S2["Upper/Lower Hypertrophy · intermediate · 8 wk"]
+      S3["Strength Block · intermediate · 6 wk"]
+      S4["Power & Olympic Lift Primer · intermediate · 8 wk"]
+      S5["Minimum Effective Dose · novice · steady"]
+    end
+    subgraph Hybrid
+      H1["Runner's Strength 2× · novice · steady, attachable"]
+      H2["Half Marathon + Strength · intermediate · 12 wk"]
+      H3["Marathon + Strength Maintenance · intermediate · 18 wk"]
+      H4["Base Season Hybrid · intermediate · steady"]
+      H5["10K + Hypertrophy · intermediate · 10 wk"]
+    end
+```
+
+How the evidence lands in the presets:
+- **Endurance presets** are mostly easy running with one or two ⚡ sessions a week (§1.2), plus strides and cutback weeks (§1.6). The long run grows within the level's share (§1.4), and each plan ends in a taper sized to its distance (§1.7). Novice plans come from the Hansons "Just Finish" spirit and Daniels' early phases. Intermediate and advanced plans add Pfitzinger-style medium-long runs and threshold mesocycles. **No schedule is copied from a book.**
+- **Strength presets:**
+  - Novices progress linearly with full-body sessions (§2.1).
+  - Intermediates use weekly steps or waves with a 3:1 or 4:1 deload rhythm (§2.1, §2.5).
+  - Hypertrophy work is moderate-rep, with each region trained twice a week (§2.2).
+  - The minimum-dose plan follows §2.3, and the Olympic primer follows §2.4.
+  - Weights always start from the athlete's own records.
+- **Hybrid presets** put lower-body lifting on easy or key days (stacked after the run), never the day before a key session (§3.2). They lift 2–3× a week in base and build, drop to maintenance at peak, and keep one light day in the taper (§3.4). The cardio and strength light weeks fall together.
+
+## 6. Sources
+
+**Books (principles summarised, never copied)**
+- Daniels, J. *Daniels' Running Formula*, 4th ed. Human Kinetics, 2021. [Publisher](https://us.humankinetics.com/products/daniels-running-formula-4th-edition)
+- Pfitzinger, P. & Douglas, S. *Advanced Marathoning*, 3rd ed. Human Kinetics, 2019. [Publisher](https://us.humankinetics.com/products/advanced-marathoning-3rd-edition)
+- Fitzgerald, M. *80/20 Running*. Penguin Random House, 2014. [Publisher](https://penguinrandomhouse.com/books/316683/8020-running-by-matt-fitzgerald)
+- Humphrey, L., Hanson, K. & Hanson, K. *Hansons Marathon Method*, 2nd ed. VeloPress, 2016. [Listing](https://www.barnesandnoble.com/w/hansons-marathon-method-luke-humphrey/1122001544) · [The 16 Miler](https://lukehumphreyrunning.com/hansons-marathon-method-the-16-miler/)
+- Rippetoe, M. *Practical Programming for Strength Training* / the novice effect. [Starting Strength PDF](https://startingstrength.com/contentfiles/novice_effect_rippetoe.pdf)
+
+**Endurance**
+- Stöggl & Sperlich (2015). The training intensity distribution among well-trained and elite endurance athletes. *Front. Physiol.* [Link](https://www.frontiersin.org/articles/10.3389/fphys.2015.00295/full)
+- Sperlich et al. (2023). Training intensity distribution in elite endurance athletes. *Front. Sports Act. Living.* [Link](https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2023.1258585/pdf)
+- Perspectives and determinants for training-intensity distribution in elite endurance athletes (2019). *IJSPP.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/31484159/)
+- Silva Oliveira et al. (2024). Polarized training: systematic review and meta-analysis. *Sports Med.* [PDF](https://link.springer.com/content/pdf/10.1007/s40279-024-02034-z.pdf)
+- Buist et al. (2008). No effect of a graded training program on running-related injuries in novice runners. *AJSM.* [Record](https://research.rug.nl/en/publications/no-effect-of-a-graded-training-program-on-the-number-of-running-r/) · [Design](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC1821023/)
+- Nielsen et al. (2014). Excessive progression in weekly running distance and risk of running-related injuries. *JOSPT.* [Record](https://vbn.aau.dk/da/publications/excessive-progression-in-weekly-running-distance-and-risk-of-runn)
+- Damsted et al. (2018). Training load changes and running-related injuries: a systematic review. [PubMed](https://pubmed.ncbi.nlm.nih.gov/30534459/)
+- Bosquet et al. (2007). Effects of tapering on performance: a meta-analysis. *MSSE.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/17762369/)
+- Wang et al. (2023). Effects of tapering in endurance athletes: systematic review and meta-analysis. *PLoS One.* [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC10171681/)
+- Long-run share discussions: [Outside](https://www.outsideonline.com/health/running/training-advice/running-101/mastering-the-long-run/?scope=anon), [Strength Running](https://strengthrunning.com/2016/02/how-long-should-my-long-run-be-relative-to-my-weekly-mileage/), [BeginnerTriathlete](https://beginnertriathlete.com/discussion/forums/thread-view.asp?tid=107410)
+
+**Strength**
+- ACSM (2009). Progression models in resistance training for healthy adults. *MSSE.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/19204579/)
+- Rhea et al. (2003). A meta-analysis to determine the dose response for strength development. *MSSE.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/12618576/)
+- Schoenfeld, Ogborn & Krieger (2017). Weekly resistance training volume and muscle mass. *J Sports Sci.* [PubMed](https://www.pubmed.gov/27433992/)
+- Schoenfeld et al. (2016). Resistance training frequency and hypertrophy. *Sports Med.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/27102172/)
+- Resistance training frequency and hypertrophy: a review (2018). [PubMed](https://pubmed.ncbi.nlm.nih.gov/30236847/)
+- Schoenfeld et al. (2017). Strength and hypertrophy adaptations between low- vs high-load training. *JSCR.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/28834797/)
+- Moderate vs high volume and muscle mass: a systematic review. *J Hum Kinet.* [Link](https://jhk.termedia.pl/A-Systematic-Review-of-the-Effects-of-Different-Resistance-Training-Volumes-on-Muscle,158681,0,2.html)
+- Androulakis-Korakakis et al. (2021). The minimum effective training dose required for 1RM strength in powerlifters. *Front. Sports Act. Living.* [PMC](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8435792/)
+- Bell et al. (2023). Integrating deloading into strength and physique sports training programmes: a Delphi consensus. *Sports Med. Open.* [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC10511399/)
+- Suchomel, Comfort & Stone (2015). Weightlifting pulling derivatives. *Sports Med.* [PDF](https://link.springer.com/content/pdf/10.1007%2Fs40279-015-0314-y.pdf)
+- NSCA. Weightlifting for sports performance (position statement). [PDF](https://dxpprod.nsca.com/globalassets/about/position-statements/weighlifting-for-sports-performance.pdf)
+- Practitioner sources on weightlifting frequency: [BarBend](https://barbend.com/weightlifting-frequency), [Lift Vault](https://liftvault.com/programs/olympic/); novice LP summary: [Barbell Logic](https://barbell-logic.com/starting-strength-novice-linear-progression/)
+
+**Hybrid and health**
+- Hickson (1980). Interference of strength development by simultaneously training for strength and endurance. *Eur J Appl Physiol.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/7193134/)
+- Wilson et al. (2012). Concurrent training: a meta-analysis examining interference of aerobic and resistance exercises. *JSCR.* [Record](https://pesquisa.bvsalud.org/sms/resource/pt/mdl-22002517)
+- Schumann et al. (2022). Compatibility of concurrent aerobic and strength training for skeletal muscle size and function. *Sports Med.* [PMC](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8891239/)
+- Intra-session exercise sequence and the interference effect: a meta-analysis (2018). [PubMed](https://pubmed.ncbi.nlm.nih.gov/28917030/)
+- Robineau et al. (2016). Specific training effects of concurrent aerobic and strength exercises depend on recovery duration. *JSCR.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/25546450/)
+- Rønnestad & Mujika (2014). Optimizing strength training for running and cycling endurance performance. *Scand J Med Sci Sports.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/23914932/)
+- Blagrove, Howatson & Hayes (2018). Effects of strength training on the physiological determinants of middle- and long-distance running performance. *Sports Med.* [Springer](https://link.springer.com/article/10.1007/s40279-017-0835-7)
+- Beattie et al. (2014). The effect of strength training on performance in endurance athletes. *Sports Med.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/24532151/)
+- Rønnestad, Hansen & Raastad (2010). In-season strength maintenance training increases well-trained cyclists' performance. *Eur J Appl Physiol.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/20799042/)
+- Rønnestad et al. (2011). Strength maintenance in professional soccer players. *JSCR.* [PDF](https://nih.brage.unit.no/nih-xmlui/bitstream/handle/11250/171044/raastad%20JStrengthCondRes%202011.pdf?sequence=1)
+- Lauersen, Bertelsen & Andersen (2014). Exercise interventions to prevent sports injuries. *BJSM.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/24100287/)
+- Momma et al. (2022). Muscle-strengthening activities and mortality: a meta-analysis. *BJSM.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/35228201/)
+- Bull et al. (2020). WHO 2020 guidelines on physical activity and sedentary behaviour. *BJSM.* [PMC](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7719906/)
