@@ -27,6 +27,7 @@ struct RecordStrengthSheet: View {
     @Environment(\.useMetricUnits) private var useMetricUnits
     @Environment(\.weekStartDay) private var weekStartDay
     @Environment(\.isLightWeek) private var isLightWeek
+    @Environment(\.strengthPlanWeek) private var planWeek
 
     @State private var draft: StrengthRecordDraft
     /// The lift being recorded: the card's own, or a group member.
@@ -176,7 +177,7 @@ struct RecordStrengthSheet: View {
     /// The card's target this week, for the card's own lift only (#20).
     private func weekTarget(metric: LiftMetric, for lift: LiftTarget) -> Double? {
         guard lift.liftKey == slot.liftKey else { return nil }
-        return StrengthTargets.weekTarget(for: slot, metric: metric, isLightWeek: isLightWeek, useMetricUnits: useMetricUnits)
+        return StrengthTargets.weekTarget(for: slot, metric: metric, isLightWeek: isLightWeek, useMetricUnits: useMetricUnits, planWeek: planWeek)
     }
 
     /// Switches the lift being recorded and re-prefills from its history
@@ -204,6 +205,7 @@ struct RecordStrengthSheet: View {
             useMetricUnits: useMetricUnits
         ) else { return }
         record.isLight = isLightWeek
+        planWeek?.stamp(record, slot: slot)
         let previous = StrengthLiftRegistry.records(forKey: lift.liftKey, in: modelContext)
         if StrengthPersonalBest.isNewBest(record, previous: previous) {
             onNewBest([recordTarget.name])

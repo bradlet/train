@@ -100,12 +100,24 @@ enum PlanApplier {
         }
         let metrics = Dictionary(layout.cards.map { ($0.id, $0.metric) }, uniquingKeysWith: { first, _ in first })
         let inserted = StrengthBoardInserter.append(cards, all: all, liftMetric: { metrics[$0.planItemID ?? ""] }, in: context)
+        seedTargets(inserted.inserted, in: context, now: now)
         return PlanApplyOutcome(
             plan: plan,
             sessionsAdded: sessions.count,
             cardsAdded: inserted.inserted.map(\.name),
             cardsSkipped: inserted.skipped
         )
+    }
+
+    /// Starts each new single-lift plan card's target (its week-0 target)
+    /// on the athlete's own last value. Presets never invent weights: a
+    /// lift with no history stays trend-only until its first record.
+    static func seedTargets(_ cards: [StrengthExercise], in context: ModelContext, now: Date) {
+        for card in cards where !card.isGroup && card.targetValue == nil {
+            let resolved = StrengthPrefill.resolve(for: card, in: context)
+            guard let value = resolved.prefill.value else { continue }
+            StrengthTargetEditor.setTarget(value, on: card, metric: resolved.metric, in: context, now: now)
+        }
     }
 
     /// Adds sessions as `Exercise` rows linked to a plan. Training

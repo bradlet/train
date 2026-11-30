@@ -28,6 +28,7 @@ struct HomeStrengthRow: View {
     let onRecord: () -> Void
 
     @Environment(\.useMetricUnits) private var useMetricUnits
+    @Environment(\.strengthPlanWeek) private var planWeek
 
     var body: some View {
         Button(action: onRecord) {
@@ -61,7 +62,7 @@ struct HomeStrengthRow: View {
                             Text("•")
                         }
                         Text(exercise.muscleGroup.rawValue)
-                        if let plan = exercise.plannedSummary {
+                        if let plan = exercise.weekSummary(planWeek) {
                             Text("•")
                             Text(plan)
                         }

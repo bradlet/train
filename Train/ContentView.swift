@@ -12,6 +12,10 @@ import SwiftData
 /// The root view that provides tab-based navigation across the app's main sections.
 struct ContentView: View {
     @Query private var configurations: [AppConfiguration]
+    /// Applied plans and their one-week overrides (#33), for the active
+    /// strength plan's computed week.
+    @Query private var plans: [TrainingPlan]
+    @Query private var planOverrides: [PlanWeekOverride]
     @Environment(\.modelContext) private var modelContext
     @Environment(\.coachLauncher) private var coachLauncher
 
@@ -27,6 +31,12 @@ struct ContentView: View {
     /// Calendar weekday (1=Sunday ... 7=Saturday) in case a bad value
     /// arrives via CloudKit sync.
     private var weekStartDay: Int { min(max(configurations.first?.weekStartDay ?? AppConfiguration.defaultWeekStartDay, 1), 7) }
+
+    /// The active strength plan's current week, if one is running.
+    private var strengthPlanWeek: StrengthPlanWeek? {
+        PlanApplier.activePlan(for: .strength, in: plans)
+            .flatMap { StrengthPlanWeek(plan: $0, overrides: planOverrides, now: Date()) }
+    }
 
     var body: some View {
         TabView(selection: $planRouter.tab) {
@@ -51,7 +61,8 @@ struct ContentView: View {
         .environment(\.keyDayStrategy, configurations.first?.keyDayStrategy ?? .stack)
         .environment(\.isLightWeek, StrengthTargets.isLightWeek(
             start: configurations.first?.lightWeekStart, now: Date(), firstWeekday: weekStartDay
-        ))
+        ) || strengthPlanWeek?.isLightWeek == true)
+        .environment(\.strengthPlanWeek, strengthPlanWeek)
         .onAppear { ensureConfigurationExists() }
     }
 

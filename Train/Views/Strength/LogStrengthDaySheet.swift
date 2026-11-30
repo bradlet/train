@@ -59,14 +59,15 @@ enum StrengthDayLog {
         useMetricUnits: Bool,
         date: Date,
         firstWeekday: Int = AppConfiguration.defaultWeekStartDay,
-        isLightWeek: Bool = false
+        isLightWeek: Bool = false,
+        planWeek: StrengthPlanWeek? = nil
     ) -> [StrengthDayLogRow] {
         let targets = StrengthSlotResolver.targets(for: slots, in: context, firstWeekday: firstWeekday)
         return slots.map { slot in
             let target = targets[slot.id] ?? LiftTarget(slot: slot)
             let metric = StrengthPrefill.resolve(for: target, in: context).metric
             let goal = target.liftKey == slot.liftKey
-                ? StrengthTargets.weekTarget(for: slot, metric: metric, isLightWeek: isLightWeek, useMetricUnits: useMetricUnits)
+                ? StrengthTargets.weekTarget(for: slot, metric: metric, isLightWeek: isLightWeek, useMetricUnits: useMetricUnits, planWeek: planWeek)
                 : nil
             let resolved = StrengthPrefill.resolve(for: target, in: context, slotTarget: goal)
             return StrengthDayLogRow(
@@ -142,6 +143,7 @@ struct LogStrengthDaySheet: View {
     @Environment(\.useMetricUnits) private var useMetricUnits
     @Environment(\.weekStartDay) private var weekStartDay
     @Environment(\.isLightWeek) private var isLightWeek
+    @Environment(\.strengthPlanWeek) private var planWeek
 
     @State private var date: Date
     @State private var rows: [StrengthDayLogRow] = []
@@ -212,7 +214,7 @@ struct LogStrengthDaySheet: View {
                 didLoad = true
                 let loaded = StrengthDayLog.rows(
                     for: slots, in: modelContext, useMetricUnits: useMetricUnits, date: date,
-                    firstWeekday: weekStartDay, isLightWeek: isLightWeek
+                    firstWeekday: weekStartDay, isLightWeek: isLightWeek, planWeek: planWeek
                 )
                 rows = startTicked ? StrengthDayLog.allTicked(loaded) : loaded
             }
@@ -278,6 +280,7 @@ struct LogStrengthDaySheet: View {
                 bests.append(name)
             }
             record.isLight = isLightWeek
+            planWeek?.stamp(record, slot: slots.first { $0.id == record.slotID })
             modelContext.insert(record)
             StrengthLiftRegistry.rememberDefaults(after: record, in: modelContext)
         }

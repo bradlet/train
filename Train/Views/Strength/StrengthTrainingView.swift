@@ -20,6 +20,7 @@ struct StrengthTrainingView: View {
     @Environment(\.weekStartDay) private var weekStartDay
     @Environment(\.useMetricUnits) private var useMetricUnits
     @Environment(\.isLightWeek) private var isLightWeek
+    @Environment(\.strengthPlanWeek) private var planWeek
     @Query private var allExercises: [StrengthExercise]
     @Query private var allRecords: [StrengthRecord]
     @Query(sort: \UserMovementGroup.createdAt) private var userGroups: [UserMovementGroup]
@@ -270,7 +271,7 @@ struct StrengthTrainingView: View {
         return StrengthDayColumn.AsPlannedAction(
             title: isToday ? "Done as planned" : "Done as planned · \(Calendar.current.shortWeekdaySymbols[dayIndex])",
             log: {
-                guard let result = PlannedDayLogger.log(lane, on: date, in: modelContext, firstWeekday: weekStartDay, isLightWeek: isLightWeek, useMetricUnits: useMetricUnits) else { return }
+                guard let result = PlannedDayLogger.log(lane, on: date, in: modelContext, firstWeekday: weekStartDay, isLightWeek: isLightWeek, useMetricUnits: useMetricUnits, planWeek: planWeek) else { return }
                 plannedLog = result
                 if !result.newBests.isEmpty { newBest = NewBestAnnouncement(liftNames: result.newBests) }
             },
@@ -407,7 +408,7 @@ struct StrengthTrainingView: View {
             let lower = PlacementRules.isLowerBody(card, groups: groups, library: MuscleBalance.bundledLibraryByID)
             result[card.id] = StrengthTargets.cardTarget(
                 card, lift: lift, records: allRecords, changes: targetChanges, lowerBody: lower,
-                isLightWeek: isLightWeek, useMetricUnits: useMetricUnits, now: Date()
+                isLightWeek: isLightWeek, useMetricUnits: useMetricUnits, now: Date(), planWeek: planWeek
             )
         }
         return result

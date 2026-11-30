@@ -19,6 +19,7 @@ struct HomeView: View {
     @Environment(\.useMetricUnits) private var useMetricUnits
     @Environment(\.weekStartDay) private var weekStartDay
     @Environment(\.isLightWeek) private var isLightWeek
+    @Environment(\.strengthPlanWeek) private var planWeek
     @Environment(\.keyDayStrategy) private var keyDayStrategy
     @Environment(\.planRouter) private var planRouter
     @Query private var allLifts: [StrengthLift]
@@ -511,7 +512,7 @@ struct HomeView: View {
 
     /// One tap: logs today's unrecorded lifts as planned (strength only).
     private func logTodayAsPlanned() {
-        guard let result = PlannedDayLogger.log(todayStrength, on: Date(), in: modelContext, firstWeekday: weekStartDay, isLightWeek: isLightWeek, useMetricUnits: useMetricUnits) else { return }
+        guard let result = PlannedDayLogger.log(todayStrength, on: Date(), in: modelContext, firstWeekday: weekStartDay, isLightWeek: isLightWeek, useMetricUnits: useMetricUnits, planWeek: planWeek) else { return }
         plannedLog = result
         if !result.newBests.isEmpty { newBest = NewBestAnnouncement(liftNames: result.newBests) }
     }

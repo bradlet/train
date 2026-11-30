@@ -63,6 +63,10 @@ struct StrengthExerciseCard: View {
     let onDelete: () -> Void
 
     @Environment(\.useMetricUnits) private var useMetricUnits
+    @Environment(\.strengthPlanWeek) private var planWeek
+
+    /// The plan badge: this week's computed sets × reps for a plan card (#33).
+    private var weekSummary: String? { exercise.weekSummary(planWeek) }
     @State private var showDeleteConfirmation = false
     @State private var showPlanEditor = false
 
@@ -125,7 +129,7 @@ struct StrengthExerciseCard: View {
                             .clipShape(Capsule())
                             .accessibilityIdentifier("strengthCard.target.\(exercise.name)")
                     }
-                    if let plan = exercise.plannedSummary {
+                    if let plan = weekSummary {
                         Text(plan)
                             .font(.caption2.bold())
                             .padding(.horizontal, 6)

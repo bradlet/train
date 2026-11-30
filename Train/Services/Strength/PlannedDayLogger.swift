@@ -69,7 +69,8 @@ enum PlannedDayLogger {
         lifts: [StrengthLift],
         records: [StrengthRecord],
         isLightWeek: Bool = false,
-        useMetricUnits: Bool = false
+        useMetricUnits: Bool = false,
+        planWeek: StrengthPlanWeek? = nil
     ) -> [StrengthRecord] {
         slots.map { slot in
             let target = targets[slot.id] ?? LiftTarget(slot: slot)
@@ -78,7 +79,7 @@ enum PlannedDayLogger {
             let history = records.filter { $0.liftKey == target.liftKey }
             // A card's target is the plan (#20); it wins over the last value.
             let goal = target.liftKey == slot.liftKey
-                ? StrengthTargets.weekTarget(for: slot, metric: metric, isLightWeek: isLightWeek, useMetricUnits: useMetricUnits)
+                ? StrengthTargets.weekTarget(for: slot, metric: metric, isLightWeek: isLightWeek, useMetricUnits: useMetricUnits, planWeek: planWeek)
                 : nil
             let prefill = StrengthPrefill.make(metric: metric, lift: lift, records: history, target: goal)
             let made = StrengthRecord(
@@ -90,6 +91,7 @@ enum PlannedDayLogger {
                 measurement: prefill.value == nil ? nil : prefill.measurement
             )
             made.isLight = isLightWeek
+            planWeek?.stamp(made, slot: slot)
             return made
         }
     }
@@ -122,7 +124,8 @@ enum PlannedDayLogger {
         in context: ModelContext,
         firstWeekday: Int = AppConfiguration.defaultWeekStartDay,
         isLightWeek: Bool = false,
-        useMetricUnits: Bool = false
+        useMetricUnits: Bool = false,
+        planWeek: StrengthPlanWeek? = nil
     ) -> PlannedDayLogResult? {
         let allRecords = (try? context.fetch(FetchDescriptor<StrengthRecord>())) ?? []
         let todo = pending(lane, on: date, records: allRecords)
@@ -134,7 +137,7 @@ enum PlannedDayLogger {
         }
         let lifts = (try? context.fetch(FetchDescriptor<StrengthLift>())) ?? []
         let made = records(for: todo, targets: targets, on: date, lifts: lifts, records: allRecords,
-                           isLightWeek: isLightWeek, useMetricUnits: useMetricUnits)
+                           isLightWeek: isLightWeek, useMetricUnits: useMetricUnits, planWeek: planWeek)
         var bests: [String] = []
         for (slot, record) in zip(todo, made) {
             let previous = allRecords.filter { $0.liftKey == record.liftKey }

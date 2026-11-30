@@ -149,6 +149,7 @@ enum StrengthTargets {
     ///   - isLightWeek: Whether this week is light.
     ///   - useMetricUnits: Whether the athlete uses kg.
     ///   - now: The current moment.
+    ///   - planWeek: The active strength plan's week, if any.
     static func cardTarget(
         _ card: StrengthExercise,
         lift: StrengthLift?,
@@ -157,10 +158,18 @@ enum StrengthTargets {
         lowerBody: Bool,
         isLightWeek: Bool,
         useMetricUnits: Bool,
-        now: Date
+        now: Date,
+        planWeek: StrengthPlanWeek? = nil
     ) -> CardTarget? {
         guard let target = card.targetValue, !card.isGroup else { return nil }
         let metric = lift?.primaryMetric ?? .weight
+        // A program decides its progression in advance (#33): show the
+        // computed week, and no nudges.
+        if let planWeek, planWeek.isProgram,
+           let planned = planWeek.prescription(for: card, metric: metric, lowerBody: lowerBody, useMetricUnits: useMetricUnits) {
+            guard let value = weekTarget(for: card, metric: metric, isLightWeek: isLightWeek, useMetricUnits: useMetricUnits, planWeek: planWeek) else { return nil }
+            return CardTarget(value: value, metric: metric, isLight: planned.isLight || isLightWeek, nudge: nil)
+        }
         if isLightWeek {
             return CardTarget(value: lightTarget(target, metric: metric, useMetricUnits: useMetricUnits),
                               metric: metric, isLight: true, nudge: nil)
@@ -187,8 +196,20 @@ enum StrengthTargets {
 extension StrengthTargets {
     /// A card's target as recorded this week: its target, scaled when
     /// light; `nil` for group cards and trend-only lifts.
-    static func weekTarget(for card: StrengthExercise, metric: LiftMetric, isLightWeek: Bool, useMetricUnits: Bool) -> Double? {
-        guard let target = card.targetValue, !card.isGroup else { return nil }
+    /// A program plan card (#33) records against its computed week instead.
+    static func weekTarget(
+        for card: StrengthExercise,
+        metric: LiftMetric,
+        isLightWeek: Bool,
+        useMetricUnits: Bool,
+        planWeek: StrengthPlanWeek? = nil
+    ) -> Double? {
+        guard !card.isGroup else { return nil }
+        if let planned = planWeek?.prescription(for: card, metric: metric, useMetricUnits: useMetricUnits) {
+            guard let target = planned.target else { return nil }
+            return isLightWeek && !planned.isLight ? lightTarget(target, metric: metric, useMetricUnits: useMetricUnits) : target
+        }
+        guard let target = card.targetValue else { return nil }
         return isLightWeek ? lightTarget(target, metric: metric, useMetricUnits: useMetricUnits) : target
     }
 }
