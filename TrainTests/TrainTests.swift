@@ -415,7 +415,7 @@ struct ModelContainerFactoryTests {
         let names = Set(ModelContainerFactory.modelTypes.map { String(describing: $0) })
         #expect(names == [
             "Exercise", "StrengthExercise", "StrengthLift", "StrengthRecord",
-            "UserLibraryExercise", "UserMovementGroup", "StrengthTargetChange", "FavoriteWorkout", "ImportBatch", "AppConfiguration",
+            "UserLibraryExercise", "UserMovementGroup", "StrengthTargetChange", "FavoriteWorkout", "ImportBatch", "TrainingPlan", "PlanWeekOverride", "AppConfiguration",
         ])
     }
 
@@ -12134,5 +12134,137 @@ struct PlanShifterTests {
         PlanShifter.resetToPlan(session, plan: plan)
         #expect(!PlanShifter.isMoved(session, plan: plan))
         #expect(session.date == plan.calendar.expectedDate(week: session.planWeekIndex!, dayOffset: session.planDayOffset!))
+    }
+}
+
+// MARK: - PlanWeekPrescription Tests
+
+struct PlanWeekPrescriptionTests {
+
+    /// 8 weeks: base 1–3, build 4–6, peak 7, taper 8; light week 4.
+    private var program: PlanPreset {
+        var preset = PlanFixtures.hybrid
+        preset.lengthWeeks = 8
+        preset.anchor = .start
+        preset.phases = [
+            PlanPhase(name: .base, weeks: [1, 3]), PlanPhase(name: .build, weeks: [4, 6]),
+            PlanPhase(name: .peak, weeks: [7, 7]), PlanPhase(name: .taper, weeks: [8, 8]),
+        ]
+        preset.lightWeeks = [4]
+        preset.strength?.phaseRules = ["peak": .maintain, "taper": .lightOnce]
+        preset.cardio?.weeks = (1...8).map { PresetCardioWeek(week: $0, sessions: [PresetCardioSession(day: 2, type: "Easy Run", distance: 4)]) }
+        return preset
+    }
+
+    private func item(_ id: String, in preset: PlanPreset) -> PresetStrengthItem { preset.strength!.base.first { $0.id == id }! }
+
+    private func rx(_ id: String, week: Int, base: Double? = 200, preset: PlanPreset? = nil, override: PlanOverrideValues? = nil) -> PlanPrescription {
+        let preset = preset ?? program
+        let item = item(id, in: preset)
+        return StrengthPlanWeek.prescription(item: item, preset: preset, week: week, base: base, sets: item.sets, reps: item.reps,
+                                             step: 10, metric: .weight, useMetricUnits: false, override: override)
+    }
+
+    @Test func progressionCountsOnlyFullNonLightWeeks() {
+        #expect(StrengthPlanWeek.progressedWeeks(before: 0, in: program) == 0)
+        #expect(StrengthPlanWeek.progressedWeeks(before: 3, in: program) == 3)
+        #expect(StrengthPlanWeek.progressedWeeks(before: 5, in: program) == 4, "light week 4 doesn't count")
+        #expect(StrengthPlanWeek.progressedWeeks(before: 7, in: program) == 5, "peak (maintain) doesn't count")
+    }
+
+    @Test func stepEveryClimbsAndFreezesAtPeak() {
+        #expect(rx("sq", week: 0).target == 200)
+        #expect(rx("sq", week: 2).target == 220)
+        let peak = rx("sq", week: 6)
+        #expect(peak.target == 250 && peak.sets == 2, "maintenance: one fewer set, no new progression")
+        #expect(rx("sq", week: 1, base: nil).target == nil, "trend-only lifts stay trend-only")
+    }
+
+    @Test func lightWeeksScaleTargets() {
+        let light = rx("sq", week: 3)
+        #expect(light.isLight)
+        #expect(light.target == 205, "base 200 + 3 steps = 230, ×0.9 = 207 → rounds down to 205")
+    }
+
+    @Test func taperKeepsOneLightDay() {
+        let first = rx("sq", week: 7)
+        #expect(first.isLight && !first.skipped)
+        #expect(rx("rdl", week: 7).skipped, "only the first strength day remains")
+    }
+
+    @Test func wavesRaiseRepsThenWeight() {
+        var preset = program
+        preset.strength!.base[0].progression = ProgressionRule(kind: .wave, weeks: nil, steps: 3)
+        #expect(rx("sq", week: 0, preset: preset).reps == 5)
+        #expect(rx("sq", week: 1, preset: preset).reps == 6)
+        #expect(rx("sq", week: 2, preset: preset).reps == 7)
+        let next = rx("sq", week: 4, preset: preset) // progressed 3 (week 3 is light)
+        #expect(next.reps == 5 && next.target == 210)
+    }
+
+    @Test func primerOnlyAndOffRules() {
+        var preset = program
+        preset.strength?.phaseRules = ["taper": .primerOnly, "peak": .off]
+        #expect(rx("rdl", week: 7, preset: preset).isLight)
+        #expect(rx("sq", week: 7, preset: preset).skipped)
+        #expect(rx("sq", week: 6, preset: preset).skipped)
+    }
+
+    @Test func overridesWinFieldByField() {
+        let changed = rx("sq", week: 1, override: PlanOverrideValues(sets: 5, reps: nil, target: 195, skipped: false))
+        #expect(changed.sets == 5 && changed.reps == 5 && changed.target == 195)
+        #expect(rx("sq", week: 1, override: PlanOverrideValues(skipped: true)).skipped)
+    }
+
+    @Test func steadyPlansNeverProgressOnTheirOwn() {
+        let steady = rx("sq", week: 10, preset: PlanFixtures.hybrid)
+        #expect(steady.target == 200 && steady.sets == 3 && !steady.isLight)
+    }
+
+    @Test func weekContextOwnsPlanCardsHeadlinesAndStamps() {
+        let planID = UUID()
+        let week = StrengthPlanWeek(planID: planID, preset: program, week: 2, lengthWeeks: 8, overrides: ["sq#2": PlanOverrideValues(reps: 3, skipped: false)])
+        #expect(week.headline == "Week 3 of 8 · Base")
+        #expect(week.isProgram && !week.isLightWeek)
+        #expect(StrengthPlanWeek(planID: planID, preset: program, week: 3, lengthWeeks: 8).isLightWeek)
+        let card = StrengthExercise(name: "Back Squat", libraryExerciseID: "back-squat", plannedSets: 3, plannedReps: 5)
+        #expect(week.prescription(for: card, metric: .weight, useMetricUnits: false) == nil, "not a plan card")
+        #expect(card.weekSummary(week) == "3×5")
+        card.planID = planID
+        card.planItemID = "sq"
+        card.targetValue = 200
+        let planned = week.prescription(for: card, metric: .weight, useMetricUnits: false)
+        #expect(planned?.reps == 3 && planned?.target == 220, "lower body steps 10 lb")
+        #expect(card.weekSummary(week) == "3×3")
+        let record = StrengthRecord(liftKey: "back-squat")
+        week.stamp(record, slot: card)
+        #expect(record.planID == planID && record.planWeekIndex == 2)
+        let other = StrengthRecord(liftKey: "x")
+        week.stamp(other, slot: StrengthExercise(name: "Curl"))
+        #expect(other.planID == nil)
+    }
+
+    @Test func weekTargetsAndCardTargetsFollowTheProgram() {
+        let planID = UUID()
+        let week = StrengthPlanWeek(planID: planID, preset: program, week: 2, lengthWeeks: 8)
+        let card = StrengthExercise(name: "Back Squat", libraryExerciseID: "back-squat", plannedSets: 3, plannedReps: 5)
+        card.planID = planID
+        card.planItemID = "sq"
+        card.targetValue = 200
+        #expect(StrengthTargets.weekTarget(for: card, metric: .weight, isLightWeek: false, useMetricUnits: false, planWeek: week) == 220)
+        #expect(StrengthTargets.weekTarget(for: card, metric: .weight, isLightWeek: true, useMetricUnits: false, planWeek: week) == 195, "a manual light week still scales")
+        #expect(StrengthTargets.weekTarget(for: card, metric: .weight, isLightWeek: false, useMetricUnits: false) == 200, "without the plan: the base")
+        let shown = StrengthTargets.cardTarget(card, lift: nil, records: [], changes: [], lowerBody: true, isLightWeek: false, useMetricUnits: false, now: Date(), planWeek: week)
+        #expect(shown?.value == 220 && shown?.nudge == nil)
+    }
+
+    @Test func applySeedsTargetsFromTheAthletesRecords() throws {
+        let context = ModelContext(ModelContainerFactory.makePreviewContainer())
+        context.insert(StrengthRecord(liftKey: "back-squat", date: PlanFixtures.day(-3), value: 185, metric: .weight, measurement: .average))
+        let outcome = try PlanApplier.apply(PlanFixtures.hybrid, parameters: PlanParameters(startDate: PlanFixtures.monday, raceDate: nil, longRunWeekday: nil, firstWeekday: 2), in: context, now: PlanFixtures.monday)
+        let cards = try context.fetch(FetchDescriptor<StrengthExercise>()).filter { $0.planID == outcome.plan.id }
+        #expect(cards.first { $0.planItemID == "sq" }?.targetValue == 185)
+        #expect(cards.first { $0.planItemID == "rdl" }?.targetValue == nil, "no history, no invented weight")
+        #expect(try context.fetch(FetchDescriptor<StrengthTargetChange>()).count == 1, "logged through the editor")
     }
 }
