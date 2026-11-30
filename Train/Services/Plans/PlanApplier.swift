@@ -25,6 +25,9 @@ struct PlanApplyOutcome {
     let plan: TrainingPlan
     let sessionsAdded: Int
     let cardsAdded: [String]
+    /// The athlete's own cards the plan took over (same lift or group on
+    /// the same day): their targets become the plan's starting point.
+    let cardsAdopted: [String]
     /// Card names skipped because their lane already plans them.
     let cardsSkipped: [String]
 }
@@ -84,7 +87,22 @@ enum PlanApplier {
         insert(sessions, plan: plan, in: context)
 
         let all = (try? context.fetch(FetchDescriptor<StrengthExercise>())) ?? []
-        let cards = layout.cards.map { proposed in
+        var adopted: [StrengthExercise] = []
+        var toInsert: [ProposedCard] = []
+        for proposed in layout.cards {
+            if let own = adoptable(proposed, in: all, excluding: adopted) {
+                own.planID = plan.id
+                own.planItemID = proposed.id
+                if own.plannedSets == nil || own.plannedReps == nil {
+                    own.plannedSets = proposed.sets
+                    own.plannedReps = proposed.reps
+                }
+                adopted.append(own)
+            } else {
+                toInsert.append(proposed)
+            }
+        }
+        let cards = toInsert.map { proposed in
             let card = StrengthExercise(
                 name: proposed.name,
                 libraryExerciseID: proposed.libraryExerciseID,
@@ -105,8 +123,22 @@ enum PlanApplier {
             plan: plan,
             sessionsAdded: sessions.count,
             cardsAdded: inserted.inserted.map(\.name),
+            cardsAdopted: adopted.map(\.name),
             cardsSkipped: inserted.skipped
         )
+    }
+
+    /// The athlete's own (unlinked, active) card on the proposed card's day
+    /// planning the same lift or group, which the plan takes over instead
+    /// of adding a duplicate ("Make this a block": current targets become
+    /// the program's starting point).
+    static func adoptable(_ proposed: ProposedCard, in all: [StrengthExercise], excluding taken: [StrengthExercise]) -> StrengthExercise? {
+        let key = proposed.groupID.map { "group:" + $0 }
+            ?? "lift:" + StrengthLiftKey.make(libraryID: proposed.libraryExerciseID, name: proposed.name)
+        return all.first { card in
+            card.planID == nil && !card.isOffloaded && card.weekdayIndex == proposed.weekdayIndex
+                && StrengthBoardCopier.planKey(card) == key && !taken.contains { $0.id == card.id }
+        }
     }
 
     /// Starts each new single-lift plan card's target (its week-0 target)
@@ -170,11 +202,11 @@ enum PlanApplier {
 
 // MARK: - Stop / undo
 
-/// What to do with a plan's sessions and cards when it ends early.
+/// What to do with a plan's unrecorded sessions, or its cards, when it ends early.
 enum PlanRemoval {
-    /// Delete unrecorded sessions and the plan's cards (Undo, or a clean stop).
+    /// Delete them (Undo, or a clean stop).
     case removeUnrecorded
-    /// Keep everything as the athlete's own: just unlink it.
+    /// Keep them as the athlete's own: just unlink them.
     case keepAsOwn
 }
 
@@ -184,22 +216,31 @@ enum PlanRemover {
     /// (a recorded session stays linked so history shows its plan week).
     /// - Parameters:
     ///   - plan: The plan.
-    ///   - removal: What happens to unrecorded sessions and cards.
+    ///   - sessions: What happens to unrecorded cardio sessions.
+    ///   - cards: What happens to the plan's board cards.
+    ///   - status: The status a kept plan row ends in.
     ///   - deletePlan: Whether to delete the plan row itself (Undo of an
-    ///     apply) instead of marking it stopped.
+    ///     apply) instead of marking it with `status`.
     ///   - context: The context to write to.
-    static func end(_ plan: TrainingPlan, removal: PlanRemoval, deletePlan: Bool = false, in context: ModelContext) {
+    static func end(
+        _ plan: TrainingPlan,
+        sessions sessionRemoval: PlanRemoval,
+        cards cardRemoval: PlanRemoval,
+        status: PlanStatus = .stopped,
+        deletePlan: Bool = false,
+        in context: ModelContext
+    ) {
         let planID = plan.id
         let sessions = (try? context.fetch(FetchDescriptor<Exercise>(predicate: #Predicate { $0.planID == planID }))) ?? []
         for session in sessions where !session.isCompleted {
-            switch removal {
+            switch sessionRemoval {
             case .removeUnrecorded: context.delete(session)
             case .keepAsOwn: unlink(session)
             }
         }
         let cards = (try? context.fetch(FetchDescriptor<StrengthExercise>(predicate: #Predicate { $0.planID == planID }))) ?? []
         for card in cards {
-            switch removal {
+            switch cardRemoval {
             case .removeUnrecorded: context.delete(card)
             case .keepAsOwn:
                 card.planID = nil
@@ -212,8 +253,14 @@ enum PlanRemover {
             for session in sessions where session.isCompleted { unlink(session) }
             context.delete(plan)
         } else {
-            plan.status = .stopped
+            plan.status = status
         }
+    }
+
+    /// Undoes an apply: removes everything the plan added that hasn't been
+    /// recorded, and the plan itself.
+    static func undoApply(_ plan: TrainingPlan, in context: ModelContext) {
+        end(plan, sessions: .removeUnrecorded, cards: .removeUnrecorded, deletePlan: true, in: context)
     }
 
     private static func unlink(_ session: Exercise) {
