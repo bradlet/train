@@ -1,6 +1,6 @@
 # Training Plans — Steady Weeks to Structured Programs (design draft)
 
-> Status: **design draft**, iteration 1 (2026-11-24). Supersedes the "starter templates" and "light week" items of [STRENGTH_ROADMAP.md](STRENGTH_ROADMAP.md) and generalises issue #10 (race plan presets).
+> Status: **shipped** (iteration 2, 2026-11-30: steady mode #20, program mode #33, library + preview #38, hybrid #34, presets #10). Iteration 1 drafted 2026-11-24. Supersedes the "starter templates" and "light week" items of [STRENGTH_ROADMAP.md](STRENGTH_ROADMAP.md) and generalises issue #10 (race plan presets).
 > Vision fit: plans are the main way the app shows its hybrid opinion. A good plan places strength and cardio together, so the user doesn't have to work out how they interact.
 
 ## 1. The problem

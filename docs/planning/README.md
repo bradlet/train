@@ -6,7 +6,7 @@ Design drafts for upcoming work, in support of the Product Vision in `CLAUDE.md`
 |---|---|
 | **[EXECUTION_PLAN.md](EXECUTION_PLAN.md)** | **Start here:** the single ordered plan across every doc and issue |
 | [STRENGTH_ROADMAP.md](STRENGTH_ROADMAP.md) | Making strength first-class: lift-owned history, fast recording, weekly loop, Strength → Progress, planning aids, Home hybrid hub, hints |
-| [TRAINING_PLANS.md](TRAINING_PLANS.md) | Generic plans (cardio, strength, hybrid): steady weeks ↔ multi-week programs, targets and nudges, presets (issue #10) |
+| [TRAINING_PLANS.md](TRAINING_PLANS.md) | Generic plans (cardio, strength, hybrid): steady weeks ↔ multi-week programs, targets and nudges, the plan link + uniform nudge, the library and calendar preview, presets (#20, #33, #34, #38, #10). Research behind the presets: [docs/research](../research/README.md) |
 | [PROGRESS_VIEWS.md](PROGRESS_VIEWS.md) | Consistent Cardio/Strength Progress segments, the training-inclusion opt-in, summary vs specific scopes |
 | [CONNECTIONS.md](CONNECTIONS.md) | Generic import/export/sync, a Connections dashboard, CSV auto-export, Garmin via Apple Health |
 | [STRENGTH_IDEAS.md](STRENGTH_IDEAS.md) | Researched brainstorm of distinctive, simplicity-first strength features |

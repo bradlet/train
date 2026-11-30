@@ -12,7 +12,7 @@ Train uses **SwiftData**, Apple's ORM framework built on top of Core Data. If yo
 
 ## Entity-Relationship Diagram
 
-The persisted `@Model` entities are `Exercise`, `StrengthExercise`, `StrengthLift`, `StrengthRecord`, `UserLibraryExercise`, `UserMovementGroup`, `FavoriteWorkout`, `ImportBatch`, and `AppConfiguration` (`ModelContainerFactory`'s schema). An aerobic recording does **not** get its own table: `Exercise.workout` is a `Workout` value struct JSON-encoded into a `Data?` column. Strength records do: each `StrengthRecord` is a row owned by a lift (via `liftKey`) rather than by a board card, so history survives removing a card (see [STRENGTH_TRAINING.md](STRENGTH_TRAINING.md)). An exercise with `workout == nil` is planned only; a non-nil `workout` means it was recorded.
+The persisted `@Model` entities are `Exercise`, `StrengthExercise`, `StrengthLift`, `StrengthRecord`, `UserLibraryExercise`, `UserMovementGroup`, `FavoriteWorkout`, `ImportBatch`, `TrainingPlan`, `PlanWeekOverride`, and `AppConfiguration` (`ModelContainerFactory`'s schema). An aerobic recording does **not** get its own table: `Exercise.workout` is a `Workout` value struct JSON-encoded into a `Data?` column. Strength records do: each `StrengthRecord` is a row owned by a lift (via `liftKey`) rather than by a board card, so history survives removing a card (see [STRENGTH_TRAINING.md](STRENGTH_TRAINING.md)). An exercise with `workout == nil` is planned only; a non-nil `workout` means it was recorded.
 
 ```mermaid
 erDiagram
@@ -22,6 +22,9 @@ erDiagram
     StrengthExercise |o..o{ StrengthRecord : "slotID (card may be gone)"
     StrengthExercise }o..o| UserLibraryExercise : "libraryExerciseID (by id, no relationship)"
     StrengthExercise }o..o| UserMovementGroup : "groupID (by id; built-ins live in JSON)"
+    TrainingPlan |o..o{ Exercise : "planID (by id)"
+    TrainingPlan |o..o{ StrengthExercise : "planID (by id)"
+    TrainingPlan |o..o{ PlanWeekOverride : "planID (by id)"
 
     Exercise {
         UUID id
@@ -133,6 +136,8 @@ An Exercise represents a **single training activity** — planned, recorded, or 
 | `seriesID` | `UUID?` | `nil` | Shared by every exercise bulk-created as one recurring series; `nil` for a one-off. See [Recurring Series](#recurring-series). |
 | `isKeyWorkout` | `Bool` | `false` | The athlete marked it ⚡ key (#25). Starts from *Key workouts by default*, and is never inferred. |
 | `importBatchID` | `UUID?` | `nil` | The `ImportBatch` that created it (#21); "Undo last import" deletes exactly these rows. `nil` for anything entered in the app. |
+| `planID` | `UUID?` | `nil` | The applied `TrainingPlan` it belongs to (#33). Moving the session never clears it. See [Training Plans](#training-plans). |
+| `planWeekIndex` / `planDayOffset` | `Int?` | `nil` | The plan week (0-based) and day in it (0–6) the plan laid it out on, so its expected date is computable and a moved session can be recognised. |
 | `countsTowardTraining` | `Bool` | `true` | Stored as `countsTowardMileage` (CloudKit stores can't rename properties) and set from the type's default (#17). `false` keeps the activity (e.g. a casual walk) out of mileage aggregates — weekly totals, stat cards, charts. It renders as a hollow calendar dot and a dimmed History row with a "Not training" badge. |
 | `workout` | `Workout?` | `nil` | Recorded-instance data, present once the activity has been performed. `nil` means *planned only*. JSON-encoded into a private `workoutData: Data?` column on the same record — no second table. See [Workout](#workout) below. |
 | `isCompleted` | `Bool` (computed) | — | `workoutData != nil` (equivalent to `workout != nil`, without decoding). The single source of truth for "has this been recorded?". |
@@ -315,6 +320,21 @@ flowchart LR
 - **Monthly cadences** are anchored to the start date.
 - **Bulk edits and deletes** go through `ExercisePlanner` (`members(of:scope:)`, `updateSeries`, `deleteSeries`), scoped to the whole series or to occurrences on/after a day. Completed occurrences are left alone unless explicitly included.
 - **Editing one occurrence on its own**: `ExercisePlanner.detach(_:)` clears its `seriesID`. The AI coach's single-session proposals do this before removing a series member.
+
+## Training Plans
+
+An applied plan (#33, #34, #38) is a `TrainingPlan` row: the preset snapshot (`specData`), `startDate`, `lengthWeeks` (0 = steady), status, a `rotation`, an optional `parentPlanID` (a strength plan attached to a cardio plan), and its **shifts**. Cardio stays materialised: plan sessions are ordinary `Exercise` rows linked by `planID` + `planWeekIndex` + `planDayOffset`. Strength stays a computed template: plan cards are `StrengthExercise` rows with `planID` + `planItemID`, and each week's sets, reps and target are computed (`PlanWeekPrescription`). One-week strength edits are `PlanWeekOverride` rows. Records carry `planID` + `planWeekIndex`.
+
+```mermaid
+flowchart LR
+    Plan["TrainingPlan<br/>startDate + shifts"] --> Cal["PlanCalendar<br/>expectedDate(week, day)"]
+    Cal --> Moved{"session.date ≠ expected?"}
+    Moved -- yes --> M["moved (link kept)"]
+    Nudge["Nudge ±1 week from week k"] --> Plan
+    Nudge --> Sessions["every unrecorded session in weeks ≥ k<br/>+ the same delta"]
+```
+
+A nudge appends a shift and moves every unrecorded session from week *k* by the same delta, so a session the athlete moved keeps its own move. Recorded sessions never move, and attached plans follow their parent's nudges.
 
 ## Distance Convention
 
