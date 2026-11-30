@@ -1,0 +1,448 @@
+//
+//  PlanDetailView.swift
+//  Train
+//
+//  One plan's page (#38): the promo (who it's for and not for, what you
+//  need before starting, its weekly shape by phase, what it's built on),
+//  then a preview of the plan over the athlete's own calendar — their
+//  sessions and lifts beside the plan's dashed ghosts, with neutral notes
+//  where they meet — and Apply, with Undo.
+//
+
+import SwiftUI
+import SwiftData
+import Charts
+
+struct PlanDetailView: View {
+    let preset: PlanPreset
+    let exercises: [Exercise]
+    let cards: [StrengthExercise]
+    let plans: [TrainingPlan]
+    let groups: [String: MovementGroup]
+    /// Called when the athlete is done after applying.
+    let onApplied: () -> Void
+
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.weekStartDay) private var weekStartDay
+    @Environment(\.keyDayStrategy) private var keyDayStrategy
+    @Environment(\.useMetricUnits) private var useMetricUnits
+
+    @State private var startDate = Date()
+    @State private var raceDate = Date()
+    @State private var longRunWeekday: Int?
+    @State private var previewWeek = 0
+    @State private var previewMonth = Date()
+    @State private var busyPlan: TrainingPlan?
+    @State private var applied: PlanApplyOutcome?
+    @State private var didLoad = false
+
+    private var parameters: PlanParameters {
+        PlanParameters(
+            startDate: startDate,
+            raceDate: preset.anchor == .race ? raceDate : nil,
+            longRunWeekday: preset.anchor == .race ? nil : longRunWeekday,
+            firstWeekday: weekStartDay
+        )
+    }
+
+    private var layout: PlanLayout {
+        PlanMaterializer.layout(preset, parameters: parameters, library: MuscleBalance.bundledLibraryByID, groups: groups)
+    }
+
+    var body: some View {
+        let layout = layout
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                promo
+                if preset.cardio != nil { volumeChart }
+                if !preset.isSteady { phases }
+                if let strength = preset.strength { strengthWeek(strength) }
+                sources
+                Divider()
+                preview(layout)
+            }
+            .padding()
+        }
+        .navigationTitle(preset.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .bottom) { applyBar(layout) }
+        .onAppear(perform: loadDefaults)
+        .alert(
+            "\(busyPlan?.name ?? "Another plan") is running",
+            isPresented: Binding(get: { busyPlan != nil }, set: { if !$0 { busyPlan = nil } })
+        ) {
+            Button("Replace It", role: .destructive) { replaceAndApply() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("One plan per track. Replacing it keeps your recorded workouts and leaves its lifts on your board with this week's targets.")
+        }
+    }
+
+    // MARK: Promo
+
+    private var promo: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            PlanFacts(preset: preset)
+            Text(preset.tagline)
+                .font(.title3.weight(.semibold))
+            Text(preset.summary)
+                .font(.body)
+            bulletList("A good fit if", items: preset.goodFit, symbol: "checkmark.circle")
+            bulletList("Not the plan for you if", items: preset.notFor, symbol: "arrow.uturn.right.circle")
+            bulletList("Before you start", items: preset.prerequisites, symbol: "figure.run.circle")
+        }
+        .accessibilityIdentifier("plans.promo")
+    }
+
+    private func bulletList(_ title: String, items: [String], symbol: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.subheadline.bold())
+            ForEach(items, id: \.self) { item in
+                Label(item, systemImage: symbol)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .opacity(items.isEmpty ? 0 : 1)
+    }
+
+    private var volumeChart: some View {
+        let weeks = preset.isSteady ? 4 : preset.lengthWeeks
+        let byDistance = (0..<weeks).contains { preset.cardioMiles(forWeek: $0) > 0 }
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(byDistance ? "Weekly distance" : "Weekly time").font(.subheadline.bold())
+            Chart(0..<weeks, id: \.self) { week in
+                let value = byDistance
+                    ? preset.cardioMiles(forWeek: week).toDisplayDistance(metric: useMetricUnits)
+                    : preset.cardioMinutes(forWeek: week)
+                BarMark(x: .value("Week", week + 1), y: .value(byDistance ? "Distance" : "Minutes", value))
+                    .foregroundStyle((preset.phase(forWeek: week)?.name ?? .steady).tint.opacity(preset.isLightWeek(week) ? 0.4 : 0.85))
+            }
+            .chartXAxisLabel("Week")
+            .frame(height: 140)
+            Text(byDistance ? (useMetricUnits ? "Kilometres per week" : "Miles per week") : "Minutes of time-based sessions per week")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var phases: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Phases").font(.subheadline.bold())
+            PhaseTimeline(
+                segments: PlanHeaderState.segments(preset: preset, lengthWeeks: preset.lengthWeeks),
+                lengthWeeks: preset.lengthWeeks,
+                currentWeek: nil,
+                lightWeeks: Set((preset.lightWeeks ?? []).map { $0 - 1 })
+            )
+            HStack(spacing: 10) {
+                ForEach(preset.phases, id: \.name) { phase in
+                    Label("\(phase.name.displayName) \(phase.to - phase.from + 1)w", systemImage: "circle.fill")
+                        .font(.caption)
+                        .foregroundStyle(phase.name.tint)
+                }
+            }
+        }
+    }
+
+    private func strengthWeek(_ strength: PresetStrength) -> some View {
+        let byDay = Dictionary(grouping: strength.base, by: \.day)
+        return VStack(alignment: .leading, spacing: 6) {
+            Text("Strength week").font(.subheadline.bold())
+            ForEach(byDay.keys.sorted(), id: \.self) { day in
+                let names = (byDay[day] ?? []).map { item in
+                    let name = item.group.flatMap { groups[$0]?.name } ?? item.lift.flatMap { MuscleBalance.bundledLibraryByID[$0]?.name } ?? item.id
+                    return item.sets.flatMap { sets in item.reps.map { "\(name) \(sets)×\($0)" } } ?? name
+                }
+                HStack(alignment: .top) {
+                    Text(dayName(offset: day)).font(.caption.bold()).frame(width: 36, alignment: .leading)
+                    Text(names.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            if let rules = strength.phaseRules, !rules.isEmpty, !preset.isSteady {
+                Text(rules.sorted { $0.key < $1.key }.map { "\($0.key.capitalized): \(ruleText($0.value))" }.joined(separator: " · "))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Text("Targets start from your own recent lifts. Lifts with no history stay trend-only until you log them.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private var sources: some View {
+        if let sources = preset.sources, !sources.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Built on").font(.subheadline.bold())
+                ForEach(sources, id: \.url) { source in
+                    if let url = URL(string: source.url) {
+                        Link(source.title, destination: url).font(.caption)
+                    } else {
+                        Text(source.title).font(.caption)
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: Preview
+
+    private func preview(_ layout: PlanLayout) -> some View {
+        let weeks = PlanPreview.weekStarts(layout)
+        let index = min(previewWeek, max(0, weeks.count - 1))
+        let days = weeks.isEmpty ? [] : PlanPreview.week(
+            starting: weeks[index], layout: layout, existing: exercises, board: cards,
+            strategy: keyDayStrategy, groups: groups, library: MuscleBalance.bundledLibraryByID
+        )
+        let busy = PlanPreview.busyDays(layout, existing: exercises)
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("Preview on my calendar").font(.headline)
+            if preset.anchor == .race {
+                DatePicker("Race day", selection: $raceDate, in: Date()..., displayedComponents: .date)
+                    .accessibilityIdentifier("plans.raceDate")
+            } else {
+                DatePicker("Start week of", selection: $startDate, displayedComponents: .date)
+                    .accessibilityIdentifier("plans.startDate")
+                if PlanMaterializer.longRunDay(preset) != nil {
+                    Picker("Long run on", selection: $longRunWeekday) {
+                        Text("Plan's day").tag(Int?.none)
+                        ForEach(0..<7, id: \.self) { Text(Calendar.current.weekdaySymbols[$0]).tag(Int?.some($0)) }
+                    }
+                }
+            }
+            Text(summaryLine(layout, busyDays: busy))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            MonthlyCalendarView(
+                selectedMonth: $previewMonth,
+                items: monthItems(layout),
+                onDayTap: { day in
+                    if let week = weeks.lastIndex(where: { $0 <= day.startOfDay }) { previewWeek = week }
+                }
+            )
+            HStack {
+                Button { previewWeek = max(0, index - 1) } label: { Image(systemName: "chevron.left") }
+                    .disabled(index == 0)
+                Spacer()
+                Text(weekLabel(index: index, weeks: weeks, layout: layout))
+                    .font(.subheadline.bold())
+                Spacer()
+                Button { previewWeek = min(weeks.count - 1, index + 1) } label: { Image(systemName: "chevron.right") }
+                    .disabled(index >= weeks.count - 1)
+                    .accessibilityIdentifier("plans.preview.nextWeek")
+            }
+            VStack(spacing: 0) {
+                ForEach(days) { day in
+                    PlanPreviewDayRow(day: day, useMetricUnits: useMetricUnits)
+                    if day.id != days.last?.id { Divider() }
+                }
+            }
+            .background(.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+            legend
+        }
+        .onChange(of: layout.startDate, initial: true) { _, start in previewMonth = start }
+    }
+
+    private var legend: some View {
+        HStack(spacing: 14) {
+            Label("Yours", systemImage: "circle.fill").foregroundStyle(.secondary)
+            Label("From the plan", systemImage: "circle.dashed").foregroundStyle(.tint)
+            Label("Worth a look", systemImage: "info.circle").foregroundStyle(.secondary)
+        }
+        .font(.caption)
+    }
+
+    private func monthItems(_ layout: PlanLayout) -> [any CalendarDisplayable] {
+        let start = previewMonth.startOfMonth
+        let end = previewMonth.endOfMonth
+        let own: [any CalendarDisplayable] = exercises.filter { $0.date >= start && $0.date <= end }
+        let proposed: [any CalendarDisplayable] = layout.sessions.filter { $0.date >= start && $0.date <= end }
+        return own + proposed
+    }
+
+    private func summaryLine(_ layout: PlanLayout, busyDays: Int) -> String {
+        let end = preset.isSteady ? "and repeats" : "to \(Self.dayFormatter.string(from: PlanCalendar.adding(days: 7 * layout.lengthWeeks - 1, to: layout.startDate)))"
+        var line = "Runs from \(Self.dayFormatter.string(from: layout.startDate)) \(end)."
+        if busyDays > 0 { line += " \(busyDays) plan day\(busyDays == 1 ? "" : "s") already hold one of your sessions." }
+        return line
+    }
+
+    private func weekLabel(index: Int, weeks: [Date], layout: PlanLayout) -> String {
+        guard !weeks.isEmpty else { return "" }
+        let phase = preset.phase(forWeek: index).map { " · \($0.name.displayName)" } ?? ""
+        let light = preset.isLightWeek(index) && !preset.isSteady ? " · light" : ""
+        return preset.isSteady ? "Week of \(Self.dayFormatter.string(from: weeks[index]))"
+            : "Week \(index + 1) of \(layout.lengthWeeks)\(phase)\(light)"
+    }
+
+    // MARK: Apply
+
+    @ViewBuilder
+    private func applyBar(_ layout: PlanLayout) -> some View {
+        VStack(spacing: 6) {
+            if let applied {
+                Text(appliedText(applied))
+                    .font(.subheadline)
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("plans.applied")
+                HStack {
+                    Button("Undo") { undo(applied) }
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("plans.undo")
+                    Button("Done") { onApplied() }
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("plans.done")
+                }
+            } else {
+                Button {
+                    apply()
+                } label: {
+                    Text("Apply Plan").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .accessibilityIdentifier("plans.apply")
+            }
+        }
+        .padding()
+        .background(.bar)
+    }
+
+    private func apply() {
+        do {
+            let outcome = try PlanApplier.apply(preset, parameters: parameters, in: modelContext)
+            withAnimation { applied = outcome }
+        } catch PlanApplyError.trackBusy(let discipline, _) {
+            busyPlan = PlanApplier.activePlan(for: discipline, in: plans)
+        } catch {
+            busyPlan = nil
+        }
+    }
+
+    private func replaceAndApply() {
+        guard let busyPlan else { return }
+        PlanTransitions.stop(busyPlan, keepSessions: false, now: Date(), useMetricUnits: useMetricUnits, in: modelContext)
+        self.busyPlan = nil
+        // A hybrid preset may collide on its other track too.
+        for discipline in preset.disciplines {
+            if let other = PlanApplier.activePlan(for: discipline, in: PlanApplier.livePlans(in: modelContext)) {
+                PlanTransitions.stop(other, keepSessions: false, now: Date(), useMetricUnits: useMetricUnits, in: modelContext)
+            }
+        }
+        apply()
+    }
+
+    private func undo(_ outcome: PlanApplyOutcome) {
+        withAnimation {
+            PlanRemover.undoApply(outcome.plan, in: modelContext)
+            applied = nil
+        }
+    }
+
+    private func appliedText(_ outcome: PlanApplyOutcome) -> String {
+        var parts: [String] = []
+        if outcome.sessionsAdded > 0 { parts.append("\(outcome.sessionsAdded) sessions") }
+        let lifts = outcome.cardsAdded.count + outcome.cardsAdopted.count
+        if lifts > 0 { parts.append("\(lifts) lift\(lifts == 1 ? "" : "s")") }
+        var text = "\(preset.name) is on your calendar" + (parts.isEmpty ? "." : ": \(parts.joined(separator: " and ")).")
+        if !outcome.cardsSkipped.isEmpty { text += " \(outcome.cardsSkipped.count) already on your board." }
+        return text
+    }
+
+    // MARK: Helpers
+
+    private func loadDefaults() {
+        guard !didLoad else { return }
+        didLoad = true
+        let nextWeek = PlanCalendar.adding(days: 7, to: Date().startOfWeek(firstWeekday: weekStartDay))
+        startDate = nextWeek
+        raceDate = PlanCalendar.adding(days: 7 * max(1, preset.lengthWeeks) - 1, to: nextWeek)
+    }
+
+    private func dayName(offset: Int) -> String {
+        Calendar.current.shortWeekdaySymbols[PlanMaterializer.weekdayIndex(dayOffset: offset, firstWeekday: weekStartDay)]
+    }
+
+    private func ruleText(_ rule: PhaseStrengthRule) -> String {
+        switch rule {
+        case .full: return "full"
+        case .maintain: return "maintain"
+        case .lightOnce: return "one light day"
+        case .primerOnly: return "primer only"
+        case .off: return "off"
+        }
+    }
+
+    private static let dayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.setLocalizedDateFormatFromTemplate("MMM d")
+        return f
+    }()
+}
+
+/// One previewed day: the athlete's own items solid, the plan's dashed.
+private struct PlanPreviewDayRow: View {
+    let day: PlanPreviewDay
+    let useMetricUnits: Bool
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            VStack(spacing: 0) {
+                Text(day.date.shortWeekdayName).font(.caption2.bold())
+                Text("\(Calendar.current.component(.day, from: day.date))").font(.caption)
+            }
+            .frame(width: 32)
+            .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(day.existing) { exercise in
+                    chip(icon: exercise.type.systemImage, text: "\(exercise.name) · \(exercise.distanceMiles > 0 ? exercise.distanceMiles.formattedDistance(metric: useMetricUnits) : exercise.durationSeconds.formattedDuration)",
+                         color: exercise.type.color, proposed: false)
+                }
+                if !day.existingLifts.isEmpty {
+                    chip(icon: "dumbbell", text: day.existingLifts.map(\.name).joined(separator: ", "), color: .secondary, proposed: false)
+                }
+                ForEach(day.proposed) { session in
+                    chip(icon: session.type.systemImage, text: proposedText(session), color: session.type.color, proposed: true)
+                        .accessibilityIdentifier("plans.preview.ghost")
+                }
+                if !day.proposedLifts.isEmpty {
+                    chip(icon: "dumbbell", text: day.proposedLifts.map(\.name).joined(separator: ", "), color: .accentColor, proposed: true)
+                        .accessibilityIdentifier("plans.preview.ghostLifts")
+                }
+                ForEach(day.notes, id: \.self) { note in
+                    Label(note, systemImage: "info.circle")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                if day.existing.isEmpty && day.existingLifts.isEmpty && day.proposed.isEmpty && day.proposedLifts.isEmpty {
+                    Text("Rest").font(.caption).foregroundStyle(.tertiary)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 6)
+        .padding(.horizontal, 10)
+    }
+
+    private func proposedText(_ session: ProposedSession) -> String {
+        let size = session.distanceMiles > 0 ? session.distanceMiles.formattedDistance(metric: useMetricUnits) : session.durationSeconds.formattedDuration
+        return "\(session.isKey ? "⚡ " : "")\(session.name) · \(size)"
+    }
+
+    private func chip(icon: String, text: String, color: Color, proposed: Bool) -> some View {
+        Label(text, systemImage: icon)
+            .font(.caption)
+            .lineLimit(2)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background {
+                if proposed {
+                    RoundedRectangle(cornerRadius: 6)
+                        .strokeBorder(color, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                } else {
+                    RoundedRectangle(cornerRadius: 6).fill(color.opacity(0.12))
+                }
+            }
+    }
+}

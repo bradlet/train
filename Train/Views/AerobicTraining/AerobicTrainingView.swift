@@ -101,7 +101,11 @@ struct AerobicTrainingView: View {
                 )
                 .padding(.bottom, 8)
                 if let plan = PlanApplier.activePlan(for: .cardio, in: plans) {
-                    ActivePlanHeader(plan: plan)
+                    ActivePlanHeader(
+                        plan: plan,
+                        onViewPlan: plan.presetID.map { id in { planRouter.openLibrary(for: .cardio, presetID: id) } },
+                        onPickNext: { planRouter.openLibrary(for: .cardio) }
+                    )
                         .padding(.horizontal, 12)
                         .padding(.bottom, 8)
                 }
@@ -135,6 +139,16 @@ struct AerobicTrainingView: View {
                 .id(selectedWeek)
                 .transition(.push(from: weekSlideEdge))
                 .environment(\.planCalendars, plans.liveCalendars)
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    planRouter.openLibrary(for: .cardio)
+                } label: {
+                    Label("Training Plans", systemImage: "list.bullet.clipboard")
+                }
+                .accessibilityIdentifier("cardio.plans")
             }
         }
         // A day opened from Home's week strip (#19) shows its week.

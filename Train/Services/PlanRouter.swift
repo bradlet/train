@@ -20,6 +20,17 @@ final class PlanRouter {
     var cardioDay: Date?
     /// A weekday for Strength → Plan to show, consumed once it has.
     var strengthWeekday: Int?
+    /// The training-plan library to show (#38), or `nil` when closed.
+    var library: PlanLibraryRequest?
+
+    /// Opens the plan library, filtered to a discipline's plans plus
+    /// hybrids (all plans for `nil`), optionally on one plan's page.
+    func openLibrary(for discipline: PlanDiscipline?, presetID: String? = nil) {
+        library = PlanLibraryRequest(
+            personas: discipline.map(PlanCatalog.personas(for:)) ?? [],
+            presetID: presetID
+        )
+    }
 
     /// Opens Cardio → Plan on the week containing `day`.
     func openCardio(on day: Date) {
@@ -32,6 +43,15 @@ final class PlanRouter {
         strengthWeekday = weekday
         tab = .strength
     }
+}
+
+/// A request to show the plan library.
+struct PlanLibraryRequest: Identifiable, Equatable {
+    let id = UUID()
+    /// The personas to filter to; empty shows every plan.
+    let personas: Set<PlanPersona>
+    /// A plan to open straight away.
+    let presetID: String?
 }
 
 private struct PlanRouterKey: EnvironmentKey {

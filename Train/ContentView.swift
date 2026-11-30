@@ -53,6 +53,9 @@ struct ContentView: View {
         .onChange(of: coachLauncher.pending, initial: true) { _, pending in
             if pending != nil { planRouter.tab = .home }
         }
+        .sheet(item: $planRouter.library) { request in
+            PlanLibraryView(request: request)
+        }
         .environment(\.planRouter, planRouter)
         .environment(\.useMetricUnits, useMetric)
         .environment(\.weekStartDay, weekStartDay)

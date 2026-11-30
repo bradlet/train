@@ -32,7 +32,7 @@ struct ActivePlanHeader: View {
         let state = state
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
-                Image(systemName: "calendar.badge.clock")
+                Image(systemName: "list.bullet.clipboard")
                     .foregroundStyle(.tint)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(state.title)

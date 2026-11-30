@@ -179,7 +179,7 @@ struct ExerciseCardView: View {
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
-                Image(systemName: "calendar.badge.clock")
+                Image(systemName: "list.bullet.clipboard")
                     .foregroundStyle(.secondary)
                     .font(.caption2)
                     .accessibilityLabel(planDayIfMoved == nil ? "Plan session" : "Plan session, moved")

@@ -97,9 +97,22 @@ struct HomeView: View {
                     )
                 }
                 ForEach(live) { plan in
-                    ActivePlanHeader(plan: plan)
+                    ActivePlanHeader(
+                        plan: plan,
+                        onViewPlan: plan.presetID.map { id in { planRouter.openLibrary(for: nil, presetID: id) } },
+                        onPickNext: { planRouter.openLibrary(for: nil) }
+                    )
                 }
             }
+        } else {
+            Button {
+                planRouter.openLibrary(for: nil)
+            } label: {
+                Label("Browse training plans", systemImage: "list.bullet.clipboard")
+                    .font(.subheadline)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .accessibilityIdentifier("home.browsePlans")
         }
     }
 

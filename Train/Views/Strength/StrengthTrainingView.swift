@@ -72,7 +72,11 @@ struct StrengthTrainingView: View {
         let targets = cardTargets(groups: groups)
         VStack(spacing: 0) {
             if let plan = PlanApplier.activePlan(for: .strength, in: plans) {
-                ActivePlanHeader(plan: plan)
+                ActivePlanHeader(
+                    plan: plan,
+                    onViewPlan: plan.presetID.map { id in { planRouter.openLibrary(for: .strength, presetID: id) } },
+                    onPickNext: { planRouter.openLibrary(for: .strength) }
+                )
                     .padding(.horizontal, 12)
                     .padding(.vertical, 4)
             }
@@ -154,6 +158,12 @@ struct StrengthTrainingView: View {
             }
             ToolbarItem(placement: .primaryAction) {
                 Menu {
+                    Button {
+                        planRouter.openLibrary(for: .strength)
+                    } label: {
+                        Label("Training Plans", systemImage: "list.bullet.clipboard")
+                    }
+                    .accessibilityIdentifier("strength.plans")
                     Button {
                         showArrange = true
                     } label: {
