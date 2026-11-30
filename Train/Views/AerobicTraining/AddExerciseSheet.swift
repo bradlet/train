@@ -185,7 +185,7 @@ struct AddExerciseSheet: View {
     private var distanceSection: some View {
         Section {
             HStack {
-                TextField("0.0", value: $distance, format: .number.precision(.fractionLength(1)))
+                TextField("0.0", value: $distance, format: Double.distanceEntryFormat)
                     .keyboardType(.decimalPad)
                 Text(useMetricUnits ? "km" : "mi")
                     .foregroundStyle(.secondary)
@@ -241,7 +241,7 @@ struct AddExerciseSheet: View {
                     HStack {
                         Text("Distance change")
                         Spacer()
-                        TextField("0.0", value: $progressionDistanceDelta, format: .number.precision(.fractionLength(1)))
+                        TextField("0.0", value: $progressionDistanceDelta, format: Double.distanceEntryFormat)
                             .keyboardType(.numbersAndPunctuation)
                             .multilineTextAlignment(.trailing)
                             .frame(width: 80)

@@ -426,10 +426,16 @@ struct DistanceFormattingTests {
         #expect(result == "5.0 mi")
     }
 
+    @Test func quarterMileFormatting() {
+        #expect(5.25.formattedDistance(metric: false) == "5.25 mi")
+        #expect(5.5.formattedDistance(metric: false) == "5.5 mi")
+        #expect(6.2137.formattedDistance(metric: false) == "6.21 mi")
+    }
+
     @Test func metricFormatting() {
         let result = 5.0.formattedDistance(metric: true)
         #expect(result.contains("km"))
-        #expect(result.hasPrefix("8.0"))  // 5.0 * 1.60934 ≈ 8.0
+        #expect(result == "8.05 km")  // 5.0 * 1.60934 ≈ 8.047
     }
 
     @Test func toDisplayDistanceMiles() {

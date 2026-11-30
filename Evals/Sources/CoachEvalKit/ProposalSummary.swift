@@ -23,7 +23,7 @@ public enum ProposalSummary {
             let parts: [String?] = [
                 EvalCalendar.label(w.date),
                 w.exerciseType.rawValue,
-                w.distanceMiles.map { String(format: "%.1f mi", $0) },
+                w.distanceMiles.map { String(format: "%.2f mi", $0) },
                 w.durationSeconds.map(clock),
                 w.perceivedExertion.map { "RPE \($0)" },
                 w.feeling.map { "feeling \($0)" },
@@ -35,7 +35,7 @@ public enum ProposalSummary {
                 EvalCalendar.label(c.date),
                 c.kind.rawValue,
                 c.exerciseType?.rawValue,
-                c.distanceMiles.map { String(format: "%.1f mi", $0) },
+                c.distanceMiles.map { String(format: "%.2f mi", $0) },
                 c.durationSeconds.map(clock),
                 "why: \(c.rationale)",
             ]

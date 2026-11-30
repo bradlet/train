@@ -90,7 +90,7 @@ struct WorkoutFormFields<PlannedSection: View>: View {
     private var distanceSection: some View {
         Section {
             HStack {
-                TextField("0.0", value: $distance, format: .number.precision(.fractionLength(1)))
+                TextField("0.0", value: $distance, format: Double.distanceEntryFormat)
                     .keyboardType(.decimalPad)
                     .accessibilityIdentifier("workoutForm.distanceField")
                 Text(useMetricUnits ? "km" : "mi")

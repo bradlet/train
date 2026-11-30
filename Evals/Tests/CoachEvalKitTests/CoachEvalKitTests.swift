@@ -430,7 +430,7 @@ struct ProposalSummaryTests {
 
     @Test func workoutLineIncludesEveryRecordedField() {
         let line = ProposalSummary.describe(.recordWorkout(yesterdayRun))
-        #expect(line == "record_workout 2026-10-13 Tue · Easy Run · 5.0 mi · 42:00 · RPE 4 · feeling 4")
+        #expect(line == "record_workout 2026-10-13 Tue · Easy Run · 5.00 mi · 42:00 · RPE 4 · feeling 4")
     }
 
     @Test func clockSwitchesToHoursFromSixtyMinutes() {

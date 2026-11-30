@@ -94,7 +94,7 @@ struct HybridWeekSection: View {
             text = "–"
         } else if day.miles > 0 {
             let value = useMetricUnits ? day.miles * 1.60934 : day.miles
-            text = value >= 10 ? String(format: "%.0f", value) : String(format: "%.1f", value)
+            text = value >= 10 ? String(format: "%.0f", value) : value.formattedDistanceNumber
         } else {
             text = "•"
         }

@@ -74,7 +74,7 @@ struct WeekMileageRing: View {
     private var ratio: String {
         let completed = completedMiles.toDisplayDistance(metric: metric)
         let planned = plannedMiles.toDisplayDistance(metric: metric)
-        return String(format: "%.1f / %.1f %@", completed, planned, metric ? "km" : "mi")
+        return "\(completed.formattedDistanceNumber) / \(planned.formattedDistanceNumber) \(metric ? "km" : "mi")"
     }
 
     /// Green once the week's plan is done; plain until then.

@@ -322,14 +322,39 @@ struct DoubleDistanceTests {
     @Test func formattedDistanceMiles() {
         let distance = 5.25
         let formatted = distance.formattedDistance(metric: false)
-        #expect(formatted == "5.2 mi")
+        #expect(formatted == "5.25 mi")
     }
 
     @Test func formattedDistanceKilometers() {
         let distance = 5.0 // 5 miles
         let formatted = distance.formattedDistance(metric: true)
         // 5 * 1.60934 = 8.0467
-        #expect(formatted == "8.0 km")
+        #expect(formatted == "8.05 km")
+    }
+
+    @Test func formattedDistanceKeepsQuarterMiles() {
+        #expect(0.25.formattedDistance(metric: false) == "0.25 mi")
+        #expect(3.75.formattedDistance(metric: false) == "3.75 mi")
+        #expect(13.1.formattedDistance(metric: false) == "13.1 mi")
+    }
+
+    @Test func formattedDistanceNumberShowsOneOrTwoDecimals() {
+        #expect(5.0.formattedDistanceNumber == "5.0")
+        #expect(0.0.formattedDistanceNumber == "0.0")
+        #expect(3.1.formattedDistanceNumber == "3.1")
+        #expect(3.25.formattedDistanceNumber == "3.25")
+        // Imports with more precision round to the nearest hundredth…
+        #expect(6.2137.formattedDistanceNumber == "6.21")
+        // …and a value that rounds onto a tenth drops the trailing zero.
+        #expect(3.104.formattedDistanceNumber == "3.1")
+        #expect(4.996.formattedDistanceNumber == "5.0")
+    }
+
+    @Test func distanceEntryFormatShowsOneOrTwoDecimals() {
+        let format = Double.distanceEntryFormat.locale(Locale(identifier: "en_US_POSIX"))
+        #expect(3.0.formatted(format) == "3.0")
+        #expect(3.25.formatted(format) == "3.25")
+        #expect(3.5.formatted(format) == "3.5")
     }
 
     @Test func toDisplayDistanceMiles() {
@@ -10192,7 +10217,7 @@ struct FavoriteWorkoutTests {
     @Test func targetSummaryJoinsSetTargets() {
         let favorite = FavoriteWorkout(name: "Loop", distanceMiles: 5, durationSeconds: 2700)
         #expect(favorite.targetSummary(metric: false) == "5.0 mi · 45:00")
-        #expect(favorite.targetSummary(metric: true) == "8.0 km · 45:00")
+        #expect(favorite.targetSummary(metric: true) == "8.05 km · 45:00")
     }
 
     @Test func targetSummaryOmitsUnsetTargets() {

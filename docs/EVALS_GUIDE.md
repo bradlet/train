@@ -601,7 +601,7 @@ athlete didn't say", which is different from any number. You'll see:
 
 - `if let` / `guard let` to unwrap;
 - `?? default` for fallbacks;
-- `.map { … }` to transform only when present, e.g. `w.distanceMiles.map { String(format: "%.1f mi", $0) }`;
+- `.map { … }` to transform only when present, e.g. `w.distanceMiles.map { String(format: "%.2f mi", $0) }`;
 - `compactMap` to drop the `nil`s from an array (`ProposalSummary.describe`).
 
 ### Protocols and test doubles
