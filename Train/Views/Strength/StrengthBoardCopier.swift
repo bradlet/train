@@ -63,19 +63,9 @@ enum StrengthBoardCopier {
         all: [StrengthExercise],
         in context: ModelContext
     ) -> Outcome {
-        var outcome = Outcome()
-        var planned = Set(StrengthBoardPlanner.lane(all, day: day, offloaded: false).map(planKey))
-        var order = StrengthBoardPlanner.nextSortOrder(all, day: day, offloaded: false)
-        for card in cards {
-            guard planned.insert(planKey(card)).inserted else {
-                outcome.skipped.append(card.name)
-                continue
-            }
-            context.insert(copy(of: card, toDay: day, sortOrder: order))
-            order += 1
-            outcome.copied.append(card.name)
-        }
-        return outcome
+        let copies = cards.map { copy(of: $0, toDay: day, sortOrder: 0) }
+        let inserted = StrengthBoardInserter.append(copies, all: all, in: context)
+        return Outcome(copied: inserted.inserted.map(\.name), skipped: inserted.skipped)
     }
 
     /// A short confirmation, e.g. "Copied 3 lifts to Thursday" or
