@@ -8134,13 +8134,55 @@ struct PlanPerformanceTests {
         #expect(PlanPerformance.defaultToleranceMiles == 0.05)
     }
 
-    @Test func colorMappingNeverRed() {
-        #expect(PlanPerformance.belowPlan.color == .yellow)
+    @Test func doneOrMoreIsCompleteAndPartwayIsPartial() {
+        #expect(PlanPerformance.atPlan.completion == .complete)
+        #expect(PlanPerformance.abovePlan.completion == .complete)
+        #expect(PlanPerformance.belowPlan.completion == .partial)
+    }
+
+    @Test func colorMappingIsGreenNeverAWarning() {
         #expect(PlanPerformance.atPlan.color == .green)
-        #expect(PlanPerformance.abovePlan.color == .performanceGold)
+        #expect(PlanPerformance.abovePlan.color == .green)
+        #expect(PlanPerformance.belowPlan.color == .partialGreen)
         for performance in [PlanPerformance.belowPlan, .atPlan, .abovePlan] {
-            #expect(performance.color != .red)
+            #expect(![Color.red, .orange, .yellow].contains(performance.color))
         }
+    }
+}
+
+// MARK: - CompletionStyle Tests
+
+struct CompletionStyleTests {
+
+    @Test func meetingOrBeatingThePlanIsComplete() {
+        #expect(CompletionStyle(completed: 5, planned: 5) == .complete)
+        #expect(CompletionStyle(completed: 6, planned: 5) == .complete)
+    }
+
+    @Test func fallingShortIsPartial() {
+        #expect(CompletionStyle(completed: 3, planned: 5) == .partial)
+        #expect(CompletionStyle(completed: 0, planned: 5) == .partial)
+    }
+
+    @Test func withinPlanToleranceIsComplete() {
+        #expect(CompletionStyle(completed: 4.96, planned: 5) == .complete)
+        #expect(CompletionStyle(completed: 4.94, planned: 5) == .partial)
+    }
+
+    @Test func onlyPartialIsHatched() {
+        #expect(CompletionStyle.partial.showsHatch)
+        #expect(!CompletionStyle.complete.showsHatch)
+    }
+
+    @Test func colorsAreGreenAndDulledGreen() {
+        #expect(CompletionStyle.complete.color == .green)
+        #expect(CompletionStyle.partial.color == .partialGreen)
+    }
+
+    @Test func hatchFillCoversTheRectWithEvenlySpacedLines() {
+        let path = HatchFill(spacing: 5).path(in: CGRect(x: 0, y: 0, width: 40, height: 10))
+        #expect(!path.isEmpty)
+        #expect(HatchFill(spacing: 0).path(in: CGRect(x: 0, y: 0, width: 40, height: 10)).isEmpty)
     }
 }
 

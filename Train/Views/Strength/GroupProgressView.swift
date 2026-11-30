@@ -77,7 +77,7 @@ struct GroupProgressView: View {
                 x: .value("Sessions", item.count),
                 y: .value("Member", item.member.name)
             )
-            .foregroundStyle(item.count == 0 ? Color.orange.opacity(0.6) : Color.accentColor)
+            .foregroundStyle(item.count == 0 ? Color.secondary.opacity(0.4) : Color.accentColor)
             .annotation(position: .trailing) {
                 Text(item.count == 0 ? "none" : "\(item.count)")
                     .font(.caption2)

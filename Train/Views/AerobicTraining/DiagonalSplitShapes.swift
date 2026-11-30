@@ -54,6 +54,11 @@ struct DiagonalDividerShape: Shape {
             ZStack {
                 Rectangle().fill(Color.blue.opacity(0.1))
                 DiagonalSplitShape().fill(performance.color.opacity(0.28))
+                if performance.completion.showsHatch {
+                    HatchFill()
+                        .stroke(performance.color.opacity(0.35), lineWidth: 1)
+                        .clipShape(DiagonalSplitShape())
+                }
                 DiagonalDividerShape().stroke(performance.color.opacity(0.8), lineWidth: 1.5)
             }
             .frame(height: 44)

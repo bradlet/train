@@ -50,12 +50,24 @@ struct WeekMileageRing: View {
             if let fraction, fraction > 0 {
                 Circle()
                     .trim(from: 0, to: fraction)
-                    .stroke(Color.green, style: StrokeStyle(lineWidth: Self.lineWidth, lineCap: .round))
+                    .stroke(completion.color, style: arcStyle)
                     .rotationEffect(.degrees(-90))
             }
         }
         .frame(width: Self.diameter, height: Self.diameter)
         .animation(.easeInOut(duration: 0.3), value: fraction)
+    }
+
+    /// Done (full green, solid) or partway (dulled green, dashed — the
+    /// ring's version of the card's hatching).
+    private var completion: CompletionStyle {
+        fraction == 1 ? .complete : .partial
+    }
+
+    private var arcStyle: StrokeStyle {
+        completion.showsHatch
+            ? StrokeStyle(lineWidth: Self.lineWidth, lineCap: .butt, dash: [3, 2])
+            : StrokeStyle(lineWidth: Self.lineWidth, lineCap: .round)
     }
 
     /// "3.0 / 10.0 mi" in the athlete's units.
@@ -65,6 +77,7 @@ struct WeekMileageRing: View {
         return String(format: "%.1f / %.1f %@", completed, planned, metric ? "km" : "mi")
     }
 
+    /// Green once the week's plan is done; plain until then.
     private var ratioColor: Color {
         fraction == 1 ? .green : .primary
     }

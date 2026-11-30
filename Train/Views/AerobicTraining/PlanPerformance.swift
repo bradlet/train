@@ -3,7 +3,8 @@
 //  Train
 //
 //  Classifies a recorded workout's distance against its planned distance
-//  so exercise cards can tint their completed half by performance.
+//  so exercise cards can tint their completed half: green when done,
+//  dulled and hatched green when partway (`CompletionStyle`).
 //
 
 import SwiftUI
@@ -33,17 +34,13 @@ enum PlanPerformance: Hashable {
         return delta < 0 ? .belowPlan : .abovePlan
     }
 
-    /// Tint for the completed (left) half of the split card. Never red.
-    var color: Color {
-        switch self {
-        case .belowPlan: .yellow
-        case .atPlan: .green
-        case .abovePlan: .performanceGold
-        }
+    /// Done or partway. Above plan is simply done: extra work isn't
+    /// rewarded, so nothing nudges the athlete to overdo it.
+    var completion: CompletionStyle {
+        self == .belowPlan ? .partial : .complete
     }
-}
 
-extension Color {
-    /// Goldenrod used for above-plan performance (SwiftUI has no system gold).
-    static let performanceGold = Color(red: 0.83, green: 0.62, blue: 0.09)
+    /// Tint for the completed (left) half of the split card. Never a warning
+    /// colour: done is green, partway is a dulled green.
+    var color: Color { completion.color }
 }

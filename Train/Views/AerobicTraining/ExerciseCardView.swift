@@ -124,8 +124,9 @@ struct ExerciseCardView: View {
     }
 
     /// The main card content (icon, name, metadata, record button). Completed
-    /// exercises render a diagonal split background: the left half is tinted by
-    /// performance vs plan and shows the completed distance; the right half
+    /// exercises render a diagonal split background: the left half is green
+    /// when the plan was met, or a dulled, hatched green when partway, and shows
+    /// the completed distance; the right half
     /// keeps the type tint and shows the planned distance.
     private var cardContent: some View {
         // Read once — `exercise.workout` decodes `workoutData` on each access.
@@ -176,6 +177,11 @@ struct ExerciseCardView: View {
                         .fill(exercise.type.color.opacity(0.1))
                     DiagonalSplitShape()
                         .fill(performance.color.opacity(0.28))
+                    if performance.completion.showsHatch {
+                        HatchFill()
+                            .stroke(performance.color.opacity(0.35), lineWidth: 1)
+                            .clipShape(DiagonalSplitShape())
+                    }
                     DiagonalDividerShape()
                         .stroke(performance.color.opacity(0.8), lineWidth: 1.5)
                 }
