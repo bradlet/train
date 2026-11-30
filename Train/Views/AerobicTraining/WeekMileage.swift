@@ -37,4 +37,16 @@ enum WeekMileage {
             .filter { includeNonTracked || $0.countsTowardTraining }
             .reduce(0) { $0 + ($1.workout?.distanceMiles ?? 0) }
     }
+
+    /// How much of the week's plan is done, for the header rings: `completed /
+    /// planned`, clamped to `0...1` (running past the plan is simply "done").
+    /// Returns `nil` when nothing is planned, so the ring shows only its track.
+    /// Within `PlanPerformance.defaultToleranceMiles` of the plan counts as
+    /// done (`1`), so floating-point drift in summed distances can't leave a
+    /// finished week one hair short of full.
+    static func fraction(completed: Double, planned: Double) -> Double? {
+        guard planned > 0 else { return nil }
+        if completed >= planned - PlanPerformance.defaultToleranceMiles { return 1 }
+        return min(max(completed / planned, 0), 1)
+    }
 }

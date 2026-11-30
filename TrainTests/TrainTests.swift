@@ -263,6 +263,28 @@ struct WeekMileageTests {
         #expect(WeekMileage.completed(exercises) == 6.2)
     }
 
+    @Test func fractionIsNilWhenNothingPlanned() {
+        #expect(WeekMileage.fraction(completed: 0, planned: 0) == nil)
+        #expect(WeekMileage.fraction(completed: 3, planned: 0) == nil)
+    }
+
+    @Test func fractionCoversNoneThroughDone() {
+        #expect(WeekMileage.fraction(completed: 0, planned: 10) == 0)
+        #expect(WeekMileage.fraction(completed: 3, planned: 10) == 0.3)
+        #expect(WeekMileage.fraction(completed: 10, planned: 10) == 1)
+    }
+
+    @Test func fractionClampsAbovePlanToOne() {
+        #expect(WeekMileage.fraction(completed: 14, planned: 10) == 1)
+    }
+
+    @Test func fractionSnapsToDoneWithinPlanTolerance() {
+        // 0.1 + 0.2 summed in a different order lands a hair under 0.3.
+        #expect(WeekMileage.fraction(completed: 23.099999999, planned: 23.1) == 1)
+        #expect(WeekMileage.fraction(completed: 23.05, planned: 23.1) == 1)
+        #expect(WeekMileage.fraction(completed: 23.0, planned: 23.1)! < 1)
+    }
+
     @Test func completedExcludesOptedOutByDefault() {
         let exercises = [
             makeCompleted(plannedMiles: 5.0, recordedMiles: 5.0),

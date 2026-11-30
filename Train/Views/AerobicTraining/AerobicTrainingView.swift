@@ -193,7 +193,7 @@ struct AerobicTrainingView: View {
         }
     }
 
-    /// Header showing week navigation and mileage stats.
+    /// Header showing week navigation and the Training / All mileage rings.
     private var weekHeader: some View {
         VStack(spacing: 8) {
             // Week navigation
@@ -209,28 +209,22 @@ struct AerobicTrainingView: View {
                     Image(systemName: "chevron.right")
                 }
             }
-            // Mileage stats
-            HStack(spacing: 16) {
-                MileageStat(
-                    label: "Planned",
-                    value: plannedMiles.formattedDistance(metric: useMetricUnits)
-                )
-                MileageStat(
-                    label: "Completed",
-                    value: completedMiles.formattedDistance(metric: useMetricUnits)
-                )
-                ProgressStat(
-                    label: "Training Progress",
+            // Week rings: training mileage, then every cardio mile.
+            HStack(spacing: 24) {
+                WeekMileageRing(
+                    label: "Training",
                     completedMiles: completedMiles,
                     plannedMiles: plannedMiles,
                     metric: useMetricUnits
                 )
-                ProgressStat(
-                    label: "All Mileage",
+                .accessibilityIdentifier("cardio.ring.training")
+                WeekMileageRing(
+                    label: "All mileage",
                     completedMiles: allCompletedMiles,
                     plannedMiles: allPlannedMiles,
                     metric: useMetricUnits
                 )
+                .accessibilityIdentifier("cardio.ring.all")
             }
         }
         .padding(.horizontal)
@@ -290,57 +284,6 @@ private struct AddExerciseRequest: Identifiable {
 private struct QuickAddRequest: Identifiable {
     let id = UUID()
     let date: Date
-}
-
-/// A small stat display with a label and value.
-private struct MileageStat: View {
-    let label: String
-    let value: String
-
-    var body: some View {
-        VStack(spacing: 2) {
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-            Text(value)
-                .font(.caption.bold())
-        }
-    }
-}
-
-/// A completed-vs-planned fraction display colored by completion progress,
-/// e.g. "3.0 / 10.0 mi".
-private struct ProgressStat: View {
-    let label: String
-    let completedMiles: Double
-    let plannedMiles: Double
-    let metric: Bool
-
-    var body: some View {
-        VStack(spacing: 2) {
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-            Text(text)
-                .font(.caption.bold())
-                .foregroundStyle(color)
-        }
-    }
-
-    private var text: String {
-        let completed = completedMiles.toDisplayDistance(metric: metric)
-        let planned = plannedMiles.toDisplayDistance(metric: metric)
-        let unit = metric ? "km" : "mi"
-        return String(format: "%.1f / %.1f %@", completed, planned, unit)
-    }
-
-    private var color: Color {
-        guard plannedMiles > 0 else { return .secondary }
-        let fraction = completedMiles / plannedMiles
-        if fraction >= 1.0 { return .green }
-        if fraction >= 0.5 { return .orange }
-        return .red
-    }
 }
 
 #Preview {
