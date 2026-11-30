@@ -18,8 +18,9 @@ enum PlanPerformance: Hashable {
 
     /// Distances within this many miles of plan count as at-plan.
     /// Absorbs km↔mi round-trip drift from metric entry and the
-    /// 1-decimal display precision of `formattedDistance(metric:)`.
-    static let defaultToleranceMiles = 0.05
+    /// 2-decimal display precision of `formattedDistance(metric:)`, while
+    /// still telling a quarter mile short (3.0 of 3.25) from done.
+    static let defaultToleranceMiles = 0.005
 
     /// Classifies a completed distance against a planned distance (both in miles).
     /// Returns `nil` when `completedMiles` is `nil` (nothing recorded → no split shown).

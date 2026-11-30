@@ -281,7 +281,9 @@ struct WeekMileageTests {
     @Test func fractionSnapsToDoneWithinPlanTolerance() {
         // 0.1 + 0.2 summed in a different order lands a hair under 0.3.
         #expect(WeekMileage.fraction(completed: 23.099999999, planned: 23.1) == 1)
-        #expect(WeekMileage.fraction(completed: 23.05, planned: 23.1) == 1)
+        #expect(WeekMileage.fraction(completed: 23.096, planned: 23.1) == 1)
+        #expect(WeekMileage.fraction(completed: 23.05, planned: 23.1)! < 1)
+        #expect(WeekMileage.fraction(completed: 23.0, planned: 23.25)! < 1)
         #expect(WeekMileage.fraction(completed: 23.0, planned: 23.1)! < 1)
     }
 
@@ -8311,13 +8313,19 @@ struct PlanPerformanceTests {
     }
 
     @Test func toleranceBoundaryIsInclusive() {
-        #expect(PlanPerformance.classify(completedMiles: 3.05, plannedMiles: 3.0) == .atPlan)
-        #expect(PlanPerformance.classify(completedMiles: 2.95, plannedMiles: 3.0) == .atPlan)
+        #expect(PlanPerformance.classify(completedMiles: 3.005, plannedMiles: 3.0) == .atPlan)
+        #expect(PlanPerformance.classify(completedMiles: 2.995, plannedMiles: 3.0) == .atPlan)
     }
 
     @Test func justOutsideToleranceClassifies() {
-        #expect(PlanPerformance.classify(completedMiles: 3.051, plannedMiles: 3.0) == .abovePlan)
-        #expect(PlanPerformance.classify(completedMiles: 2.949, plannedMiles: 3.0) == .belowPlan)
+        #expect(PlanPerformance.classify(completedMiles: 3.0051, plannedMiles: 3.0) == .abovePlan)
+        #expect(PlanPerformance.classify(completedMiles: 2.9949, plannedMiles: 3.0) == .belowPlan)
+    }
+
+    @Test func quarterMileShortIsBelowPlan() {
+        #expect(PlanPerformance.classify(completedMiles: 3.0, plannedMiles: 3.25) == .belowPlan)
+        #expect(PlanPerformance.classify(completedMiles: 3.2, plannedMiles: 3.25) == .belowPlan)
+        #expect(PlanPerformance.classify(completedMiles: 3.25, plannedMiles: 3.25) == .atPlan)
     }
 
     @Test func metricRoundTripDriftIsAtPlan() {
@@ -8339,7 +8347,7 @@ struct PlanPerformanceTests {
     }
 
     @Test func defaultToleranceValue() {
-        #expect(PlanPerformance.defaultToleranceMiles == 0.05)
+        #expect(PlanPerformance.defaultToleranceMiles == 0.005)
     }
 
     @Test func doneOrMoreIsCompleteAndPartwayIsPartial() {
@@ -8373,8 +8381,9 @@ struct CompletionStyleTests {
     }
 
     @Test func withinPlanToleranceIsComplete() {
-        #expect(CompletionStyle(completed: 4.96, planned: 5) == .complete)
-        #expect(CompletionStyle(completed: 4.94, planned: 5) == .partial)
+        #expect(CompletionStyle(completed: 4.996, planned: 5) == .complete)
+        #expect(CompletionStyle(completed: 4.99, planned: 5) == .partial)
+        #expect(CompletionStyle(completed: 5, planned: 5.25) == .partial)
     }
 
     @Test func onlyPartialIsHatched() {

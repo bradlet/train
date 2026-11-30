@@ -18,7 +18,7 @@ enum CompletionStyle: Hashable {
     case partial
 
     /// Classifies completed against planned miles, using the same tolerance
-    /// as `PlanPerformance` (within 0.05 mi of plan counts as done).
+    /// as `PlanPerformance` (within 0.005 mi of plan counts as done).
     /// - Parameters:
     ///   - completed: Completed miles.
     ///   - planned: Planned miles.
