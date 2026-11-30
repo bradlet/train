@@ -12228,6 +12228,21 @@ struct PlanWeekPrescriptionTests {
         #expect(next.reps == 5 && next.target == 210)
     }
 
+    @Test func progressionOffsetMatchesThePrescription() {
+        var preset = program
+        #expect(StrengthPlanWeek.progressionOffset(item: item("row", in: preset), preset: preset, week: 5, step: 10) == 0, "hold")
+        #expect(StrengthPlanWeek.progressionOffset(item: item("sq", in: preset), preset: preset, week: 2, step: 10) == 20)
+        #expect(StrengthPlanWeek.progressionOffset(item: item("sq", in: preset), preset: preset, week: 6, step: 10) == 50,
+                "light week 4 and the maintain peak earn nothing")
+        for week in 0..<8 where !rx("sq", week: week).isLight {
+            #expect(rx("sq", week: week, base: 0).target == StrengthPlanWeek.progressionOffset(item: item("sq", in: preset), preset: preset, week: week, step: 10))
+        }
+        preset.strength!.base[0].progression = ProgressionRule(kind: .wave, weeks: nil, steps: 3)
+        #expect(StrengthPlanWeek.progressionOffset(item: item("sq", in: preset), preset: preset, week: 4, step: 10) == 10)
+        preset.lengthWeeks = 0
+        #expect(StrengthPlanWeek.progressionOffset(item: item("sq", in: preset), preset: preset, week: 4, step: 10) == 0, "steady plans don't progress")
+    }
+
     @Test func primerOnlyAndOffRules() {
         var preset = program
         preset.strength?.phaseRules = ["taper": .primerOnly, "peak": .off]

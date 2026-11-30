@@ -151,17 +151,12 @@ struct StrengthPlanWeek: Equatable {
         let progressed = preset.isSteady ? 0 : progressedWeeks(before: week, in: preset)
         var result = PlanPrescription(sets: sets, reps: reps, target: base, isLight: false, skipped: false)
 
-        switch item.progression?.kind ?? .hold {
-        case .hold:
-            break
-        case .stepEvery:
-            let every = max(1, item.progression?.weeks ?? 1)
-            result.target = base.map { $0 + step * Double(progressed / every) }
-        case .wave:
+        if item.progression?.kind == .wave {
             let length = max(1, item.progression?.steps ?? 3)
             result.reps = reps.map { $0 + progressed % length }
-            result.target = base.map { $0 + step * Double(progressed / length) }
         }
+        let offset = progressionOffset(item: item, preset: preset, week: week, step: step)
+        result.target = base.map { $0 + offset }
 
         switch rule {
         case .full:
@@ -188,6 +183,26 @@ struct StrengthPlanWeek: Equatable {
             result.skipped = override.skipped
         }
         return result
+    }
+
+    /// How far a week's target sits above the week-0 base, before any light
+    /// or phase adjustment: whole steps earned by the item's progression.
+    /// Replacing a lift solves `base = value − offset` with this same rule.
+    /// - Parameters:
+    ///   - item: The preset item.
+    ///   - preset: Its preset.
+    ///   - week: 0-based plan week.
+    ///   - step: One stepper step in the lift's internal unit.
+    static func progressionOffset(item: PresetStrengthItem, preset: PlanPreset, week: Int, step: Double) -> Double {
+        let progressed = preset.isSteady ? 0 : progressedWeeks(before: week, in: preset)
+        switch item.progression?.kind ?? .hold {
+        case .hold:
+            return 0
+        case .stepEvery:
+            return step * Double(progressed / max(1, item.progression?.weeks ?? 1))
+        case .wave:
+            return step * Double(progressed / max(1, item.progression?.steps ?? 3))
+        }
     }
 
     /// How many weeks before `week` count toward progression: full-rule,
