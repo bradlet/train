@@ -52,6 +52,8 @@ struct StrengthTrainingView: View {
     @State private var recordingExercise: StrengthExercise?
     /// The group editor, for "Edit Group" / "Make This a Group" (#24).
     @State private var groupEdit: SlotGroupEdit?
+    /// The plan card whose lift is being replaced.
+    @State private var replacingCard: StrengthExercise?
     /// A card's history, pushed from its context menu (#16).
     @State private var historyRoute: StrengthProgressRoute?
     @Environment(\.planRouter) private var planRouter
@@ -112,6 +114,7 @@ struct StrengthTrainingView: View {
                             historyRoute = slot.groupID.map(StrengthProgressRoute.group) ?? .lift(slot.liftKey)
                         },
                         onDuplicate: { slot, day in copy([slot], toDay: day) },
+                        onReplace: { replacingCard = $0 },
                         onCopyDay: { day in
                             copy(StrengthBoardPlanner.lane(allExercises, day: dayIndex, offloaded: false), toDay: day)
                         },
@@ -234,6 +237,14 @@ struct StrengthTrainingView: View {
                 provider: .withUserLibrary(container: modelContext.container),
                 onSelect: { entry, plan in addFromLibrary(entry, plan: plan) },
                 onSelectGroup: { group, plan in addGroup(group, plan: plan) }
+            )
+        }
+        .sheet(item: $replacingCard) { card in
+            ExerciseLibrarySheet(
+                provider: .withUserLibrary(container: modelContext.container),
+                onSelect: { entry, _ in replace(card, with: .lift(entry)) },
+                onSelectGroup: { group, _ in replace(card, with: .group(group)) },
+                replacing: card
             )
         }
         .sheet(item: $groupEdit) { edit in
@@ -475,6 +486,25 @@ struct StrengthTrainingView: View {
 
     /// Adds a movement group to the end of the selected day's active plan.
     /// Member lifts are created when first recorded.
+    /// Swaps a plan card's lift or group, keeping its place in the plan,
+    /// and says what happened.
+    private func replace(_ card: StrengthExercise, with replacement: PlanReplacement) {
+        guard let planWeek, let plan = plans.first(where: { $0.id == planWeek.planID }) else { return }
+        let oldName = card.name
+        let result = withAnimation {
+            PlanCardReplacer.replace(card, with: replacement, plan: plan, planWeek: planWeek,
+                                     board: allExercises, useMetricUnits: useMetricUnits, in: modelContext)
+        }
+        switch result {
+        case .replaced:
+            notice = "\(replacement.name) replaces \(oldName). Same sets × reps and progression."
+        case .unchanged:
+            break
+        case .alreadyInLane(let day, let name):
+            notice = "\(name) is already on \(Calendar.current.weekdaySymbols[day])."
+        }
+    }
+
     private func addGroup(_ group: MovementGroup, plan: StrengthPlanDraft) {
         let exercise = StrengthExercise(
             name: group.name,

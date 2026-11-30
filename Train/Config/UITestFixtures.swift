@@ -134,6 +134,26 @@ enum UITestFixtures {
         try? context.save()
     }
 
+    /// Launch argument (with `-uiTestSeed`) that starts the Minimum
+    /// Effective Dose strength plan this week, with its Trap Bar Deadlift
+    /// card on today's lane, for plan-card UI tests (#33).
+    static let strengthPlanArgument = "-uiTestStrengthPlan"
+
+    /// Applies a strength plan running this week and puts one plan card on today.
+    static func seedStrengthPlan(into container: ModelContainer) {
+        let context = container.mainContext
+        guard let preset = PlanCatalog.preset(id: "minimum-effective-dose") else { return }
+        let firstWeekday = Calendar.current.firstWeekday
+        let parameters = PlanParameters(startDate: Date(), raceDate: nil, longRunWeekday: nil, firstWeekday: firstWeekday)
+        guard let outcome = try? PlanApplier.apply(preset, parameters: parameters, in: context) else { return }
+        let planID = outcome.plan.id
+        let cards = (try? context.fetch(FetchDescriptor<StrengthExercise>(predicate: #Predicate { $0.planID == planID }))) ?? []
+        if let trapBar = cards.first(where: { $0.planItemID == "trapbar" }) {
+            trapBar.weekdayIndex = Date().weekdayIndex
+        }
+        try? context.save()
+    }
+
     /// Launch argument (with `-uiTestSeed`) that adds long run history for
     /// the Progress charts' 1Y and All scales (#31).
     static let chartHistoryArgument = "-uiTestChartHistory"

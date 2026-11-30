@@ -80,4 +80,37 @@ final class TrainingPlansUITests: XCTestCase {
         XCTAssertTrue(undo.waitForExistence(timeout: 5), "a nudge can be undone")
         undo.tap()
     }
+
+    /// Replace a plan card's lift: the card keeps its plan slot (sets × reps) under the new name.
+    @MainActor
+    func testReplaceAPlanCardsLift() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uiTestSeed", "-uiTestStrengthPlan"]
+        app.launch()
+        app.tabBars.buttons["Strength"].tap()
+
+        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Trap Bar Deadlift'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "the plan card is on today's lane")
+        XCTAssertTrue(card.label.contains("2×5"), "the plan prescribes 2×5: \(card.label)")
+        card.press(forDuration: 1.2)
+        let replace = app.buttons["strengthCard.replace"]
+        XCTAssertTrue(replace.waitForExistence(timeout: 5), "plan cards offer Replace Lift…")
+        replace.tap()
+
+        XCTAssertTrue(app.navigationBars["Replace Trap Bar Deadlift"].waitForExistence(timeout: 5))
+        let search = app.searchFields.firstMatch
+        if !search.waitForExistence(timeout: 2) { app.swipeDown() }
+        search.tap()
+        search.typeText("Romanian")
+        let row = app.staticTexts["Romanian Deadlift"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        XCTAssertFalse(app.steppers["planFields.setsStepper"].exists, "the plan sets sets × reps, so the fields hide")
+        app.buttons["exerciseLibrary.replace"].tap()
+
+        let replaced = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Romanian Deadlift'")).firstMatch
+        XCTAssertTrue(replaced.waitForExistence(timeout: 5), "the card now plans the new lift")
+        XCTAssertTrue(replaced.label.contains("2×5"), "and keeps the plan's sets × reps: \(replaced.label)")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Trap Bar Deadlift'")).firstMatch.exists)
+    }
 }

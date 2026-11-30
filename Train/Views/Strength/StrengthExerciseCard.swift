@@ -47,6 +47,8 @@ struct StrengthExerciseCard: View {
     var onHistory: (() -> Void)? = nil
     /// Duplicates the card onto another day's plan (#18).
     var onDuplicate: ((Int) -> Void)? = nil
+    /// Opens "Replace Lift…"; offered only on the running plan's cards.
+    var onReplace: (() -> Void)? = nil
     /// The card's target this week and any nudge (#20).
     var target: CardTarget? = nil
     /// Accepts the nudge's suggested target.
@@ -176,6 +178,12 @@ struct StrengthExerciseCard: View {
             }
             Button { showPlanEditor = true } label: {
                 Label("Edit Plan", systemImage: "list.number")
+            }
+            if let onReplace, planWeek?.owns(exercise) == true {
+                Button(action: onReplace) {
+                    Label(exercise.isGroup ? "Replace Group…" : "Replace Lift…", systemImage: "arrow.left.arrow.right")
+                }
+                .accessibilityIdentifier("strengthCard.replace")
             }
             if let onHistory {
                 Button(action: onHistory) {

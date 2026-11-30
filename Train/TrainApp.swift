@@ -100,6 +100,9 @@ struct TrainApp: App {
             if CommandLine.arguments.contains(UITestFixtures.chartHistoryArgument) {
                 UITestFixtures.seedChartHistory(into: sharedModelContainer)
             }
+            if CommandLine.arguments.contains(UITestFixtures.strengthPlanArgument) {
+                UITestFixtures.seedStrengthPlan(into: sharedModelContainer)
+            }
         }
 
         // Start watching at launch, not from a view: when iOS relaunches

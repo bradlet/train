@@ -76,6 +76,14 @@ struct ExerciseLibrarySheet: View {
     /// Called with a chosen movement group (#24) and its plan; `nil` hides
     /// the Groups chip.
     var onSelectGroup: ((MovementGroup, StrengthPlanDraft) -> Void)? = nil
+    /// The plan card being replaced ("Replace Lift…"); `nil` when adding.
+    /// Picks then keep the plan's sets × reps, so the plan fields hide.
+    var replacing: StrengthExercise? = nil
+
+    /// Replace mode for the detail pages, if any.
+    private var replaceMode: LibraryReplaceMode? {
+        replacing.map { LibraryReplaceMode(cardName: $0.name, currentKey: StrengthBoardCopier.planKey($0)) }
+    }
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -125,7 +133,7 @@ struct ExerciseLibrarySheet: View {
                     }
                 }
             }
-            .navigationTitle("Exercise Library")
+            .navigationTitle(replacing.map { "Replace \($0.name)" } ?? "Exercise Library")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -278,7 +286,7 @@ struct ExerciseLibrarySheet: View {
         }
         return List(shown) { group in
             NavigationLink {
-                MovementGroupDetailView(group: group) { plan in
+                MovementGroupDetailView(group: group, replacing: replaceMode) { plan in
                     onSelectGroup?(group, plan)
                     dismiss()
                 } onEdit: {
@@ -313,7 +321,7 @@ struct ExerciseLibrarySheet: View {
                 Section {
                     ForEach(section.entries) { entry in
                         NavigationLink {
-                            LibraryExerciseDetailView(entry: entry) { plan in
+                            LibraryExerciseDetailView(entry: entry, replacing: replaceMode) { plan in
                                 onSelect(entry, plan)
                                 dismiss()
                             }
@@ -398,6 +406,8 @@ struct GroupEditRequest: Identifiable {
 /// Add — a group lands on a day exactly like a single lift.
 struct MovementGroupDetailView: View {
     let group: MovementGroup
+    /// Replace mode: pick this group for a plan card instead of adding it.
+    var replacing: LibraryReplaceMode? = nil
     /// Called with the drafted plan when the user adds the group.
     let onAdd: (StrengthPlanDraft) -> Void
     /// Opens the editor.
@@ -431,15 +441,19 @@ struct MovementGroupDetailView: View {
                     LabeledContent("Pattern", value: pattern.displayName)
                 }
             }
-            StrengthPlanFields(draft: $plan)
-            Section {
-                Button {
-                    onAdd(plan)
-                } label: {
-                    Label("Add to This Day", systemImage: "plus.circle.fill")
-                        .frame(maxWidth: .infinity)
+            if let replacing {
+                replacing.section(isCurrent: replacing.currentKey == "group:" + group.id, newName: group.name) { onAdd(plan) }
+            } else {
+                StrengthPlanFields(draft: $plan)
+                Section {
+                    Button {
+                        onAdd(plan)
+                    } label: {
+                        Label("Add to This Day", systemImage: "plus.circle.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .accessibilityIdentifier("exerciseLibrary.addGroup")
                 }
-                .accessibilityIdentifier("exerciseLibrary.addGroup")
             }
         }
         .navigationTitle(group.name)
@@ -459,6 +473,8 @@ struct MovementGroupDetailView: View {
 /// button, so a new exercise lands on the board already planned.
 struct LibraryExerciseDetailView: View {
     let entry: LibraryExercise
+    /// Replace mode: pick this lift for a plan card instead of adding it.
+    var replacing: LibraryReplaceMode? = nil
     /// Called with the drafted plan when the user adds this exercise.
     let onAdd: (StrengthPlanDraft) -> Void
 
@@ -484,15 +500,20 @@ struct LibraryExerciseDetailView: View {
             } footer: {
                 Text(entry.difficultyLevel.summary)
             }
-            StrengthPlanFields(draft: $plan)
-            Section {
-                Button {
-                    onAdd(plan)
-                } label: {
-                    Label("Add to This Day", systemImage: "plus.circle.fill")
-                        .frame(maxWidth: .infinity)
+            if let replacing {
+                let key = "lift:" + StrengthLiftKey.make(libraryID: entry.id, name: entry.name)
+                replacing.section(isCurrent: replacing.currentKey == key, newName: entry.name) { onAdd(plan) }
+            } else {
+                StrengthPlanFields(draft: $plan)
+                Section {
+                    Button {
+                        onAdd(plan)
+                    } label: {
+                        Label("Add to This Day", systemImage: "plus.circle.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .accessibilityIdentifier("exerciseLibrary.add")
                 }
-                .accessibilityIdentifier("exerciseLibrary.add")
             }
         }
         .navigationTitle(entry.name)
@@ -502,4 +523,33 @@ struct LibraryExerciseDetailView: View {
 
 #Preview {
     ExerciseLibrarySheet(onSelect: { _, _ in })
+}
+
+// MARK: - Replace mode
+
+/// The library opened from a plan card's "Replace Lift…": a pick swaps the
+/// card's lift or group and keeps its place in the plan.
+struct LibraryReplaceMode: Equatable {
+    /// The card's current name.
+    let cardName: String
+    /// The card's current plan key (`StrengthBoardCopier.planKey`).
+    let currentKey: String
+
+    /// The "Use Instead" button and what it keeps.
+    /// - Parameters:
+    ///   - isCurrent: Whether this is what the card already plans.
+    ///   - newName: The lift or group being viewed.
+    ///   - action: Picks it.
+    func section(isCurrent: Bool, newName: String, action: @escaping () -> Void) -> some View {
+        Section {
+            Button(action: action) {
+                Label(isCurrent ? "Already on This Card" : "Use Instead of \(cardName)", systemImage: "arrow.left.arrow.right")
+                    .frame(maxWidth: .infinity)
+            }
+            .disabled(isCurrent)
+            .accessibilityIdentifier("exerciseLibrary.replace")
+        } footer: {
+            Text("Keeps this plan slot: same day, sets × reps and progression. The target restarts from your last \(newName), or follows the trend until you log one.")
+        }
+    }
 }
