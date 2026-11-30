@@ -145,11 +145,16 @@ final class MovementGroupUITests: XCTestCase {
         name.typeText("Finisher")
         app.buttons["groupEditor.addMembers"].tap()
         // A squat, then a core exercise: nothing restricts a group to one
-        // pattern. (Both sit at the top of the list — the squat by name, the
-        // rollout first among the other patterns once the squat is in.)
+        // pattern. Scroll to each, so the test doesn't depend on where the
+        // (growing) library places them.
         for id in ["back-squat", "ab-wheel-rollout"] {
             let candidate = app.buttons["groupEditor.candidate.\(id)"]
-            XCTAssertTrue(candidate.waitForExistence(timeout: 5), "\(id) is offered")
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'groupEditor.candidate.'"))
+                .firstMatch.waitForExistence(timeout: 5), "the candidates load")
+            for _ in 0..<20 where !(candidate.exists && candidate.isHittable) {
+                app.swipeUp()
+            }
+            XCTAssertTrue(candidate.isHittable, "\(id) is offered")
             candidate.tap()
             XCTAssertTrue(candidate.waitForNonExistence(timeout: 5), "an added exercise leaves the candidates")
         }
