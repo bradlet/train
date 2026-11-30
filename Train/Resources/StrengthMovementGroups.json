@@ -1,0 +1,119 @@
+[
+  {
+    "id": "group-chest-press",
+    "name": "Chest Press",
+    "pattern": "horizontal push",
+    "memberIDs": [
+      "barbell-bench-press",
+      "incline-barbell-bench-press",
+      "dumbbell-bench-press",
+      "incline-dumbbell-press",
+      "machine-chest-press",
+      "push-up"
+    ]
+  },
+  {
+    "id": "group-overhead-press",
+    "name": "Overhead Press",
+    "pattern": "vertical push",
+    "memberIDs": [
+      "overhead-press",
+      "seated-dumbbell-shoulder-press",
+      "arnold-press",
+      "push-press"
+    ]
+  },
+  {
+    "id": "group-row",
+    "name": "Row",
+    "pattern": "horizontal pull",
+    "memberIDs": [
+      "barbell-row",
+      "seated-cable-row",
+      "single-arm-dumbbell-row",
+      "t-bar-row",
+      "inverted-row"
+    ]
+  },
+  {
+    "id": "group-vertical-pull",
+    "name": "Vertical Pull",
+    "pattern": "vertical pull",
+    "memberIDs": [
+      "pull-up",
+      "chin-up",
+      "lat-pulldown"
+    ]
+  },
+  {
+    "id": "group-squat",
+    "name": "Squat",
+    "pattern": "squat",
+    "memberIDs": [
+      "back-squat",
+      "front-squat",
+      "goblet-squat",
+      "hack-squat",
+      "leg-press"
+    ]
+  },
+  {
+    "id": "group-hinge",
+    "name": "Hinge",
+    "pattern": "hinge",
+    "memberIDs": [
+      "conventional-deadlift",
+      "romanian-deadlift",
+      "sumo-deadlift",
+      "good-morning",
+      "barbell-hip-thrust"
+    ]
+  },
+  {
+    "id": "group-single-leg",
+    "name": "Single-Leg",
+    "pattern": "single leg",
+    "memberIDs": [
+      "bulgarian-split-squat",
+      "walking-lunge",
+      "reverse-lunge",
+      "step-up",
+      "single-leg-rdl"
+    ]
+  },
+  {
+    "id": "group-core",
+    "name": "Core",
+    "pattern": "core",
+    "memberIDs": [
+      "plank",
+      "ab-wheel-rollout",
+      "dead-bug",
+      "pallof-press",
+      "side-plank",
+      "hanging-leg-raise"
+    ]
+  },
+  {
+    "id": "group-calves",
+    "name": "Calves",
+    "pattern": "calves",
+    "memberIDs": [
+      "standing-calf-raise",
+      "seated-calf-raise",
+      "single-leg-calf-raise"
+    ]
+  },
+  {
+    "id": "group-power",
+    "name": "Power",
+    "pattern": "power",
+    "memberIDs": [
+      "kettlebell-swing",
+      "power-clean",
+      "medicine-ball-slam",
+      "box-jump",
+      "broad-jump"
+    ]
+  }
+]
