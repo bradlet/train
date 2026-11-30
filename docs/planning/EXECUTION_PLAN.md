@@ -39,6 +39,10 @@ One ordered path through everything planned on 2026-11-24. Do one step at a time
 
 ### F. Training plans
 14. ✅ **#20** Generic plans (steady ↔ program, cardio, strength, hybrid, presets). This absorbs **#10**. Resolve the doc's §9 open questions first. Doc: [TRAINING_PLANS](TRAINING_PLANS.md) **Steady mode shipped:** per-card targets, ↑ and stall nudges, a target changelog drawn on the lift chart, and a one-off light week. The §9 questions were decided in the doc. Program mode is #33, hybrid plans are #34, and race presets (#10) follow #33.
+14a. **#33** Program mode: `TrainingPlan`, the plan link + uniform nudge, strength week prescriptions, the week header, edit scope, missed weeks, transitions. Doc: [TRAINING_PLANS](TRAINING_PLANS.md) §5–6, §10.
+14b. **Plan library + calendar preview** (#38): browse presets from both Plan segments, a promo page per plan, and a ghost-card preview over the athlete's calendar. Doc: §10.
+14c. **#34** Hybrid plans: shared phases, attaching a strength plan, placement rules as apply-time constraints. Doc: §7.
+14d. **#10** Research dump in `docs/research/` (endurance, strength, hybrid, with source links), then the initial presets for each persona, linted against the research's hallmarks. Each preset targets one level. Doc: §8, §10.
 
 ### G. Connections
 This is an independent track. It can run in parallel with any step after step 4, because it needs the strength record format.

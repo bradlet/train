@@ -178,7 +178,7 @@ stateDiagram-v2
   - start date or race date
   - which weekdays are available
   - an optional baseline: current weekly miles for cardio, or "use my recent records" for strength targets
-- **First presets** (names are placeholders):
+- **First presets** (provisional until the research in #10; §10 replaces this list's level handling):
   - **Race plans** (#10): 5k, 10k, half, and marathon, built from the reference books.
   - **Strength:** *Runner's strength 2×* (steady), *Minimum effective dose* (steady, ~20 min), *6-week strength block* (program, 3:1).
   - **Hybrid:** *Half marathon + strength*, and *Base season hybrid* (steady).
@@ -208,3 +208,41 @@ stateDiagram-v2
 4. **Nudge thresholds:** are 2 met sessions and +5 lb upper / +10 lb lower (2.5 / 5 kg) the right defaults, and should they be configurable at all?
 5. **Light-week scaling:** cut load (~85–90%), cut volume (one fewer set), or let the preset decide?
 6. **Is `ExerciseSeriesSpec` absorbed** into `TrainingPlan` over time, or does it stay as the lightweight "repeat this one session" tool?
+
+## 10. Iteration 2 decisions (2026-11-30): program mode, library, presets
+
+> Scope: #33 (program mode), #38 (plan library and calendar preview), #34 (hybrid), #10 (research + presets).
+
+### Presets target one level, never scaled
+Every preset declares **one** `level` (novice · intermediate · advanced) and its **prerequisites**. Plans are not scaled to other levels: rules that hold at one level can't hold at another (an advanced marathon plan keeps the long run under ~25 % of weekly volume; a novice peaking at 35 mi/week still needs a 20-mile long run). Different levels are different presets. Apply-time parameters are only dates and an optional long-run weekday — never a volume scaler.
+
+### The plan link and the uniform nudge
+Cardio plan sessions are ordinary `Exercise` rows with `planID`, `planWeekIndex` and `planDayOffset` (the day in the plan week as laid out). The plan stores `startDate` plus a list of **shifts** `(fromWeek, days)`.
+
+```mermaid
+flowchart LR
+    Start["plan.startDate"] --> Exp["expectedDate(week, day) = start + 7·week + day + Σ shifts(fromWeek ≤ week)"]
+    Shifts["plan.shifts"] --> Exp
+    Exp --> Moved{"session.date ≠ expectedDate?"}
+    Moved -- yes --> M["'moved' mark · Reset to plan"]
+    Moved -- no --> On["on plan"]
+```
+
+- **Moving one session** only changes its `date`. The link stays; the session is marked *moved*.
+- **Nudging the plan** (±1 week from week *k*) appends a shift and adds the same delta to every **unrecorded** session with `planWeekIndex ≥ k`. A moved session keeps its own offset, because its date and its expected date move together. Recorded sessions never move. Undo removes the shift.
+- Strength needs no row changes: its plan week is computed from the same calendar, so a shift moves it too.
+- Missed-week **Repeat the week** is the same primitive (shift from the missed week by +7).
+
+### Preset format
+One schema-versioned JSON file per preset in `Train/Resources/Plans/`. Cardio is written **explicitly per week** (race plans are irregular; the plan you read is the plan you get). Strength is a base week with per-item progression rules and the §7 phase coupling. Presets carry promo copy (tagline, summary, good fit / not for), prerequisites, and links to the research doc. Presets never invent weights: strength targets come from the athlete's own records, else the card is trend-only.
+
+The applied preset is **snapshotted** on the `TrainingPlan`, so an app update never changes a running plan.
+
+### Validation and hallmarks
+`PresetValidator` checks structure (ids exist in the library, phases cover the length, sessions have a size). `PresetHallmarks` turns the research's findings into per-level lint rules (volume ramp, cutback cadence, taper, long-run share, easy share, strength maintenance at peak, no lower-body lane the day before a key session) and runs over every bundled preset in the unit tests.
+
+### Library and preview
+A **Plans** item in Cardio → Plan and Strength → Plan opens one shared library, filtered to that discipline plus hybrids; Home's hybrid week shows the active plan's header. A plan's page is its promo (who it's for, prerequisites, volume by phase, sources) plus a **preview over the athlete's calendar**: the weekly calendar with the plan's sessions as dashed ghost cards beside existing ones, and neutral conflict / placement markers (never pressure colours). The preview and Apply share one materializer, so they can't drift.
+
+### Sources
+Endurance presets build on the principles of *Daniels' Running Formula*, *Advanced Marathoning* (Pfitzinger & Douglas), *80/20 Running* (Fitzgerald) and *Hansons Marathon Method* — original plans, never copies of their tables. The research dump with source links lives in `docs/research/`.
