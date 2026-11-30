@@ -18,6 +18,8 @@ enum PlanApplyError: Error, Equatable {
     case trackBusy(PlanDiscipline, planName: String)
     /// A race-anchored preset needs a race date.
     case missingRaceDate
+    /// Only a strength preset can attach, and only to a cardio plan with a preset.
+    case cannotAttach
 }
 
 /// What applying a plan did.
@@ -66,9 +68,7 @@ enum PlanApplier {
             }
         }
 
-        let library = MuscleBalance.bundledLibraryByID
-        let groups = Dictionary(MovementGroupCatalog.bundled.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let layout = PlanMaterializer.layout(preset, parameters: parameters, library: library, groups: groups)
+        let layout = PlanMaterializer.layout(preset, parameters: parameters, library: MuscleBalance.bundledLibraryByID, groups: bundledGroups)
         let plan = TrainingPlan(
             name: preset.name,
             presetID: preset.id,
@@ -79,6 +79,56 @@ enum PlanApplier {
             specData: try? JSONEncoder().encode(preset)
         )
         plan.rotation = layout.rotation
+        return write(plan, layout: layout, preset: preset, in: context, now: now)
+    }
+
+    /// Bundled movement groups by id.
+    static var bundledGroups: [String: MovementGroup] {
+        Dictionary(MovementGroupCatalog.bundled.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Attaches a strength preset to a running cardio plan (#34): the
+    /// strength track adopts the cardio plan's weeks, phases and light weeks
+    /// (and its nudges), with lift days arranged around its key sessions.
+    /// - Parameters:
+    ///   - preset: A strength preset.
+    ///   - parent: The running cardio plan.
+    ///   - firstWeekday: The athlete's week start.
+    ///   - strategy: The athlete's key-day strategy.
+    ///   - pinned: Weekdays whose lanes must stay put.
+    ///   - context: The context to write to.
+    ///   - now: Today.
+    static func attach(
+        _ preset: PlanPreset,
+        to parent: TrainingPlan,
+        firstWeekday: Int,
+        strategy: KeyDayStrategy,
+        pinned: Set<Int>,
+        in context: ModelContext,
+        now: Date = Date()
+    ) throws -> PlanApplyOutcome {
+        if let busy = activePlan(for: .strength, in: livePlans(in: context)) {
+            throw PlanApplyError.trackBusy(.strength, planName: busy.name)
+        }
+        guard let attached = HybridPlanCoupling.attachedLayout(
+            strength: preset, parent: parent, firstWeekday: firstWeekday, strategy: strategy,
+            pinned: pinned, groups: bundledGroups, library: MuscleBalance.bundledLibraryByID
+        ) else { throw PlanApplyError.cannotAttach }
+        let plan = TrainingPlan(
+            name: preset.name,
+            presetID: preset.id,
+            startDate: parent.startDate,
+            lengthWeeks: parent.lengthWeeks,
+            disciplines: [.strength],
+            specData: try? JSONEncoder().encode(attached.preset)
+        )
+        plan.parentPlanID = parent.id
+        plan.shifts = parent.shifts
+        return write(plan, layout: attached.layout, preset: attached.preset, in: context, now: now)
+    }
+
+    /// Inserts a plan with its sessions and cards.
+    private static func write(_ plan: TrainingPlan, layout: PlanLayout, preset: PlanPreset, in context: ModelContext, now: Date) -> PlanApplyOutcome {
         context.insert(plan)
 
         let sessions = preset.isSteady
@@ -320,5 +370,34 @@ enum PlanShifter {
         for session in sessions where session.planID == plan.id && !session.isCompleted && (session.planWeekIndex ?? -1) >= fromWeek {
             session.date = Calendar.current.date(byAdding: .day, value: days, to: session.date) ?? session.date
         }
+    }
+}
+
+extension PlanShifter {
+
+    /// Running plans attached to a plan (#34), which follow its nudges.
+    static func attached(to plan: TrainingPlan, in context: ModelContext) -> [TrainingPlan] {
+        PlanApplier.livePlans(in: context).filter { $0.parentPlanID == plan.id }
+    }
+
+    /// Nudges a plan and every plan attached to it by the same shift.
+    /// - Returns: `false` when the nudge would make weeks overlap.
+    @discardableResult
+    static func nudge(_ plan: TrainingPlan, fromWeek: Int, byDays days: Int, in context: ModelContext) -> Bool {
+        guard shift(plan, fromWeek: fromWeek, byDays: days, sessions: sessions(of: plan, in: context)) else { return false }
+        for child in attached(to: plan, in: context) where child.calendar.canShift(fromWeek: fromWeek, byDays: days) {
+            shift(child, fromWeek: fromWeek, byDays: days, sessions: sessions(of: child, in: context))
+        }
+        return true
+    }
+
+    /// Undoes a plan's last nudge, and the matching nudge of attached plans.
+    @discardableResult
+    static func undoNudge(_ plan: TrainingPlan, in context: ModelContext) -> Bool {
+        guard let last = plan.shifts.last, undoLastShift(plan, sessions: sessions(of: plan, in: context)) else { return false }
+        for child in attached(to: plan, in: context) where child.shifts.last == last {
+            undoLastShift(child, sessions: sessions(of: child, in: context))
+        }
+        return true
     }
 }

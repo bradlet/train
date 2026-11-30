@@ -254,9 +254,11 @@ struct PlanPreset: Codable, Equatable, Identifiable {
         return (cardioCount, strengthDays)
     }
 
-    /// The strength rule for a phase; missing means full.
+    /// The strength rule for a phase. Missing means full, except that a
+    /// plan with cardio too falls back on the hybrid coupling (#34).
     func strengthRule(for phase: PlanPhaseName?) -> PhaseStrengthRule {
         guard let phase else { return .full }
-        return strength?.phaseRules?[phase.rawValue] ?? .full
+        if let rule = strength?.phaseRules?[phase.rawValue] { return rule }
+        return disciplines.contains(.cardio) ? HybridPlanCoupling.defaultRules[phase] ?? .full : .full
     }
 }
