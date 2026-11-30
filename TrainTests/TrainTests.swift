@@ -350,6 +350,15 @@ struct DoubleDistanceTests {
         #expect(4.996.formattedDistanceNumber == "5.0")
     }
 
+    @Test func formattedDistanceTotalRoundsToOneDecimal() {
+        #expect(79.45.formattedDistanceTotal(metric: false) == "79.5 mi")
+        #expect(79.44.formattedDistanceTotal(metric: false) == "79.4 mi")
+        #expect(0.25.formattedDistanceTotal(metric: false) == "0.3 mi")
+        #expect(100.0.formattedDistanceTotal(metric: false) == "100.0 mi")
+        // 5 mi = 8.0467 km
+        #expect(5.0.formattedDistanceTotal(metric: true) == "8.0 km")
+    }
+
     @Test func distanceEntryFormatShowsOneOrTwoDecimals() {
         let format = Double.distanceEntryFormat.locale(Locale(identifier: "en_US_POSIX"))
         #expect(3.0.formatted(format) == "3.0")

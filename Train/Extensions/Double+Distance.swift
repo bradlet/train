@@ -23,6 +23,16 @@ extension Double {
         return "\(value.formattedDistanceNumber) \(unit)"
     }
 
+    /// Formats a long-running total (the All Time stat) to one decimal, so a
+    /// big number stays readable: 79.45 mi → "79.5 mi". Halves round up.
+    /// - Parameter metric: If true, converts from miles to km before formatting.
+    /// - Returns: A string like "79.5 mi" or "127.9 km".
+    func formattedDistanceTotal(metric: Bool) -> String {
+        let value = metric ? self * milesToKm : self
+        let unit = metric ? "km" : "mi"
+        return String(format: "%.1f %@", (value * 10).rounded() / 10, unit)
+    }
+
     /// This value (already in display units) as a distance number with up to
     /// two decimals, so quarter miles survive: "5.25", "3.1", and "5.0" —
     /// at least one decimal is always shown. Rounds to the nearest hundredth

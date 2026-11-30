@@ -69,7 +69,7 @@ struct SummaryStatsView: View {
         VStack(spacing: 12) {
             StatCard(
                 title: "All Time",
-                value: allTimeMiles.formattedDistance(metric: useMetricUnits)
+                value: allTimeMiles.formattedDistanceTotal(metric: useMetricUnits)
             )
             HStack(spacing: 12) {
                 StatCard(title: "This Year", value: yearMiles.formattedDistance(metric: useMetricUnits))
