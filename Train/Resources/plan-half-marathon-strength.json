@@ -3,7 +3,7 @@
   "version": 1,
   "id": "half-marathon-strength",
   "name": "Half Marathon + Strength",
-  "persona": "hybrid",
+  "persona": "Runners who want a half marathon PR and still want to get stronger. Running leads, but lifting keeps progressing.",
   "disciplines": [
     "cardio",
     "strength"

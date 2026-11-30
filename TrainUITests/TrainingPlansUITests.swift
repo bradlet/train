@@ -30,8 +30,11 @@ final class TrainingPlansUITests: XCTestCase {
         let plans = app.buttons["cardio.plans"]
         XCTAssertTrue(plans.waitForExistence(timeout: 5), "Cardio → Plan offers Training Plans")
         plans.tap()
+        XCTAssertTrue(app.navigationBars["Training Plans"].waitForExistence(timeout: 5))
+        // The list is lazy: scroll until the row is built.
         let card = app.buttons["plans.card.\(id)"]
-        XCTAssertTrue(card.waitForExistence(timeout: 5), "the library lists \(id)")
+        for _ in 0..<8 where !card.waitForExistence(timeout: 1) { app.swipeUp() }
+        XCTAssertTrue(card.exists, "the library lists \(id)")
         card.tap()
     }
 

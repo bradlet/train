@@ -27,7 +27,7 @@ final class PlanRouter {
     /// hybrids (all plans for `nil`), optionally on one plan's page.
     func openLibrary(for discipline: PlanDiscipline?, presetID: String? = nil) {
         library = PlanLibraryRequest(
-            personas: discipline.map(PlanCatalog.personas(for:)) ?? [],
+            categories: discipline.map(PlanCatalog.categories(for:)) ?? [],
             presetID: presetID
         )
     }
@@ -48,8 +48,8 @@ final class PlanRouter {
 /// A request to show the plan library.
 struct PlanLibraryRequest: Identifiable, Equatable {
     let id = UUID()
-    /// The personas to filter to; empty shows every plan.
-    let personas: Set<PlanPersona>
+    /// The categories to filter to; empty shows every plan.
+    let categories: Set<PlanCategory>
     /// A plan to open straight away.
     let presetID: String?
 }

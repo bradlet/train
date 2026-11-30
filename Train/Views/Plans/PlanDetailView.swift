@@ -108,6 +108,12 @@ struct PlanDetailView: View {
             PlanFacts(preset: preset)
             Text(preset.tagline)
                 .font(.title3.weight(.semibold))
+            if let persona = preset.personaLine {
+                Label(persona, systemImage: "person")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("plans.persona")
+            }
             Text(preset.summary)
                 .font(.body)
             bulletList("A good fit if", items: preset.goodFit, symbol: "checkmark.circle")

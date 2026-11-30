@@ -12,8 +12,9 @@
 
 import Foundation
 
-/// Who a preset is for.
-enum PlanPersona: String, Codable, CaseIterable, Identifiable {
+/// A preset's discipline mix, for the library's sections and filters.
+/// Derived from `PlanPreset.disciplines`, never stored.
+enum PlanCategory: String, Codable, CaseIterable, Identifiable {
     case endurance
     case strength
     case hybrid
@@ -188,7 +189,11 @@ struct PlanPreset: Codable, Equatable, Identifiable {
     /// Content version of this preset.
     var version: Int
     var name: String
-    var persona: PlanPersona
+    /// One plain-text sentence on who would want this plan, e.g. "Marathoners
+    /// chasing a time who lift only to stay durable." It tells apart plans
+    /// with the same disciplines but different priorities. Read it through
+    /// `personaLine`.
+    var persona: String
     var disciplines: [PlanDiscipline]
     var level: PlanLevel
     /// What the athlete should already be able to do.
@@ -213,6 +218,20 @@ struct PlanPreset: Codable, Equatable, Identifiable {
 
     /// Whether the plan repeats forever.
     var isSteady: Bool { lengthWeeks <= 0 }
+
+    /// The discipline mix: both disciplines are hybrid.
+    var category: PlanCategory {
+        if disciplines.contains(.cardio) && disciplines.contains(.strength) { return .hybrid }
+        return disciplines.contains(.strength) ? .strength : .endurance
+    }
+
+    /// The persona line to show, or `nil` when there is none. Snapshots of
+    /// plans applied before the line existed hold the category word
+    /// ("endurance") in `persona`; that isn't a persona, so it's hidden.
+    var personaLine: String? {
+        let line = persona.trimmingCharacters(in: .whitespacesAndNewlines)
+        return line.isEmpty || PlanCategory(rawValue: line) != nil ? nil : line
+    }
 
     /// Miles per unit of the preset's distances.
     var milesPerUnit: Double { unit == "km" ? 1 / 1.609344 : 1 }

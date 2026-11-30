@@ -13,7 +13,7 @@ import Foundation
 /// The bundled preset library.
 enum PlanCatalog {
 
-    /// Every bundled preset, sorted by persona, level and name. Files that
+    /// Every bundled preset, sorted by category, level and name. Files that
     /// fail to decode are skipped (and caught by the validator tests).
     static let bundled: [PlanPreset] = load(from: .main)
 
@@ -33,11 +33,11 @@ enum PlanCatalog {
         try JSONDecoder().decode(PlanPreset.self, from: data)
     }
 
-    /// Presets in library order: persona, then level, then name.
+    /// Presets in library order: category, then level, then name.
     static func sorted(_ presets: [PlanPreset]) -> [PlanPreset] {
         presets.sorted {
-            let personas = PlanPersona.allCases
-            if $0.persona != $1.persona { return personas.firstIndex(of: $0.persona)! < personas.firstIndex(of: $1.persona)! }
+            let categories = PlanCategory.allCases
+            if $0.category != $1.category { return categories.firstIndex(of: $0.category)! < categories.firstIndex(of: $1.category)! }
             if $0.level != $1.level { return $0.level < $1.level }
             return $0.name < $1.name
         }
@@ -46,17 +46,17 @@ enum PlanCatalog {
     /// The presets a library filter shows.
     /// - Parameters:
     ///   - presets: All presets.
-    ///   - personas: Personas to show; empty shows all.
+    ///   - categories: Categories to show; empty shows all.
     ///   - level: A level to show, or `nil` for all.
-    static func filter(_ presets: [PlanPreset], personas: Set<PlanPersona>, level: PlanLevel?) -> [PlanPreset] {
+    static func filter(_ presets: [PlanPreset], categories: Set<PlanCategory>, level: PlanLevel?) -> [PlanPreset] {
         presets.filter {
-            (personas.isEmpty || personas.contains($0.persona)) && (level == nil || $0.level == level)
+            (categories.isEmpty || categories.contains($0.category)) && (level == nil || $0.level == level)
         }
     }
 
-    /// The personas a Plan segment opens the library on: its own discipline
-    /// plus hybrids.
-    static func personas(for discipline: PlanDiscipline) -> Set<PlanPersona> {
+    /// The categories a Plan segment opens the library on: its own
+    /// discipline plus hybrids.
+    static func categories(for discipline: PlanDiscipline) -> Set<PlanCategory> {
         discipline == .cardio ? [.endurance, .hybrid] : [.strength, .hybrid]
     }
 
@@ -83,8 +83,7 @@ enum PresetValidator {
         if preset.disciplines.isEmpty { problems.append("no disciplines") }
         if preset.disciplines.contains(.cardio) != (preset.cardio != nil) { problems.append("cardio track doesn't match disciplines") }
         if preset.disciplines.contains(.strength) != (preset.strength != nil) { problems.append("strength track doesn't match disciplines") }
-        let expectedPersona: PlanPersona = preset.disciplines.count == 2 ? .hybrid : (preset.disciplines.first == .strength ? .strength : .endurance)
-        if preset.persona != expectedPersona { problems.append("persona \(preset.persona) doesn't match disciplines") }
+        if preset.personaLine == nil { problems.append("no persona line") }
         if let unit = preset.unit, unit != "mi", unit != "km" { problems.append("unknown unit \(unit)") }
         if preset.anchor == .race && preset.isSteady { problems.append("a steady plan can't be race-anchored") }
 

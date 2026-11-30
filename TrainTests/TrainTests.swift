@@ -11804,7 +11804,7 @@ struct StrengthBoardInserterTests {
 enum PlanFixtures {
     /// A 3-week race-anchored cardio plan: easy Tue, key Thu, long Sun, race on the last Sunday.
     static let raceJSON = """
-    {"schemaVersion":1,"id":"fixture-race","version":1,"name":"Fixture 10K","persona":"endurance",
+    {"schemaVersion":1,"id":"fixture-race","version":1,"name":"Fixture 10K","persona":"Novice runners racing a first 10K.",
      "disciplines":["cardio"],"level":"novice","prerequisites":["Running 3 days a week"],
      "tagline":"t","summary":"s","goodFit":["a"],"notFor":["b"],"anchor":"race","lengthWeeks":3,"unit":"km",
      "phases":[{"name":"build","weeks":[1,2]},{"name":"taper","weeks":[3,3]}],"lightWeeks":[2],
@@ -11816,7 +11816,7 @@ enum PlanFixtures {
 
     /// A steady hybrid plan: one cardio week repeated, two strength days.
     static let hybridJSON = """
-    {"schemaVersion":1,"id":"fixture-hybrid","version":1,"name":"Fixture Hybrid","persona":"hybrid",
+    {"schemaVersion":1,"id":"fixture-hybrid","version":1,"name":"Fixture Hybrid","persona":"Runners who lift twice a week.",
      "disciplines":["cardio","strength"],"level":"intermediate","prerequisites":["Lifting twice a week"],
      "tagline":"t","summary":"s","goodFit":["a"],"notFor":["b"],"anchor":"start","lengthWeeks":0,
      "phases":[{"name":"steady","weeks":[1,1]}],
@@ -11871,10 +11871,10 @@ struct PlanPresetTests {
     @Test func catalogSortsAndFilters() {
         let presets = PlanCatalog.sorted([PlanFixtures.hybrid, PlanFixtures.race])
         #expect(presets.map(\.id) == ["fixture-race", "fixture-hybrid"], "endurance before hybrid")
-        #expect(PlanCatalog.filter(presets, personas: [.hybrid], level: nil).map(\.id) == ["fixture-hybrid"])
-        #expect(PlanCatalog.filter(presets, personas: [], level: .novice).map(\.id) == ["fixture-race"])
-        #expect(PlanCatalog.personas(for: .cardio) == [.endurance, .hybrid])
-        #expect(PlanCatalog.personas(for: .strength) == [.strength, .hybrid])
+        #expect(PlanCatalog.filter(presets, categories: [.hybrid], level: nil).map(\.id) == ["fixture-hybrid"])
+        #expect(PlanCatalog.filter(presets, categories: [], level: .novice).map(\.id) == ["fixture-race"])
+        #expect(PlanCatalog.categories(for: .cardio) == [.endurance, .hybrid])
+        #expect(PlanCatalog.categories(for: .strength) == [.strength, .hybrid])
         #expect(PlanCatalog.preset(id: "fixture-hybrid", in: presets)?.name == "Fixture Hybrid")
     }
 
@@ -11883,13 +11883,37 @@ struct PlanPresetTests {
         #expect(PresetValidator.problems(PlanFixtures.hybrid, libraryIDs: PlanFixtures.libraryIDs, groupIDs: PlanFixtures.groupIDs).isEmpty)
     }
 
+    @Test func categoryFollowsDisciplines() {
+        #expect(PlanFixtures.race.category == .endurance)
+        #expect(PlanFixtures.hybrid.category == .hybrid)
+        var strength = PlanFixtures.hybrid
+        strength.disciplines = [.strength]
+        #expect(strength.category == .strength)
+    }
+
+    @Test func personaLineHidesBlankAndLegacyValues() {
+        var preset = PlanFixtures.race
+        #expect(preset.personaLine == "Novice runners racing a first 10K.")
+        preset.persona = " "
+        #expect(preset.personaLine == nil)
+        // Snapshots applied before the persona line stored the category word.
+        preset.persona = "endurance"
+        #expect(preset.personaLine == nil)
+    }
+
+    @Test func everyBundledPresetHasAPersonaLine() {
+        for preset in PlanCatalog.bundled {
+            #expect(preset.personaLine != nil, "\(preset.id)")
+        }
+    }
+
     @Test func validatorCatchesStructuralMistakes() {
         var broken = PlanFixtures.race
         broken.prerequisites = []
         broken.phases = [PlanPhase(name: .build, weeks: [1, 1])]
         broken.lightWeeks = [9]
         broken.cardio?.weeks[0].sessions.append(PresetCardioSession(day: 7, type: "Jog"))
-        broken.persona = .strength
+        broken.persona = "  "
         let problems = PresetValidator.problems(broken, libraryIDs: [], groupIDs: [])
         #expect(problems.contains("no prerequisites"))
         #expect(problems.contains("phases don't cover 3 weeks"))
@@ -11897,7 +11921,7 @@ struct PlanPresetTests {
         #expect(problems.contains("week 1 day 7: day out of range"))
         #expect(problems.contains("week 1 day 7: unknown type Jog"))
         #expect(problems.contains("week 1 day 7: no distance or duration"))
-        #expect(problems.contains("persona strength doesn't match disciplines"))
+        #expect(problems.contains("no persona line"))
 
         var strength = PlanFixtures.hybrid
         strength.strength?.base.append(PresetStrengthItem(id: "sq", day: 1, lift: "nope", sets: 3))
@@ -12521,10 +12545,10 @@ struct PlanPreviewTests {
         await MainActor.run {
             let router = PlanRouter()
             router.openLibrary(for: .strength, presetID: "x")
-            #expect(router.library?.personas == [.strength, .hybrid])
+            #expect(router.library?.categories == [.strength, .hybrid])
             #expect(router.library?.presetID == "x")
             router.openLibrary(for: nil)
-            #expect(router.library?.personas.isEmpty == true)
+            #expect(router.library?.categories.isEmpty == true)
         }
     }
 }
@@ -12537,7 +12561,6 @@ struct HybridPlanCouplingTests {
     private var runnersStrength: PlanPreset {
         var preset = PlanFixtures.hybrid
         preset.id = "fixture-strength"
-        preset.persona = .strength
         preset.disciplines = [.strength]
         preset.cardio = nil
         preset.strength?.phaseRules = nil
@@ -12721,11 +12744,11 @@ struct PresetHallmarksTests {
 
 struct BundledPlanCatalogTests {
 
-    @Test func everyPersonaShipsSeveralPlansAcrossLevels() {
+    @Test func everyCategoryShipsSeveralPlansAcrossLevels() {
         let presets = PlanCatalog.bundled
         #expect(presets.count >= 15)
-        for persona in PlanPersona.allCases {
-            #expect(presets.filter { $0.persona == persona }.count >= 3, "\(persona)")
+        for category in PlanCategory.allCases {
+            #expect(presets.filter { $0.category == category }.count >= 3, "\(category)")
         }
         #expect(Set(presets.map(\.level)) == Set(PlanLevel.allCases))
         #expect(Set(presets.map(\.id)).count == presets.count, "ids are unique")

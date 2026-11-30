@@ -3,7 +3,7 @@
 //  Train
 //
 //  The training-plan library (#38): every bundled preset, filtered by
-//  persona (Endurance · Strength · Hybrid) and level. Opened from Cardio →
+//  category (Endurance · Strength · Hybrid) and level. Opened from Cardio →
 //  Plan and Strength → Plan (each pre-filtered to its discipline plus
 //  hybrids) and from Home. Owns its queries so a plan's preview sees the
 //  athlete's live calendar and board.
@@ -21,7 +21,7 @@ struct PlanLibraryView: View {
     @Query private var plans: [TrainingPlan]
     @Query(sort: \UserMovementGroup.createdAt) private var userGroups: [UserMovementGroup]
 
-    @State private var personas: Set<PlanPersona> = []
+    @State private var categories: Set<PlanCategory> = []
     @State private var level: PlanLevel?
     @State private var path: [String] = []
 
@@ -35,16 +35,16 @@ struct PlanLibraryView: View {
                     filters
                         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 }
-                let shown = PlanCatalog.filter(presets, personas: personas, level: level)
+                let shown = PlanCatalog.filter(presets, categories: categories, level: level)
                 if shown.isEmpty {
                     ContentUnavailableView("No plans match", systemImage: "list.bullet.clipboard",
-                                           description: Text("Try another persona or level."))
+                                           description: Text("Try another category or level."))
                 }
-                ForEach(PlanPersona.allCases) { persona in
-                    let inPersona = shown.filter { $0.persona == persona }
-                    if !inPersona.isEmpty {
-                        Section(persona.displayName) {
-                            ForEach(inPersona) { preset in
+                ForEach(PlanCategory.allCases) { category in
+                    let inCategory = shown.filter { $0.category == category }
+                    if !inCategory.isEmpty {
+                        Section(category.displayName) {
+                            ForEach(inCategory) { preset in
                                 NavigationLink(value: preset.id) {
                                     PlanRow(preset: preset, isActive: isActive(preset))
                                 }
@@ -75,7 +75,7 @@ struct PlanLibraryView: View {
             }
         }
         .onAppear {
-            personas = request.personas
+            categories = request.categories
             if let id = request.presetID, path.isEmpty { path = [id] }
         }
     }
@@ -84,10 +84,10 @@ struct PlanLibraryView: View {
         VStack(alignment: .leading, spacing: 8) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    chip("All", selected: personas.isEmpty) { personas = [] }
-                    ForEach(PlanPersona.allCases) { persona in
-                        chip(persona.displayName, selected: personas.contains(persona)) { toggle(persona) }
-                            .accessibilityIdentifier("plans.filter.\(persona.rawValue)")
+                    chip("All", selected: categories.isEmpty) { categories = [] }
+                    ForEach(PlanCategory.allCases) { category in
+                        chip(category.displayName, selected: categories.contains(category)) { toggle(category) }
+                            .accessibilityIdentifier("plans.filter.\(category.rawValue)")
                     }
                 }
             }
@@ -114,8 +114,8 @@ struct PlanLibraryView: View {
         .buttonStyle(.plain)
     }
 
-    private func toggle(_ persona: PlanPersona) {
-        if personas.contains(persona) { personas.remove(persona) } else { personas.insert(persona) }
+    private func toggle(_ category: PlanCategory) {
+        if categories.contains(category) { categories.remove(category) } else { categories.insert(category) }
     }
 
     private func isActive(_ preset: PlanPreset) -> Bool {
@@ -123,7 +123,7 @@ struct PlanLibraryView: View {
     }
 }
 
-/// A library row: name, level, length and weekly shape.
+/// A library row: name, tagline, who it's for, level, length and weekly shape.
 private struct PlanRow: View {
     let preset: PlanPreset
     let isActive: Bool
@@ -144,6 +144,12 @@ private struct PlanRow: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
+            if let persona = preset.personaLine {
+                Label(persona, systemImage: "person")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(3)
+            }
             PlanFacts(preset: preset)
         }
         .padding(.vertical, 2)

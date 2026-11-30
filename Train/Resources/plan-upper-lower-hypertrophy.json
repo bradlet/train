@@ -3,7 +3,7 @@
   "version": 1,
   "id": "upper-lower-hypertrophy",
   "name": "Upper/Lower Hypertrophy",
-  "persona": "strength",
+  "persona": "Lifters whose main goal is muscle size and who can train four days a week.",
   "disciplines": [
     "strength"
   ],

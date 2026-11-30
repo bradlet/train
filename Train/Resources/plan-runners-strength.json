@@ -3,7 +3,7 @@
   "version": 1,
   "id": "runners-strength",
   "name": "Runner's Strength 2×",
-  "persona": "strength",
+  "persona": "Runners who don't lift yet and want to stay durable. Running stays the priority, and the lifting is there to support it.",
   "disciplines": [
     "strength"
   ],

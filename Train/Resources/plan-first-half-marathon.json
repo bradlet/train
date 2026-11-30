@@ -3,7 +3,7 @@
   "version": 1,
   "id": "first-half-marathon",
   "name": "First Half Marathon",
-  "persona": "endurance",
+  "persona": "Regular runners stepping up to their first half marathon who want to finish comfortably, without speedwork.",
   "disciplines": [
     "cardio"
   ],

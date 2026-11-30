@@ -3,7 +3,7 @@
   "version": 1,
   "id": "first-5k",
   "name": "First 5K",
-  "persona": "endurance",
+  "persona": "New and returning runners who want to finish a 5K, not chase a time.",
   "disciplines": [
     "cardio"
   ],
