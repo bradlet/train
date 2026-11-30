@@ -18,6 +18,9 @@ struct HistoryView: View {
     @State private var selectedMonth: Date = Date()
     /// The scope every component shows; sticky between visits.
     @AppStorage("cardioProgressScope") private var scope: TrainingScope = .training
+    /// The athlete's pinned pills, encoded (`""` until they edit the row).
+    @AppStorage(ProgressPills.storageKey) private var pillsRaw: String = ""
+    @State private var isEditingPills = false
 
     /// Recorded exercises (those with a `workout`), most recent first.
     /// `workout != nil` cannot be expressed in a `#Predicate` over a Codable
@@ -26,6 +29,23 @@ struct HistoryView: View {
         allExercises
             .filter(\.isCompleted)
             .sorted { $0.date > $1.date }
+    }
+
+    /// The pinned family/type pills shown after Training and All.
+    private var pills: [TrainingScope] {
+        ProgressPills.pinned(raw: pillsRaw, exercises: completedExercises)
+    }
+
+    /// The editor's view of the pills. Writing stores them and drops the
+    /// selection back to Training if its pill was unpinned.
+    private var pillsBinding: Binding<[TrainingScope]> {
+        Binding(
+            get: { pills },
+            set: { newPills in
+                pillsRaw = ProgressPills.encoded(newPills)
+                scope = ProgressPills.selection(keeping: scope, pinned: newPills)
+            }
+        )
     }
 
     /// Recorded exercises in the selected scope.
@@ -41,7 +61,12 @@ struct HistoryView: View {
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 20) {
-                TrainingScopeChips(scope: $scope, exercises: completedExercises)
+                TrainingScopeChips(
+                    scope: $scope,
+                    pills: pills,
+                    exercises: completedExercises,
+                    onEdit: { isEditingPills = true }
+                )
                 PerformanceHubView(exercises: scopedExercises)
                 MonthlyCalendarView(
                     selectedMonth: $selectedMonth,
@@ -53,6 +78,14 @@ struct HistoryView: View {
             .padding(.vertical)
         }
         .progressCSVExport(.cardio)
+        .sheet(isPresented: $isEditingPills) {
+            EditProgressPillsSheet(pills: pillsBinding)
+        }
+        .onAppear {
+            // A sticky scope whose pill is gone (unpinned, or a default family
+            // with no history left) falls back to Training.
+            scope = ProgressPills.selection(keeping: scope, pinned: pills)
+        }
     }
 
     /// Section header and workout list.

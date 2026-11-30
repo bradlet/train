@@ -90,6 +90,29 @@ final class HistoryUITests: XCTestCase {
         XCTAssertTrue(walk.waitForExistence(timeout: 5), "All brings it back")
     }
 
+    /// ✎ opens the pill editor; pinning Tempo Run adds its own pill, which
+    /// isolates the list to tempo runs.
+    @MainActor
+    func testPinningATypePillIsolatesIt() throws {
+        let app = launchAndOpenHistory(showAll: false)
+        let edit = app.buttons["progressScope.edit"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 5), "the row ends with ✎")
+        XCTAssertFalse(app.buttons["progressScope.type:Tempo Run"].exists, "no type pills by default")
+        edit.tap()
+
+        let tempo = app.buttons["progressPills.toggle.type:Tempo Run"]
+        for _ in 0..<4 where !tempo.isHittable { app.swipeUp() }
+        XCTAssertTrue(tempo.waitForExistence(timeout: 5), "every type can be pinned")
+        tempo.tap()
+        app.buttons["progressPills.done"].tap()
+
+        let pill = app.buttons["progressScope.type:Tempo Run"]
+        XCTAssertTrue(pill.waitForExistence(timeout: 5), "the pinned type gets its own pill")
+        pill.tap()
+        XCTAssertTrue(pill.isSelected)
+        XCTAssertFalse(app.staticTexts["Test Workout 1"].exists, "other runs drop out of the isolated view")
+    }
+
     // MARK: - Chart scales (#31)
 
     /// The mileage chart offers the long scales, and each one renders with

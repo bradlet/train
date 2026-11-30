@@ -35,7 +35,7 @@ enum UITestFixtures {
 
         // Sticky Progress scopes (#17) live in UserDefaults, which outlives
         // the in-memory store; every UI test starts unscoped.
-        for key in ["cardioProgressScope", "strengthProgressScope"] {
+        for key in ["cardioProgressScope", "strengthProgressScope", ProgressPills.storageKey] {
             UserDefaults.standard.removeObject(forKey: key)
         }
 
