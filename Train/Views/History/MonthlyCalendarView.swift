@@ -206,6 +206,10 @@ private struct DayCell: View {
             Circle()
                 .strokeBorder(type.color, lineWidth: 1.5)
                 .frame(width: 7, height: 7)
+        case .proposed(let type):
+            Circle()
+                .strokeBorder(type.color, style: StrokeStyle(lineWidth: 1.5, dash: [2, 1.5]))
+                .frame(width: 8, height: 8)
         }
     }
 }

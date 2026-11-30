@@ -17,6 +17,8 @@ enum CalendarDotStyle: Equatable {
     case solid(ExerciseType)
     /// Activity that was explicitly opted out of training progress.
     case hollow(ExerciseType)
+    /// Only previewed plan sessions (#38): a dashed ring.
+    case proposed(ExerciseType)
 }
 
 /// Stateless dot-style resolution for the monthly calendar.
@@ -29,11 +31,14 @@ enum CalendarDayDot {
     /// day counted toward training — a day holding a real run alongside an
     /// opted-out walk still reads as a training day.
     /// - Parameter items: Items falling on the day, in display order.
-    /// - Returns: `.none` when the day is empty, otherwise a solid or hollow
-    ///   dot in the first item's type colour.
+    /// - Returns: `.none` when the day is empty, a dashed ring when it holds
+    ///   only previewed plan sessions, otherwise a solid or hollow dot in the
+    ///   first actual item's type colour.
     static func style(for items: [any CalendarDisplayable]) -> CalendarDotStyle {
         guard let first = items.first else { return .none }
-        let countsAsTraining = items.contains { $0.countsTowardTraining }
-        return countsAsTraining ? .solid(first.type) : .hollow(first.type)
+        let actual = items.filter { !$0.isProposed }
+        guard let firstActual = actual.first else { return .proposed(first.type) }
+        let countsAsTraining = actual.contains { $0.countsTowardTraining }
+        return countsAsTraining ? .solid(firstActual.type) : .hollow(firstActual.type)
     }
 }

@@ -18,10 +18,14 @@ protocol CalendarDisplayable {
     /// Whether this item counts toward training progress. Days holding only
     /// non-counting activity draw a hollow dot. Defaults to `true`.
     var countsTowardTraining: Bool { get }
+    /// Whether this is a plan session being previewed, not yet on the
+    /// calendar (#38). A day holding only proposals draws a dashed ring.
+    var isProposed: Bool { get }
 }
 
 extension CalendarDisplayable {
     var countsTowardTraining: Bool { true }
+    var isProposed: Bool { false }
 }
 
 // MARK: - Model Conformances
