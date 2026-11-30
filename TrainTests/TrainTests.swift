@@ -7617,6 +7617,78 @@ struct LibraryExerciseTests {
     }
 }
 
+// MARK: - Bundled Exercise Library Tests
+
+/// Guards the bundled strength catalog as it grows: every entry decodes into
+/// a real muscle group, level, pattern and metric, and no id or name repeats.
+struct BundledExerciseLibraryTests {
+
+    /// The raw JSON objects, for checking values the tolerant decoder would
+    /// otherwise quietly drop.
+    private func rawEntries() throws -> [[String: Any]] {
+        let url = try #require(Bundle.main.url(forResource: "StrengthExerciseLibrary", withExtension: "json"))
+        let data = try Data(contentsOf: url)
+        return try #require(try JSONSerialization.jsonObject(with: data) as? [[String: Any]])
+    }
+
+    @Test func decodesEveryEntryAndOffersAWideChoice() throws {
+        let library = MovementGroupCatalog.bundledLibrary
+        #expect(library.count == (try rawEntries()).count, "every raw entry decodes")
+        #expect(library.count >= 200)
+    }
+
+    @Test func idsAndNamesAreUnique() {
+        let library = MovementGroupCatalog.bundledLibrary
+        #expect(Set(library.map(\.id)).count == library.count)
+        #expect(Set(library.map { $0.name.lowercased() }).count == library.count)
+    }
+
+    @Test func everyEntryHasARealMuscleGroup() {
+        let library = MovementGroupCatalog.bundledLibrary
+        #expect(library.allSatisfy { $0.muscleGroup != .other })
+        #expect(library.allSatisfy { !$0.secondaryMuscleGroups.contains(.other) })
+        #expect(Set(library.map(\.muscleGroup)) == Set(MuscleGroup.allCases.filter { $0 != .other }))
+    }
+
+    @Test func everyLevelIsACurrentLabel() throws {
+        let labels = Set(ExerciseDifficulty.allCases.map(\.rawValue))
+        for entry in try rawEntries() {
+            let raw = try #require(entry["difficulty"] as? String)
+            #expect(labels.contains(raw), "\(entry["id"] ?? "?") has level \(raw)")
+        }
+    }
+
+    @Test func noPatternOrMetricIsSilentlyDropped() throws {
+        for entry in try rawEntries() {
+            let id = entry["id"] as? String ?? "?"
+            if let pattern = entry["pattern"] as? String {
+                #expect(MovementPattern(rawValue: pattern) != nil, "\(id) has unknown pattern \(pattern)")
+            }
+            if let metric = entry["primaryMetric"] as? String {
+                #expect(LiftMetric(rawValue: metric) != nil, "\(id) has unknown metric \(metric)")
+            }
+        }
+    }
+
+    @Test func foundationalStaysTheLargestLevel() {
+        let counts = Dictionary(grouping: MovementGroupCatalog.bundledLibrary, by: \.difficultyLevel).mapValues(\.count)
+        let foundational = counts[.foundational] ?? 0
+        #expect(foundational > (counts[.building] ?? 0))
+        #expect(foundational > (counts[.challenging] ?? 0))
+    }
+
+    @Test func everyBundledGroupMemberStillResolves() throws {
+        let url = try #require(Bundle.main.url(forResource: "StrengthMovementGroups", withExtension: "json"))
+        let definitions = try JSONDecoder().decode([BundledMovementGroup].self, from: Data(contentsOf: url))
+        let ids = Set(MovementGroupCatalog.bundledLibrary.map(\.id))
+        for definition in definitions {
+            for member in definition.memberIDs {
+                #expect(ids.contains(member), "\(definition.id) member \(member) is missing")
+            }
+        }
+    }
+}
+
 // MARK: - ExerciseDifficulty Tests
 
 struct ExerciseDifficultyTests {
