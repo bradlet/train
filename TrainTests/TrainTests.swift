@@ -11606,3 +11606,162 @@ struct HealthWorkoutWatcherTests {
         #expect(ImportHealthKitSheet.initialSelection([], available: ["a"], imported: []).isEmpty)
     }
 }
+
+// MARK: - Training Plan Model Tests
+
+struct TrainingPlanModelTests {
+
+    private let start = Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 30, hour: 9))!
+
+    @Test func defaultsAreCloudKitSafeAndSensible() {
+        let plan = TrainingPlan(name: "First Half", startDate: start, lengthWeeks: 12, disciplines: [.cardio])
+        #expect(plan.startDate == start.startOfDay, "normalised to the start of the day")
+        #expect(plan.status == .active)
+        #expect(plan.shifts.isEmpty)
+        #expect(plan.presetID == nil)
+        #expect(plan.raceDate == nil)
+        #expect(plan.parentPlanID == nil)
+        #expect(!plan.isSteady)
+        #expect(TrainingPlan(name: "Steady", startDate: start, lengthWeeks: 0, disciplines: [.strength]).isSteady)
+    }
+
+    @Test func disciplinesRoundTripSorted() {
+        let plan = TrainingPlan(name: "Hybrid", startDate: start, lengthWeeks: 8, disciplines: [.strength, .cardio])
+        #expect(plan.disciplines == [.cardio, .strength])
+        plan.disciplines = [.strength]
+        #expect(plan.disciplines == [.strength])
+    }
+
+    @Test func statusAndShiftsRoundTrip() {
+        let plan = TrainingPlan(name: "P", startDate: start, lengthWeeks: 8, disciplines: [.cardio])
+        plan.status = .paused
+        plan.shifts = [PlanShift(fromWeek: 2, days: 7)]
+        #expect(plan.status == .paused)
+        #expect(plan.shifts == [PlanShift(fromWeek: 2, days: 7)])
+        #expect(plan.calendar.shifts == plan.shifts)
+        plan.shifts = []
+        #expect(plan.shifts.isEmpty)
+    }
+
+    @Test func linkFieldsDefaultToNil() {
+        let exercise = Exercise(name: "Run", type: .run, durationSeconds: 0, distanceMiles: 3, date: start)
+        #expect(exercise.planID == nil && exercise.planWeekIndex == nil && exercise.planDayOffset == nil)
+        let card = StrengthExercise(name: "Squat")
+        #expect(card.planID == nil && card.planItemID == nil)
+        let record = StrengthRecord(liftKey: "squat")
+        #expect(record.planID == nil && record.planWeekIndex == nil)
+    }
+
+    @Test func plansOverridesAndLinksPersist() throws {
+        let container = ModelContainerFactory.makePreviewContainer()
+        let context = ModelContext(container)
+        let plan = TrainingPlan(name: "Block", presetID: "strength-block", startDate: start, lengthWeeks: 6, disciplines: [.strength], specData: Data("{}".utf8))
+        plan.shifts = [PlanShift(fromWeek: 1, days: 7)]
+        context.insert(plan)
+        context.insert(PlanWeekOverride(planID: plan.id, itemID: "sq", weekIndex: 2, sets: 2, reps: 5, target: 200, skipped: false))
+        let exercise = Exercise(name: "Run", type: .run, durationSeconds: 0, distanceMiles: 3, date: start)
+        exercise.planID = plan.id
+        exercise.planWeekIndex = 1
+        exercise.planDayOffset = 3
+        context.insert(exercise)
+        let card = StrengthExercise(name: "Squat")
+        card.planID = plan.id
+        card.planItemID = "sq"
+        context.insert(card)
+        let record = StrengthRecord(liftKey: "squat")
+        record.planID = plan.id
+        record.planWeekIndex = 4
+        context.insert(record)
+        try context.save()
+
+        let fresh = ModelContext(container)
+        let plans = try fresh.fetch(FetchDescriptor<TrainingPlan>())
+        #expect(plans.count == 1)
+        #expect(plans.first?.presetID == "strength-block")
+        #expect(plans.first?.shifts == [PlanShift(fromWeek: 1, days: 7)])
+        #expect(plans.first?.disciplines == [.strength])
+        let override = try fresh.fetch(FetchDescriptor<PlanWeekOverride>()).first
+        #expect(override?.itemID == "sq" && override?.weekIndex == 2 && override?.sets == 2 && override?.target == 200)
+        let savedExercise = try fresh.fetch(FetchDescriptor<Exercise>()).first
+        #expect(savedExercise?.planID == plan.id && savedExercise?.planWeekIndex == 1 && savedExercise?.planDayOffset == 3)
+        #expect(try fresh.fetch(FetchDescriptor<StrengthExercise>()).first?.planItemID == "sq")
+        #expect(try fresh.fetch(FetchDescriptor<StrengthRecord>()).first?.planWeekIndex == 4)
+    }
+}
+
+// MARK: - PlanCalendar Tests
+
+struct PlanCalendarTests {
+
+    /// Monday 2026-11-30.
+    private let monday = Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 30))!
+
+    private func day(_ offset: Int) -> Date { PlanCalendar.adding(days: offset, to: monday) }
+
+    @Test func weeksAndExpectedDatesWithoutShifts() {
+        let calendar = PlanCalendar(startDate: monday, lengthWeeks: 4)
+        #expect(calendar.weekStart(0) == monday)
+        #expect(calendar.weekStart(2) == day(14))
+        #expect(calendar.expectedDate(week: 1, dayOffset: 6) == day(13))
+        #expect(calendar.endDate == day(27))
+    }
+
+    @Test func positionsCoverBeforeInsideAndAfter() {
+        let calendar = PlanCalendar(startDate: monday, lengthWeeks: 2)
+        #expect(calendar.position(of: day(-1)) == .before)
+        #expect(calendar.position(of: day(0)) == .week(0))
+        #expect(calendar.position(of: day(6).addingTimeInterval(3600 * 20)) == .week(0))
+        #expect(calendar.position(of: day(7)) == .week(1))
+        #expect(calendar.position(of: day(14)) == .after)
+        #expect(calendar.weekIndex(containing: day(9)) == 1)
+        #expect(calendar.weekIndex(containing: day(20)) == nil)
+    }
+
+    @Test func aNudgeMovesLaterWeeksAndOpensAGap() {
+        let calendar = PlanCalendar(startDate: monday, lengthWeeks: 4).shifted(fromWeek: 2, byDays: 7)
+        #expect(calendar.weekStart(1) == day(7), "earlier weeks stay")
+        #expect(calendar.weekStart(2) == day(21))
+        #expect(calendar.position(of: day(16)) == .gap)
+        #expect(calendar.position(of: day(22)) == .week(2))
+        #expect(calendar.endDate == day(34))
+    }
+
+    @Test func shiftsAccumulate() {
+        let calendar = PlanCalendar(startDate: monday, lengthWeeks: 6, shifts: [PlanShift(fromWeek: 1, days: 7), PlanShift(fromWeek: 3, days: 7)])
+        #expect(calendar.shiftDays(forWeek: 0) == 0)
+        #expect(calendar.shiftDays(forWeek: 2) == 7)
+        #expect(calendar.shiftDays(forWeek: 4) == 14)
+        #expect(calendar.expectedDate(week: 3, dayOffset: 2) == day(21 + 14 + 2))
+    }
+
+    @Test func movedSessionsAreDetectedAndStayMovedAfterANudge() {
+        let calendar = PlanCalendar(startDate: monday, lengthWeeks: 4)
+        #expect(!calendar.isMoved(date: day(9).addingTimeInterval(3600), week: 1, dayOffset: 2))
+        #expect(calendar.isMoved(date: day(10), week: 1, dayOffset: 2))
+        let nudged = calendar.shifted(fromWeek: 1, byDays: 7)
+        #expect(nudged.isMoved(date: day(17), week: 1, dayOffset: 2), "moved one day, nudged a week: still moved")
+        #expect(!nudged.isMoved(date: day(16), week: 1, dayOffset: 2))
+    }
+
+    @Test func earlierNudgesNeverOverlapWeeks() {
+        let calendar = PlanCalendar(startDate: monday, lengthWeeks: 4)
+        #expect(calendar.canShift(fromWeek: 2, byDays: 7))
+        #expect(!calendar.canShift(fromWeek: 2, byDays: -7), "week 2 would overlap week 1")
+        #expect(calendar.canShift(fromWeek: 0, byDays: -7), "the whole plan can start earlier")
+        #expect(!calendar.canShift(fromWeek: 1, byDays: 0))
+        let later = calendar.shifted(fromWeek: 2, byDays: 7)
+        #expect(later.canShift(fromWeek: 2, byDays: -7), "closing the gap again is fine")
+    }
+
+    @Test func steadyPlansRunForever() {
+        let calendar = PlanCalendar(startDate: monday, lengthWeeks: 0)
+        #expect(calendar.isSteady)
+        #expect(calendar.endDate == nil)
+        #expect(calendar.position(of: day(7 * 100 + 3)) == .week(100))
+    }
+
+    @Test func dayArithmeticIsByCalendarDay() {
+        #expect(PlanCalendar.days(from: monday, to: day(10).addingTimeInterval(3600 * 5)) == 10)
+        #expect(PlanCalendar.adding(days: 0, to: monday.addingTimeInterval(3600 * 7)) == monday)
+    }
+}
