@@ -18,6 +18,7 @@ struct AerobicTrainingView: View {
     @Environment(\.weekStartDay) private var weekStartDay
     @Environment(\.planRouter) private var planRouter
     @Query private var allExercises: [Exercise]
+    @Query private var plans: [TrainingPlan]
     @Query(sort: [SortDescriptor(\FavoriteWorkout.sortOrder), SortDescriptor(\FavoriteWorkout.createdAt)])
     private var favorites: [FavoriteWorkout]
 
@@ -99,6 +100,11 @@ struct AerobicTrainingView: View {
                     onDayTap: handleMonthDayTap
                 )
                 .padding(.bottom, 8)
+                if let plan = PlanApplier.activePlan(for: .cardio, in: plans) {
+                    ActivePlanHeader(plan: plan)
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 8)
+                }
                 Divider()
                 weekHeader
                 Divider()
@@ -128,6 +134,7 @@ struct AerobicTrainingView: View {
                 )
                 .id(selectedWeek)
                 .transition(.push(from: weekSlideEdge))
+                .environment(\.planCalendars, plans.liveCalendars)
             }
         }
         // A day opened from Home's week strip (#19) shows its week.

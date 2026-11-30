@@ -42,7 +42,20 @@ struct ExerciseCardView: View {
     @Binding var swipeDeleteActiveID: UUID?
     @Environment(\.useMetricUnits) private var useMetricUnits
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.planCalendars) private var planCalendars
     @State private var showDeleteConfirmation = false
+
+    /// The running plan this session belongs to (#33), if any.
+    private var planCalendar: PlanCalendar? {
+        exercise.planID.flatMap { planCalendars[$0] }
+    }
+
+    /// The day the plan laid this session on, when it sits somewhere else.
+    private var planDayIfMoved: Date? {
+        guard let planCalendar, let week = exercise.planWeekIndex, let day = exercise.planDayOffset,
+              planCalendar.isMoved(date: exercise.date, week: week, dayOffset: day) else { return nil }
+        return planCalendar.expectedDate(week: week, dayOffset: day)
+    }
 
     /// Whether this card is currently in delete mode (red X visible).
     private var isInDeleteMode: Bool {
@@ -95,6 +108,13 @@ struct ExerciseCardView: View {
             }
             Button { onEdit() } label: {
                 Label(hasRecordedWorkout ? "Edit Workout" : "Edit Plan", systemImage: "pencil")
+            }
+            if !hasRecordedWorkout, let planDay = planDayIfMoved {
+                Button {
+                    withAnimation { exercise.date = planDay }
+                } label: {
+                    Label("Back to Plan Day", systemImage: "arrow.uturn.backward")
+                }
             }
             Button(role: .destructive) { showDeleteConfirmation = true } label: {
                 Label("Delete", systemImage: "trash")
@@ -153,6 +173,17 @@ struct ExerciseCardView: View {
                 .foregroundStyle(.secondary)
             }
             Spacer()
+            if planCalendar != nil {
+                if planDayIfMoved != nil {
+                    Text("moved")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                Image(systemName: "calendar.badge.clock")
+                    .foregroundStyle(.secondary)
+                    .font(.caption2)
+                    .accessibilityLabel(planDayIfMoved == nil ? "Plan session" : "Plan session, moved")
+            }
             if isSeriesMember {
                 Image(systemName: "repeat")
                     .foregroundStyle(.secondary)

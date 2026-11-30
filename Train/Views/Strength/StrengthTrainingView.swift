@@ -29,6 +29,7 @@ struct StrengthTrainingView: View {
     @Query private var configurations: [AppConfiguration]
     @Query private var lifts: [StrengthLift]
     @Query private var targetChanges: [StrengthTargetChange]
+    @Query private var plans: [TrainingPlan]
     @Environment(\.keyDayStrategy) private var keyDayStrategy
     /// Lane badges dismissed this week ("weekStart#day" tokens).
     @AppStorage("placementDismissed") private var dismissedRaw = ""
@@ -70,6 +71,11 @@ struct StrengthTrainingView: View {
         let conflicts = visibleConflicts(groups: groups, cardio: cardio)
         let targets = cardTargets(groups: groups)
         VStack(spacing: 0) {
+            if let plan = PlanApplier.activePlan(for: .strength, in: plans) {
+                ActivePlanHeader(plan: plan)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 4)
+            }
             dayStrip(cardio: cardio)
             if isLightWeek {
                 Label("Light week · targets 90%", systemImage: "leaf.fill")

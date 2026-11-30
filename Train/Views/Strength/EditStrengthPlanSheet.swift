@@ -23,6 +23,17 @@ struct EditStrengthPlanSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(\.useMetricUnits) private var useMetricUnits
+    @Environment(\.strengthPlanWeek) private var planWeek
+    /// Asks whether a program card's edit is for this week or every week (#33).
+    @State private var showPlanScope = false
+    /// This week's computed prescription when the card belongs to a program.
+    @State private var weekPrescription: PlanPrescription?
+
+    /// The program week this card is planned by, if any.
+    private var programWeek: StrengthPlanWeek? {
+        guard let planWeek, planWeek.isProgram, planWeek.owns(exercise) else { return nil }
+        return planWeek
+    }
 
     @State private var draft: StrengthPlanDraft
     /// The target, edited with the same value editor as recording.
@@ -61,7 +72,15 @@ struct EditStrengthPlanSheet: View {
                 didLoadTarget = true
                 let metric = StrengthPrefill.resolve(for: exercise, in: modelContext).metric
                 targetDraft = StrengthRecordDraft(metric: metric)
-                if let target = exercise.targetValue {
+                if let programWeek,
+                   let planned = programWeek.prescription(for: exercise, metric: metric, useMetricUnits: useMetricUnits) {
+                    // A program card edits what this week asks for.
+                    weekPrescription = planned
+                    draft = StrengthPlanDraft(plannedSets: planned.sets, plannedReps: planned.reps)
+                    if let target = planned.target {
+                        targetDraft.setValue(stored: target, useMetricUnits: useMetricUnits)
+                    }
+                } else if let target = exercise.targetValue {
                     targetDraft.setValue(stored: target, useMetricUnits: useMetricUnits)
                 }
             }
@@ -73,16 +92,71 @@ struct EditStrengthPlanSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        draft.apply(to: exercise)
-                        saveTarget()
-                        dismiss()
+                        if programWeek != nil {
+                            showPlanScope = true
+                        } else {
+                            draft.apply(to: exercise)
+                            saveTarget()
+                            dismiss()
+                        }
                     }
                     .disabled(!targetDraft.canSave(useMetricUnits: useMetricUnits))
                     .accessibilityIdentifier("editPlan.save")
                 }
             }
         }
+        .confirmationDialog("This lift is part of your plan.", isPresented: $showPlanScope, titleVisibility: .visible) {
+            Button("This Week Only") { saveThisWeekOnly() }
+                .accessibilityIdentifier("editPlan.scope.week")
+            Button("Every Week") { saveEveryWeek() }
+                .accessibilityIdentifier("editPlan.scope.every")
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Every week keeps the plan's progression, starting from what you entered.")
+        }
         .presentationDetents([.medium, .large])
+    }
+
+    /// The entered target, `nil` when blank, or `.none` when invalid.
+    private var enteredTarget: Double?? {
+        switch targetDraft.entry(useMetricUnits: useMetricUnits) {
+        case .value(let parsed): return .some(parsed)
+        case .done: return .some(nil)
+        case .invalid: return .none
+        }
+    }
+
+    /// Stores the edit as a one-week override of the program.
+    private func saveThisWeekOnly() {
+        guard let programWeek, let itemID = exercise.planItemID, let entered = enteredTarget else { return }
+        let planID = programWeek.planID
+        let week = programWeek.week
+        let existing = (try? modelContext.fetch(FetchDescriptor<PlanWeekOverride>(predicate: #Predicate {
+            $0.planID == planID && $0.weekIndex == week
+        })))?.first { $0.itemID == itemID }
+        let override = existing ?? PlanWeekOverride(planID: planID, itemID: itemID, weekIndex: week)
+        override.sets = draft.plannedSets
+        override.reps = draft.plannedReps
+        override.target = exercise.isGroup ? nil : entered
+        if existing == nil { modelContext.insert(override) }
+        dismiss()
+    }
+
+    /// Changes the program's base so this week asks for what was entered and
+    /// the progression carries on from there.
+    private func saveEveryWeek() {
+        guard let entered = enteredTarget else { return }
+        draft.apply(to: exercise)
+        if !exercise.isGroup {
+            let base: Double?
+            if let entered, let computed = weekPrescription?.target, let oldBase = exercise.targetValue {
+                base = entered - (computed - oldBase)
+            } else {
+                base = entered
+            }
+            StrengthTargetEditor.setTarget(base, on: exercise, metric: targetDraft.metric, in: modelContext)
+        }
+        dismiss()
     }
 
     /// Writes the target (blank clears it) through the editor, which logs it.

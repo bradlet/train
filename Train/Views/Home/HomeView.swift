@@ -27,6 +27,8 @@ struct HomeView: View {
     @AppStorage("hybridHintsDismissed") private var dismissedHintsRaw = ""
     /// The connection alert the athlete dismissed (`ConnectionAlert.key`).
     @AppStorage("connections.dismissedAlert") private var dismissedConnectionAlert = ""
+    /// Missed-week banners the athlete answered (`MissedPlanWeek.token`).
+    @AppStorage("plans.missedWeeksHandled") private var handledMissedWeeksRaw = ""
     @Environment(\.syncEngine) private var syncEngine
     /// Whether Connections is open from the attention banner.
     @State private var isConnectionsPresented = false
@@ -37,6 +39,7 @@ struct HomeView: View {
     @Query private var allExercises: [Exercise]
     @Query private var allStrengthExercises: [StrengthExercise]
     @Query private var allStrengthRecords: [StrengthRecord]
+    @Query private var plans: [TrainingPlan]
     @Query(sort: \UserMovementGroup.createdAt) private var userGroups: [UserMovementGroup]
     @Query(sort: [SortDescriptor(\FavoriteWorkout.sortOrder), SortDescriptor(\FavoriteWorkout.createdAt)])
     private var favorites: [FavoriteWorkout]
@@ -76,6 +79,58 @@ struct HomeView: View {
     /// Today's active strength lane.
     private var todayStrength: [StrengthExercise] {
         TodayTraining.strength(allStrengthExercises, on: Date())
+    }
+
+    /// The running plans (#33): one header each (a hybrid plan once), and
+    /// at most one missed-week banner.
+    @ViewBuilder
+    private var planSection: some View {
+        let live = plans.filter { $0.status == .active || $0.status == .paused }
+        if !live.isEmpty {
+            VStack(spacing: 8) {
+                if let missed = missedWeek(in: live) {
+                    MissedWeekBanner(
+                        planName: missed.plan.name,
+                        missed: missed.week,
+                        choices: MissedWeekDetector.choices(raceAnchored: missed.plan.raceDate != nil),
+                        onChoose: { handleMissedWeek($0, missed: missed.week, plan: missed.plan) }
+                    )
+                }
+                ForEach(live) { plan in
+                    ActivePlanHeader(plan: plan)
+                }
+            }
+        }
+    }
+
+    /// The first unanswered missed week among the running plans.
+    private func missedWeek(in live: [TrainingPlan]) -> (plan: TrainingPlan, week: MissedPlanWeek)? {
+        for plan in live where plan.status == .active {
+            let planID = plan.id
+            guard let missed = MissedWeekDetector.check(
+                planID: planID, calendar: plan.calendar, preset: plan.preset,
+                sessions: allExercises.filter { $0.planID == planID },
+                cards: allStrengthExercises.filter { $0.planID == planID },
+                records: allStrengthRecords, now: Date()
+            ), !MissedWeekDetector.isDismissed(missed, in: handledMissedWeeksRaw) else { continue }
+            return (plan, missed)
+        }
+        return nil
+    }
+
+    /// Applies the athlete's answer to a missed week.
+    private func handleMissedWeek(_ choice: MissedWeekChoice, missed: MissedPlanWeek, plan: TrainingPlan) {
+        withAnimation {
+            switch choice {
+            case .repeatWeek:
+                PlanShifter.shift(plan, fromWeek: missed.week, byDays: 7, sessions: allExercises.filter { $0.planID == plan.id })
+            case .carryOn:
+                break
+            case .makeLight:
+                AppConfiguration.current(in: modelContext).lightWeekStart = Date().startOfWeek(firstWeekday: weekStartDay)
+            }
+            handledMissedWeeksRaw = MissedWeekDetector.dismiss(missed, in: handledMissedWeeksRaw)
+        }
     }
 
     /// The hybrid week strip and its hints (#19).
@@ -196,6 +251,8 @@ struct HomeView: View {
                             )
                         }
                     )
+
+                    planSection
 
                     hybridWeekSection
 

@@ -48,6 +48,8 @@ struct AddExerciseSheet: View {
 
     /// Whether the series-scope save dialog is showing (edit mode, series member).
     @State private var showSeriesSaveDialog = false
+    /// Asks how far an edit to a plan session reaches (#33).
+    @State private var showPlanScopeDialog = false
     /// Whether the new-favorite form seeded from this plan is showing (edit mode).
     @State private var isSavingFavorite = false
 
@@ -92,7 +94,9 @@ struct AddExerciseSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        if exercise?.seriesID != nil {
+                        if exercise?.planID != nil {
+                            showPlanScopeDialog = true
+                        } else if exercise?.seriesID != nil {
                             showSeriesSaveDialog = true
                         } else {
                             save()
@@ -109,6 +113,19 @@ struct AddExerciseSheet: View {
                 Button("Save This Exercise Only") { save() }
                 Button("Save This + Future") { saveThisAndFuture() }
                 Button("Cancel", role: .cancel) {}
+            }
+            .confirmationDialog(
+                "This session is part of your plan.",
+                isPresented: $showPlanScopeDialog,
+                titleVisibility: .visible
+            ) {
+                ForEach(PlanEditScope.allCases) { scope in
+                    Button(scope.title) { savePlanSession(scope: scope) }
+                        .accessibilityIdentifier("planScope.\(scope.rawValue)")
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Later weeks keep their own distances, scaled by the same amount.")
             }
             .onAppear { populateFields() }
             .onChange(of: type) { oldType, newType in
@@ -408,6 +425,25 @@ struct AddExerciseSheet: View {
             ),
             in: modelContext
         )
+        dismiss()
+    }
+
+    /// Saves an edited plan session and carries the change to the same
+    /// session in later weeks or the whole plan. Moving it to another day
+    /// keeps it in the plan (it shows as moved).
+    private func savePlanSession(scope: PlanEditScope) {
+        guard let exercise else { return }
+        let before = PlanSessionFields(exercise)
+        let oldDate = exercise.date
+        applyFields(to: exercise)
+        if scope != .thisSession, let planID = exercise.planID {
+            let all = (try? modelContext.fetch(FetchDescriptor<Exercise>(predicate: #Predicate { $0.planID == planID }))) ?? []
+            let siblings = PlanSessionEditor.siblings(of: exercise, originalType: before.type, in: all, scope: scope)
+            PlanSessionEditor.carry(
+                from: before, to: PlanSessionFields(exercise),
+                dayDelta: PlanCalendar.days(from: oldDate, to: exercise.date), siblings: siblings
+            )
+        }
         dismiss()
     }
 
