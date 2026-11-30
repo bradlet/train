@@ -238,16 +238,14 @@ One schema-versioned JSON file per preset, `Train/Resources/plan-<id>.json`. Car
 
 The applied preset is **snapshotted** on the `TrainingPlan`, so an app update never changes a running plan.
 
-**Every preset needs a persona line (decided 2026-11-30; not built yet).** Alongside the brief description, a preset carries a `persona` field: one plain-text sentence saying **who would want this plan**. The discipline mix (endurance / strength / hybrid) doesn't do that job. Two hybrid plans can suit very different athletes:
+**Every preset has a persona line (decided and built 2026-11-30).** Alongside the brief description, a preset carries a `persona` field: one plain-text sentence saying **who would want this plan**. The discipline mix (endurance / strength / hybrid) doesn't do that job. Two hybrid plans can suit very different athletes:
 - *Marathon + Strength Maintenance:* "Marathoners chasing a time who lift only to stay durable. Running comes first, at all costs."
 - *10K + Hypertrophy:* "Lifters who want a balanced week that still puts muscle gain first, with a 10K as the running goal."
 
-The library row and the plan page show this line beside the tagline, so the athlete can tell whether a plan matches their priorities before reading the details. When building it:
-- the discipline-mix enum currently named `persona` in `PlanPreset` is renamed to free the name, e.g. to `category`;
-- `PresetValidator` requires the line to be non-empty;
-- every bundled preset gets one.
-
-Bundled presets are JSON, not CloudKit records, so the rename is safe. A running plan's old snapshot decodes through a fallback.
+The library row and the plan page show this line under the tagline, so the athlete can tell whether a plan matches their priorities before reading the details. How it's built:
+- the discipline mix is `PlanPreset.category` (`PlanCategory`), **computed from `disciplines`** rather than stored, so the two can't disagree and the JSON doesn't repeat it;
+- `PresetValidator` requires a persona line ("no persona line");
+- the view reads `personaLine`, which hides a blank line and the category word ("endurance") that snapshots applied before the line existed hold in `persona`.
 
 ### Validation and hallmarks
 `PresetValidator` checks structure (ids exist in the library, phases cover the length, sessions have a size). `PresetHallmarks` turns the research's findings into per-level lint rules (volume ramp, cutback cadence, taper, long-run share, easy share, strength maintenance at peak, no lower-body lane the day before a key session) and runs over every bundled preset in the unit tests.
