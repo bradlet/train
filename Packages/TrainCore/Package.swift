@@ -11,7 +11,10 @@ let package = Package(
         .library(name: "TrainCore", targets: ["TrainCore"]),
     ],
     targets: [
-        .target(name: "TrainCore"),
+        .target(
+            name: "TrainCore",
+            resources: [.process("Resources")]
+        ),
         .testTarget(
             name: "TrainCoreTests",
             dependencies: ["TrainCore"]

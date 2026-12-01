@@ -1,0 +1,419 @@
+//
+//  PlanApplier.swift
+//  TrainCore
+//
+//  The write paths for training plans (#33): apply a preset, top up a
+//  steady plan's cardio horizon, stop or undo a plan, and nudge a plan
+//  earlier or later. Cardio sessions become ordinary `Exercise` rows linked
+//  by `planID`; strength items join the board through `StrengthBoardInserter`
+//  (duplicates skipped). Records are never touched.
+//
+
+import Foundation
+import SwiftData
+
+/// Why a plan couldn't be applied.
+public enum PlanApplyError: Error, Equatable {
+    /// Another active plan already fills this track (one per track).
+    case trackBusy(PlanDiscipline, planName: String)
+    /// A race-anchored preset needs a race date.
+    case missingRaceDate
+    /// Only a strength preset can attach, and only to a cardio plan with a preset.
+    case cannotAttach
+}
+
+/// What applying a plan did.
+public struct PlanApplyOutcome {
+    public let plan: TrainingPlan
+    public let sessionsAdded: Int
+    public let cardsAdded: [String]
+    /// The athlete's own cards the plan took over (same lift or group on
+    /// the same day): their targets become the plan's starting point.
+    public let cardsAdopted: [String]
+    /// Card names skipped because their lane already plans them.
+    public let cardsSkipped: [String]
+
+    /// Creates a value from each stored property (the memberwise initializer,
+    /// made public for the app).
+    public init(
+        plan: TrainingPlan,
+        sessionsAdded: Int,
+        cardsAdded: [String],
+        cardsAdopted: [String],
+        cardsSkipped: [String]
+    ) {
+        self.plan = plan
+        self.sessionsAdded = sessionsAdded
+        self.cardsAdded = cardsAdded
+        self.cardsAdopted = cardsAdopted
+        self.cardsSkipped = cardsSkipped
+    }
+}
+
+public enum PlanApplier {
+
+    /// The active (or paused) plans of a context.
+    public static func livePlans(in context: ModelContext) -> [TrainingPlan] {
+        ((try? context.fetch(FetchDescriptor<TrainingPlan>())) ?? [])
+            .filter { $0.status == .active || $0.status == .paused }
+    }
+
+    /// The active plan filling a track, if any.
+    public static func activePlan(for discipline: PlanDiscipline, in plans: [TrainingPlan]) -> TrainingPlan? {
+        plans.first { ($0.status == .active || $0.status == .paused) && $0.disciplines.contains(discipline) }
+    }
+
+    /// Applies a preset: records the plan, adds its cardio sessions and its
+    /// strength cards.
+    /// - Parameters:
+    ///   - preset: The preset.
+    ///   - parameters: The athlete's answers.
+    ///   - context: The context to write to.
+    ///   - now: Today, for a steady plan's horizon.
+    public static func apply(
+        _ preset: PlanPreset,
+        parameters: PlanParameters,
+        in context: ModelContext,
+        now: Date = Date()
+    ) throws -> PlanApplyOutcome {
+        if preset.anchor == .race, parameters.raceDate == nil { throw PlanApplyError.missingRaceDate }
+        let live = livePlans(in: context)
+        for discipline in preset.disciplines.sorted() {
+            if let busy = activePlan(for: discipline, in: live) {
+                throw PlanApplyError.trackBusy(discipline, planName: busy.name)
+            }
+        }
+
+        let layout = PlanMaterializer.layout(preset, parameters: parameters, library: MuscleBalance.bundledLibraryByID, groups: bundledGroups)
+        let plan = TrainingPlan(
+            name: preset.name,
+            presetID: preset.id,
+            startDate: layout.startDate,
+            lengthWeeks: preset.lengthWeeks,
+            disciplines: Set(preset.disciplines),
+            raceDate: preset.anchor == .race ? parameters.raceDate : nil,
+            specData: try? JSONEncoder().encode(preset)
+        )
+        plan.rotation = layout.rotation
+        return write(plan, layout: layout, preset: preset, in: context, now: now)
+    }
+
+    /// Bundled movement groups by id.
+    public static var bundledGroups: [String: MovementGroup] {
+        Dictionary(MovementGroupCatalog.bundled.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Attaches a strength preset to a running cardio plan (#34): the
+    /// strength track adopts the cardio plan's weeks, phases and light weeks
+    /// (and its nudges), with lift days arranged around its key sessions.
+    /// - Parameters:
+    ///   - preset: A strength preset.
+    ///   - parent: The running cardio plan.
+    ///   - firstWeekday: The athlete's week start.
+    ///   - strategy: The athlete's key-day strategy.
+    ///   - pinned: Weekdays whose lanes must stay put.
+    ///   - context: The context to write to.
+    ///   - now: Today.
+    public static func attach(
+        _ preset: PlanPreset,
+        to parent: TrainingPlan,
+        firstWeekday: Int,
+        strategy: KeyDayStrategy,
+        pinned: Set<Int>,
+        in context: ModelContext,
+        now: Date = Date()
+    ) throws -> PlanApplyOutcome {
+        if let busy = activePlan(for: .strength, in: livePlans(in: context)) {
+            throw PlanApplyError.trackBusy(.strength, planName: busy.name)
+        }
+        guard let attached = HybridPlanCoupling.attachedLayout(
+            strength: preset, parent: parent, firstWeekday: firstWeekday, strategy: strategy,
+            pinned: pinned, groups: bundledGroups, library: MuscleBalance.bundledLibraryByID
+        ) else { throw PlanApplyError.cannotAttach }
+        let plan = TrainingPlan(
+            name: preset.name,
+            presetID: preset.id,
+            startDate: parent.startDate,
+            lengthWeeks: parent.lengthWeeks,
+            disciplines: [.strength],
+            specData: try? JSONEncoder().encode(attached.preset)
+        )
+        plan.parentPlanID = parent.id
+        plan.shifts = parent.shifts
+        return write(plan, layout: attached.layout, preset: attached.preset, in: context, now: now)
+    }
+
+    /// Inserts a plan with its sessions and cards.
+    private static func write(_ plan: TrainingPlan, layout: PlanLayout, preset: PlanPreset, in context: ModelContext, now: Date) -> PlanApplyOutcome {
+        context.insert(plan)
+
+        let sessions = preset.isSteady
+            ? layout.sessions.filter { $0.week < horizonEnd(for: plan, now: now) }
+            : layout.sessions
+        insert(sessions, plan: plan, in: context)
+
+        let all = (try? context.fetch(FetchDescriptor<StrengthExercise>())) ?? []
+        var adopted: [StrengthExercise] = []
+        var toInsert: [ProposedCard] = []
+        for proposed in layout.cards {
+            if let own = adoptable(proposed, in: all, excluding: adopted) {
+                own.planID = plan.id
+                own.planItemID = proposed.id
+                if own.plannedSets == nil || own.plannedReps == nil {
+                    own.plannedSets = proposed.sets
+                    own.plannedReps = proposed.reps
+                }
+                adopted.append(own)
+            } else {
+                toInsert.append(proposed)
+            }
+        }
+        let cards = toInsert.map { proposed in
+            let card = StrengthExercise(
+                name: proposed.name,
+                libraryExerciseID: proposed.libraryExerciseID,
+                muscleGroup: proposed.muscleGroup,
+                weekdayIndex: proposed.weekdayIndex,
+                plannedSets: proposed.sets,
+                plannedReps: proposed.reps,
+                groupID: proposed.groupID
+            )
+            card.planID = plan.id
+            card.planItemID = proposed.id
+            return card
+        }
+        let metrics = Dictionary(layout.cards.map { ($0.id, $0.metric) }, uniquingKeysWith: { first, _ in first })
+        let inserted = StrengthBoardInserter.append(cards, all: all, liftMetric: { metrics[$0.planItemID ?? ""] }, in: context)
+        seedTargets(inserted.inserted, in: context, now: now)
+        return PlanApplyOutcome(
+            plan: plan,
+            sessionsAdded: sessions.count,
+            cardsAdded: inserted.inserted.map(\.name),
+            cardsAdopted: adopted.map(\.name),
+            cardsSkipped: inserted.skipped
+        )
+    }
+
+    /// The athlete's own (unlinked, active) card on the proposed card's day
+    /// planning the same lift or group, which the plan takes over instead
+    /// of adding a duplicate ("Make this a block": current targets become
+    /// the program's starting point).
+    public static func adoptable(_ proposed: ProposedCard, in all: [StrengthExercise], excluding taken: [StrengthExercise]) -> StrengthExercise? {
+        let key = proposed.groupID.map { "group:" + $0 }
+            ?? "lift:" + StrengthLiftKey.make(libraryID: proposed.libraryExerciseID, name: proposed.name)
+        return all.first { card in
+            card.planID == nil && !card.isOffloaded && card.weekdayIndex == proposed.weekdayIndex
+                && StrengthBoardCopier.planKey(card) == key && !taken.contains { $0.id == card.id }
+        }
+    }
+
+    /// Starts each new single-lift plan card's target (its week-0 target)
+    /// on the athlete's own last value. Presets never invent weights: a
+    /// lift with no history stays trend-only until its first record.
+    public static func seedTargets(_ cards: [StrengthExercise], in context: ModelContext, now: Date) {
+        for card in cards where !card.isGroup && card.targetValue == nil {
+            let resolved = StrengthPrefill.resolve(for: card, in: context)
+            guard let value = resolved.prefill.value else { continue }
+            StrengthTargetEditor.setTarget(value, on: card, metric: resolved.metric, in: context, now: now)
+        }
+    }
+
+    /// Adds sessions as `Exercise` rows linked to a plan. Training
+    /// inclusion follows the athlete's per-type defaults; the key flag
+    /// follows the preset (the athlete can change it).
+    public static func insert(_ sessions: [ProposedSession], plan: TrainingPlan, in context: ModelContext) {
+        let excluded = TrainingInclusion.excludedTypes(in: context)
+        for session in sessions {
+            let exercise = Exercise(
+                name: session.name,
+                type: session.type,
+                durationSeconds: session.durationSeconds,
+                distanceMiles: session.distanceMiles,
+                notes: session.notes,
+                date: session.date,
+                countsTowardTraining: TrainingInclusion.counts(session.type, excluded: excluded),
+                isKeyWorkout: session.isKey
+            )
+            exercise.planID = plan.id
+            exercise.planWeekIndex = session.week
+            exercise.planDayOffset = session.dayOffset
+            context.insert(exercise)
+        }
+    }
+
+    /// The plan week a steady plan's cardio should exist up to (exclusive).
+    public static func horizonEnd(for plan: TrainingPlan, now: Date) -> Int {
+        let calendar = plan.calendar
+        let current: Int
+        switch calendar.position(of: now) {
+        case .week(let week): current = week
+        case .before, .gap, .after: current = (0..<PlanCalendar.steadySearchLimit).last { calendar.weekStart($0) <= now.startOfDay } ?? 0
+        }
+        return current + PlanMaterializer.steadyHorizonWeeks
+    }
+
+    /// Keeps a steady plan's cardio materialised `steadyHorizonWeeks` ahead,
+    /// adding only weeks it doesn't have yet. Returns how many sessions were added.
+    @discardableResult
+    public static func topUp(_ plan: TrainingPlan, sessions existing: [Exercise], in context: ModelContext, now: Date = Date()) -> Int {
+        guard plan.isSteady, plan.status == .active, let preset = plan.preset, preset.cardio != nil else { return 0 }
+        let have = existing.filter { $0.planID == plan.id }.compactMap(\.planWeekIndex).max().map { $0 + 1 } ?? 0
+        let end = horizonEnd(for: plan, now: now)
+        guard have < end else { return 0 }
+        let sessions = PlanMaterializer.sessions(preset, weeks: have..<end, rotation: plan.rotation, calendar: plan.calendar)
+        insert(sessions, plan: plan, in: context)
+        return sessions.count
+    }
+}
+
+// MARK: - Stop / undo
+
+/// What to do with a plan's unrecorded sessions, or its cards, when it ends early.
+public enum PlanRemoval {
+    /// Delete them (Undo, or a clean stop).
+    case removeUnrecorded
+    /// Keep them as the athlete's own: just unlink them.
+    case keepAsOwn
+}
+
+public enum PlanRemover {
+
+    /// Ends a plan. Recorded sessions and strength records are always kept
+    /// (a recorded session stays linked so history shows its plan week).
+    /// - Parameters:
+    ///   - plan: The plan.
+    ///   - sessions: What happens to unrecorded cardio sessions.
+    ///   - cards: What happens to the plan's board cards.
+    ///   - status: The status a kept plan row ends in.
+    ///   - deletePlan: Whether to delete the plan row itself (Undo of an
+    ///     apply) instead of marking it with `status`.
+    ///   - context: The context to write to.
+    public static func end(
+        _ plan: TrainingPlan,
+        sessions sessionRemoval: PlanRemoval,
+        cards cardRemoval: PlanRemoval,
+        status: PlanStatus = .stopped,
+        deletePlan: Bool = false,
+        in context: ModelContext
+    ) {
+        let planID = plan.id
+        let sessions = (try? context.fetch(FetchDescriptor<Exercise>(predicate: #Predicate { $0.planID == planID }))) ?? []
+        for session in sessions where !session.isCompleted {
+            switch sessionRemoval {
+            case .removeUnrecorded: context.delete(session)
+            case .keepAsOwn: unlink(session)
+            }
+        }
+        let cards = (try? context.fetch(FetchDescriptor<StrengthExercise>(predicate: #Predicate { $0.planID == planID }))) ?? []
+        for card in cards {
+            switch cardRemoval {
+            case .removeUnrecorded: context.delete(card)
+            case .keepAsOwn:
+                card.planID = nil
+                card.planItemID = nil
+            }
+        }
+        let overrides = (try? context.fetch(FetchDescriptor<PlanWeekOverride>(predicate: #Predicate { $0.planID == planID }))) ?? []
+        overrides.forEach(context.delete)
+        if deletePlan {
+            for session in sessions where session.isCompleted { unlink(session) }
+            context.delete(plan)
+        } else {
+            plan.status = status
+        }
+    }
+
+    /// Undoes an apply: removes everything the plan added that hasn't been
+    /// recorded, and the plan itself.
+    public static func undoApply(_ plan: TrainingPlan, in context: ModelContext) {
+        end(plan, sessions: .removeUnrecorded, cards: .removeUnrecorded, deletePlan: true, in: context)
+    }
+
+    private static func unlink(_ session: Exercise) {
+        session.planID = nil
+        session.planWeekIndex = nil
+        session.planDayOffset = nil
+    }
+}
+
+// MARK: - Nudge
+
+public enum PlanShifter {
+
+    /// A plan's sessions.
+    public static func sessions(of plan: TrainingPlan, in context: ModelContext) -> [Exercise] {
+        let planID = plan.id
+        return (try? context.fetch(FetchDescriptor<Exercise>(predicate: #Predicate { $0.planID == planID }))) ?? []
+    }
+
+    /// Nudges plan weeks `fromWeek…` by `days`: records the shift and moves
+    /// every unrecorded session in those weeks by the same delta, from
+    /// wherever it is now — so a session the athlete moved keeps its move.
+    /// Recorded sessions never move. Strength follows automatically (its
+    /// week is computed from the plan calendar).
+    /// - Returns: `false` when the nudge would make weeks overlap.
+    @discardableResult
+    public static func shift(_ plan: TrainingPlan, fromWeek: Int, byDays days: Int, sessions: [Exercise]) -> Bool {
+        guard plan.calendar.canShift(fromWeek: fromWeek, byDays: days) else { return false }
+        plan.shifts.append(PlanShift(fromWeek: fromWeek, days: days))
+        move(sessions, of: plan, fromWeek: fromWeek, byDays: days)
+        return true
+    }
+
+    /// Undoes the most recent nudge.
+    /// - Returns: `false` when there is none.
+    @discardableResult
+    public static func undoLastShift(_ plan: TrainingPlan, sessions: [Exercise]) -> Bool {
+        guard let last = plan.shifts.last else { return false }
+        plan.shifts.removeLast()
+        move(sessions, of: plan, fromWeek: last.fromWeek, byDays: -last.days)
+        return true
+    }
+
+    /// Puts a moved session back on its plan day.
+    public static func resetToPlan(_ session: Exercise, plan: TrainingPlan) {
+        guard session.planID == plan.id, let week = session.planWeekIndex, let day = session.planDayOffset else { return }
+        session.date = plan.calendar.expectedDate(week: week, dayOffset: day)
+    }
+
+    /// Whether a session sits somewhere other than its plan day.
+    public static func isMoved(_ session: Exercise, plan: TrainingPlan) -> Bool {
+        guard session.planID == plan.id, let week = session.planWeekIndex, let day = session.planDayOffset else { return false }
+        return plan.calendar.isMoved(date: session.date, week: week, dayOffset: day)
+    }
+
+    private static func move(_ sessions: [Exercise], of plan: TrainingPlan, fromWeek: Int, byDays days: Int) {
+        for session in sessions where session.planID == plan.id && !session.isCompleted && (session.planWeekIndex ?? -1) >= fromWeek {
+            session.date = Calendar.current.date(byAdding: .day, value: days, to: session.date) ?? session.date
+        }
+    }
+}
+
+extension PlanShifter {
+
+    /// Running plans attached to a plan (#34), which follow its nudges.
+    public static func attached(to plan: TrainingPlan, in context: ModelContext) -> [TrainingPlan] {
+        PlanApplier.livePlans(in: context).filter { $0.parentPlanID == plan.id }
+    }
+
+    /// Nudges a plan and every plan attached to it by the same shift.
+    /// - Returns: `false` when the nudge would make weeks overlap.
+    @discardableResult
+    public static func nudge(_ plan: TrainingPlan, fromWeek: Int, byDays days: Int, in context: ModelContext) -> Bool {
+        guard shift(plan, fromWeek: fromWeek, byDays: days, sessions: sessions(of: plan, in: context)) else { return false }
+        for child in attached(to: plan, in: context) where child.calendar.canShift(fromWeek: fromWeek, byDays: days) {
+            shift(child, fromWeek: fromWeek, byDays: days, sessions: sessions(of: child, in: context))
+        }
+        return true
+    }
+
+    /// Undoes a plan's last nudge, and the matching nudge of attached plans.
+    @discardableResult
+    public static func undoNudge(_ plan: TrainingPlan, in context: ModelContext) -> Bool {
+        guard let last = plan.shifts.last, undoLastShift(plan, sessions: sessions(of: plan, in: context)) else { return false }
+        for child in attached(to: plan, in: context) where child.shifts.last == last {
+            undoLastShift(child, sessions: sessions(of: child, in: context))
+        }
+        return true
+    }
+}

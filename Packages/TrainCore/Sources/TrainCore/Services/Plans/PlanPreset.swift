@@ -1,0 +1,435 @@
+//
+//  PlanPreset.swift
+//  TrainCore
+//
+//  The bundled training-plan format (#10, #33): one schema-versioned JSON
+//  file per preset in `Train/Resources/`, named `plan-<id>.json`. A preset
+//  targets ONE experience level and is never scaled to another — rules that
+//  hold at one level can't hold at another. Cardio is written explicitly per
+//  week (the plan you read is the plan you get); strength is a base week
+//  plus per-item progression rules and phase coupling.
+//
+
+import Foundation
+
+/// A preset's discipline mix, for the library's sections and filters.
+/// Derived from `PlanPreset.disciplines`, never stored.
+public enum PlanCategory: String, Codable, CaseIterable, Identifiable {
+    case endurance
+    case strength
+    case hybrid
+
+    public var id: String { rawValue }
+
+    /// Display name for filters.
+    public var displayName: String {
+        switch self {
+        case .endurance: return "Endurance"
+        case .strength: return "Strength"
+        case .hybrid: return "Hybrid"
+        }
+    }
+}
+
+/// The experience level a preset targets. Never scaled across levels.
+public enum PlanLevel: String, Codable, CaseIterable, Identifiable, Comparable {
+    case novice
+    case intermediate
+    case advanced
+
+    public var id: String { rawValue }
+
+    /// Display name, e.g. "Novice".
+    public var displayName: String { rawValue.capitalized }
+
+    /// Novice < intermediate < advanced.
+    public static func < (lhs: PlanLevel, rhs: PlanLevel) -> Bool {
+        allCases.firstIndex(of: lhs)! < allCases.firstIndex(of: rhs)!
+    }
+}
+
+/// What a program's dates hang from.
+public enum PlanAnchor: String, Codable {
+    /// The athlete picks a start date.
+    case start
+    /// The athlete picks a race date; the plan counts back from it.
+    case race
+}
+
+/// A named stretch of a program.
+public enum PlanPhaseName: String, Codable, CaseIterable {
+    case base
+    case build
+    case peak
+    case taper
+    case race
+    case steady
+
+    /// Display name, e.g. "Build".
+    public var displayName: String { rawValue.capitalized }
+}
+
+/// A phase over 1-based, inclusive weeks `[from, to]`.
+public struct PlanPhase: Codable, Equatable {
+    public var name: PlanPhaseName
+    public var weeks: [Int]
+
+    /// First week (1-based).
+    public var from: Int { weeks.first ?? 0 }
+    /// Last week (1-based, inclusive).
+    public var to: Int { weeks.last ?? 0 }
+
+    /// Whether the 0-based plan week `week` falls in this phase.
+    public func contains(week: Int) -> Bool { (from...max(from, to)).contains(week + 1) }
+
+    /// Creates a value from each stored property (the memberwise initializer,
+    /// made public for the app).
+    public init(
+        name: PlanPhaseName,
+        weeks: [Int]
+    ) {
+        self.name = name
+        self.weeks = weeks
+    }
+}
+
+/// A source a preset builds on, linked from its page.
+public struct PlanSource: Codable, Equatable {
+    public var title: String
+    public var url: String
+
+    /// Creates a value from each stored property (the memberwise initializer,
+    /// made public for the app).
+    public init(
+        title: String,
+        url: String
+    ) {
+        self.title = title
+        self.url = url
+    }
+}
+
+/// One cardio session in a preset week.
+public struct PresetCardioSession: Codable, Equatable {
+    /// Day within the week, counted from the athlete's week start (0–6).
+    public var day: Int
+    /// `ExerciseType` raw value, e.g. "Easy Run".
+    public var type: String
+    /// Card name; defaults to the type's name.
+    public var name: String?
+    /// Planned distance in the preset's `unit`.
+    public var distance: Double?
+    /// Planned duration in minutes.
+    public var duration: Double?
+    /// Whether the preset marks it as a key session (the athlete can change it).
+    public var key: Bool?
+    /// What to do, e.g. "6 × 800 m at 5K effort, 400 m jog".
+    public var notes: String?
+
+    /// Creates a value from each stored property (the memberwise initializer,
+    /// made public for the app).
+    public init(
+        day: Int,
+        type: String,
+        name: String? = nil,
+        distance: Double? = nil,
+        duration: Double? = nil,
+        key: Bool? = nil,
+        notes: String? = nil
+    ) {
+        self.day = day
+        self.type = type
+        self.name = name
+        self.distance = distance
+        self.duration = duration
+        self.key = key
+        self.notes = notes
+    }
+}
+
+/// One week of a preset's cardio track.
+public struct PresetCardioWeek: Codable, Equatable {
+    /// 1-based week number.
+    public var week: Int
+    public var sessions: [PresetCardioSession]
+
+    /// Creates a value from each stored property (the memberwise initializer,
+    /// made public for the app).
+    public init(
+        week: Int,
+        sessions: [PresetCardioSession]
+    ) {
+        self.week = week
+        self.sessions = sessions
+    }
+}
+
+/// A preset's cardio track, written explicitly per week. A steady preset
+/// repeats its weeks in order.
+public struct PresetCardio: Codable, Equatable {
+    public var weeks: [PresetCardioWeek]
+
+    /// Creates a value from each stored property (the memberwise initializer,
+    /// made public for the app).
+    public init(
+        weeks: [PresetCardioWeek]
+    ) {
+        self.weeks = weeks
+    }
+}
+
+/// How a strength item changes from week to week.
+public enum ProgressionKind: String, Codable {
+    /// Same prescription every week.
+    case hold
+    /// Target goes up one stepper step every `weeks` weeks (default 1).
+    case stepEvery
+    /// Reps climb by one per week for `steps` weeks, then reset with a step up.
+    case wave
+}
+
+/// A strength item's progression rule.
+public struct ProgressionRule: Codable, Equatable {
+    public var kind: ProgressionKind
+    /// For `stepEvery`: weeks per step (default 1).
+    public var weeks: Int?
+    /// For `wave`: weeks per wave (default 3).
+    public var steps: Int?
+
+    /// Creates a value from each stored property (the memberwise initializer,
+    /// made public for the app).
+    public init(
+        kind: ProgressionKind,
+        weeks: Int? = nil,
+        steps: Int? = nil
+    ) {
+        self.kind = kind
+        self.weeks = weeks
+        self.steps = steps
+    }
+}
+
+/// What strength does during a phase (TRAINING_PLANS.md §7).
+public enum PhaseStrengthRule: String, Codable {
+    /// Full prescription and progression.
+    case full
+    /// Heavy, low volume, no new progression: one fewer set, target held.
+    case maintain
+    /// One light session that week (the first lane's items only, ×0.9).
+    case lightOnce
+    /// Only items marked `primer`, light.
+    case primerOnly
+    /// No strength.
+    case off
+}
+
+/// One strength item in a preset's base week.
+public struct PresetStrengthItem: Codable, Equatable {
+    /// Stable id within the preset (`StrengthExercise.planItemID`).
+    public var id: String
+    /// Day within the week, counted from the athlete's week start (0–6).
+    public var day: Int
+    /// Bundled library id, for a single-lift card.
+    public var lift: String?
+    /// Bundled movement-group id, for a group card.
+    public var group: String?
+    public var sets: Int?
+    public var reps: Int?
+    public var progression: ProgressionRule?
+    /// Kept (light) in a race week's primer.
+    public var primer: Bool?
+    public var notes: String?
+
+    /// Creates a value from each stored property (the memberwise initializer,
+    /// made public for the app).
+    public init(
+        id: String,
+        day: Int,
+        lift: String? = nil,
+        group: String? = nil,
+        sets: Int? = nil,
+        reps: Int? = nil,
+        progression: ProgressionRule? = nil,
+        primer: Bool? = nil,
+        notes: String? = nil
+    ) {
+        self.id = id
+        self.day = day
+        self.lift = lift
+        self.group = group
+        self.sets = sets
+        self.reps = reps
+        self.progression = progression
+        self.primer = primer
+        self.notes = notes
+    }
+}
+
+/// A preset's strength track.
+public struct PresetStrength: Codable, Equatable {
+    /// The base week.
+    public var base: [PresetStrengthItem]
+    /// Per phase name (`PlanPhaseName` raw value) rules; missing = full.
+    public var phaseRules: [String: PhaseStrengthRule]?
+
+    /// Creates a value from each stored property (the memberwise initializer,
+    /// made public for the app).
+    public init(
+        base: [PresetStrengthItem],
+        phaseRules: [String: PhaseStrengthRule]? = nil
+    ) {
+        self.base = base
+        self.phaseRules = phaseRules
+    }
+}
+
+/// A bundled training plan.
+public struct PlanPreset: Codable, Equatable, Identifiable {
+    /// The schema version this file is written in.
+    public static let currentSchemaVersion = 1
+
+    public var schemaVersion: Int
+    public var id: String
+    /// Content version of this preset.
+    public var version: Int
+    public var name: String
+    /// One plain-text sentence on who would want this plan, e.g. "Marathoners
+    /// chasing a time who lift only to stay durable." It tells apart plans
+    /// with the same disciplines but different priorities. Read it through
+    /// `personaLine`.
+    public var persona: String
+    public var disciplines: [PlanDiscipline]
+    public var level: PlanLevel
+    /// What the athlete should already be able to do.
+    public var prerequisites: [String]
+    public var tagline: String
+    public var summary: String
+    public var goodFit: [String]
+    public var notFor: [String]
+    /// Sections of `docs/research/` this preset builds on.
+    public var research: [String]?
+    public var sources: [PlanSource]?
+    public var anchor: PlanAnchor
+    /// Number of weeks, or 0 for a steady plan that repeats.
+    public var lengthWeeks: Int
+    /// Distance unit of cardio sessions: "mi" or "km".
+    public var unit: String?
+    public var phases: [PlanPhase]
+    /// 1-based weeks that are planned light (cutback) weeks.
+    public var lightWeeks: [Int]?
+    public var cardio: PresetCardio?
+    public var strength: PresetStrength?
+
+    /// Whether the plan repeats forever.
+    public var isSteady: Bool { lengthWeeks <= 0 }
+
+    /// The discipline mix: both disciplines are hybrid.
+    public var category: PlanCategory {
+        if disciplines.contains(.cardio) && disciplines.contains(.strength) { return .hybrid }
+        return disciplines.contains(.strength) ? .strength : .endurance
+    }
+
+    /// The persona line to show, or `nil` when there is none. Snapshots of
+    /// plans applied before the line existed hold the category word
+    /// ("endurance") in `persona`; that isn't a persona, so it's hidden.
+    public var personaLine: String? {
+        let line = persona.trimmingCharacters(in: .whitespacesAndNewlines)
+        return line.isEmpty || PlanCategory(rawValue: line) != nil ? nil : line
+    }
+
+    /// Miles per unit of the preset's distances.
+    public var milesPerUnit: Double { unit == "km" ? 1 / 1.609344 : 1 }
+
+    /// The phase for a 0-based plan week, if any. A steady plan is always
+    /// in its first phase (or `.steady`).
+    public func phase(forWeek week: Int) -> PlanPhase? {
+        if isSteady { return phases.first }
+        return phases.first { $0.contains(week: week) }
+    }
+
+    /// Whether 0-based plan week `week` is a planned light week.
+    public func isLightWeek(_ week: Int) -> Bool {
+        (lightWeeks ?? []).contains(week + 1)
+    }
+
+    /// The cardio sessions of 0-based plan week `week`. Steady presets cycle
+    /// through their weeks.
+    public func cardioSessions(forWeek week: Int) -> [PresetCardioSession] {
+        guard let weeks = cardio?.weeks, !weeks.isEmpty else { return [] }
+        if isSteady { return weeks[week % weeks.count].sessions }
+        return weeks.first { $0.week == week + 1 }?.sessions ?? []
+    }
+
+    /// Total planned cardio distance of a week, in miles.
+    public func cardioMiles(forWeek week: Int) -> Double {
+        cardioSessions(forWeek: week).reduce(0) { $0 + ($1.distance ?? 0) } * milesPerUnit
+    }
+
+    /// Total planned cardio duration of a week, in minutes (sessions given by time only).
+    public func cardioMinutes(forWeek week: Int) -> Double {
+        cardioSessions(forWeek: week).reduce(0) { $0 + ($1.distance == nil ? ($1.duration ?? 0) : 0) }
+    }
+
+    /// Sessions per week, for library cards: the maximum across weeks.
+    public var sessionsPerWeek: (cardio: Int, strengthDays: Int) {
+        let cardioCount = (cardio?.weeks ?? []).map(\.sessions.count).max() ?? 0
+        let strengthDays = Set((strength?.base ?? []).map(\.day)).count
+        return (cardioCount, strengthDays)
+    }
+
+    /// The strength rule for a phase. Missing means full, except that a
+    /// plan with cardio too falls back on the hybrid coupling (#34).
+    public func strengthRule(for phase: PlanPhaseName?) -> PhaseStrengthRule {
+        guard let phase else { return .full }
+        if let rule = strength?.phaseRules?[phase.rawValue] { return rule }
+        return disciplines.contains(.cardio) ? HybridPlanCoupling.defaultRules[phase] ?? .full : .full
+    }
+
+    /// Creates a value from each stored property (the memberwise initializer,
+    /// made public for the app).
+    public init(
+        schemaVersion: Int,
+        id: String,
+        version: Int,
+        name: String,
+        persona: String,
+        disciplines: [PlanDiscipline],
+        level: PlanLevel,
+        prerequisites: [String],
+        tagline: String,
+        summary: String,
+        goodFit: [String],
+        notFor: [String],
+        research: [String]? = nil,
+        sources: [PlanSource]? = nil,
+        anchor: PlanAnchor,
+        lengthWeeks: Int,
+        unit: String? = nil,
+        phases: [PlanPhase],
+        lightWeeks: [Int]? = nil,
+        cardio: PresetCardio? = nil,
+        strength: PresetStrength? = nil
+    ) {
+        self.schemaVersion = schemaVersion
+        self.id = id
+        self.version = version
+        self.name = name
+        self.persona = persona
+        self.disciplines = disciplines
+        self.level = level
+        self.prerequisites = prerequisites
+        self.tagline = tagline
+        self.summary = summary
+        self.goodFit = goodFit
+        self.notFor = notFor
+        self.research = research
+        self.sources = sources
+        self.anchor = anchor
+        self.lengthWeeks = lengthWeeks
+        self.unit = unit
+        self.phases = phases
+        self.lightWeeks = lightWeeks
+        self.cardio = cardio
+        self.strength = strength
+    }
+}

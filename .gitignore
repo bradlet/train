@@ -1,9 +1,7 @@
 # Don't track heavy resources in VCS -- download before bundling
-# (small checked-in resources like the exercise library JSON are negated below)
+# (the small checked-in JSON — exercise library, movement groups, plan
+# presets — lives in Packages/TrainCore/Sources/TrainCore/Resources)
 Train/Resources/*
-!Train/Resources/StrengthExerciseLibrary.json
-!Train/Resources/StrengthMovementGroups.json
-!Train/Resources/plan-*.json
 
 # Swift Package Manager build artifacts
 .build/

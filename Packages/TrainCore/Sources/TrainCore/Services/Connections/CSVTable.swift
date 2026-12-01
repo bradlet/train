@@ -21,6 +21,16 @@ public enum CSVTable {
 
         /// Whether this is a blank line (a single empty field).
         public var isBlank: Bool { fields.count == 1 && fields[0].trimmingCharacters(in: .whitespaces).isEmpty }
+
+        /// Creates a value from each stored property (the memberwise initializer,
+        /// made public for the app).
+        public init(
+            fields: [String],
+            startLine: Int
+        ) {
+            self.fields = fields
+            self.startLine = startLine
+        }
     }
 
     /// A header row that finds columns by name. Names are compared after

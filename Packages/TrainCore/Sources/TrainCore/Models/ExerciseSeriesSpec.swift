@@ -118,4 +118,16 @@ public struct SeriesOccurrence: Equatable {
     public let date: Date
     public let distanceMiles: Double
     public let durationSeconds: Int
+
+    /// Creates a value from each stored property (the memberwise initializer,
+    /// made public for the app).
+    public init(
+        date: Date,
+        distanceMiles: Double,
+        durationSeconds: Int
+    ) {
+        self.date = date
+        self.distanceMiles = distanceMiles
+        self.durationSeconds = durationSeconds
+    }
 }

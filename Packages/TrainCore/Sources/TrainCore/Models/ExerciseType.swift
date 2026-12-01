@@ -9,7 +9,7 @@
 import Foundation
 
 /// Categorizes exercises by activity type. Used by both Exercise (planned) and Workout (recorded) models.
-public enum ExerciseType: String, Codable, CaseIterable, Identifiable {
+public enum ExerciseType: String, Codable, CaseIterable, Identifiable, Sendable {
     case run = "Run"
     case longRun = "Long Run"
     case tempoRun = "Tempo Run"

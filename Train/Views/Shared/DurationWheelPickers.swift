@@ -9,37 +9,6 @@
 
 import SwiftUI
 
-/// A common cardio session length offered as a one-tap pill above the
-/// duration wheels. Picking one sets the wheels; the athlete fine-tunes
-/// from there.
-struct DurationPreset: Identifiable, Equatable {
-    /// The preset's length in whole minutes.
-    let minutes: Int
-
-    var id: Int { minutes }
-
-    /// The pills shown above every duration editor, shortest first.
-    static let common: [DurationPreset] = [30, 45, 60].map(DurationPreset.init(minutes:))
-
-    /// The pill's label in minutes, e.g. "30m" or "60m", so the set reads
-    /// as one scale.
-    var label: String { "\(minutes)m" }
-
-    /// The preset split into the wheels' hours, minutes and seconds.
-    var components: (hours: Int, minutes: Int, seconds: Int) {
-        (minutes / 60, minutes % 60, 0)
-    }
-
-    /// Whether the wheels currently show exactly this preset.
-    /// - Parameters:
-    ///   - hours: The hours wheel's value.
-    ///   - minutes: The minutes wheel's value.
-    ///   - seconds: The seconds wheel's value.
-    func matches(hours: Int, minutes: Int, seconds: Int) -> Bool {
-        hours * 3600 + minutes * 60 + seconds == self.minutes * 60
-    }
-}
-
 /// A horizontal row of three wheel pickers for entering a duration as
 /// hours (0–23), minutes (0–59), and seconds (0–59), headed by the
 /// `DurationPreset.common` pills. State is owned by the parent view via

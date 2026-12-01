@@ -17,25 +17,11 @@ enum ModelContainerFactory {
     static let cloudKitContainerIdentifier = "iCloud.com.bradlet.train"
 
     /// Every persisted model type — the schema, and what CloudKit mirrors.
-    static let modelTypes: [any PersistentModel.Type] = [
-        Exercise.self,
-        StrengthExercise.self,
-        StrengthLift.self,
-        StrengthRecord.self,
-        UserLibraryExercise.self,
-        UserMovementGroup.self,
-        StrengthTargetChange.self,
-        FavoriteWorkout.self,
-        ImportBatch.self,
-        TrainingPlan.self,
-        PlanWeekOverride.self,
-        AppConfiguration.self,
-    ]
+    /// Owned by TrainCore (`TrainSchema`) so tests share the same list.
+    static var modelTypes: [any PersistentModel.Type] { TrainSchema.modelTypes }
 
     /// The full schema used by the app.
-    private static var schema: Schema {
-        Schema(modelTypes)
-    }
+    private static var schema: Schema { TrainSchema.schema }
 
     /// Launch argument that makes a Debug build push the complete schema to
     /// CloudKit's *development* environment before opening the store (#30).
@@ -81,16 +67,7 @@ enum ModelContainerFactory {
     /// throwaway fixture data to the athlete's private database.
     /// - Returns: An in-memory ModelContainer with no persistence and no sync.
     static func makePreviewContainer() -> ModelContainer {
-        let config = ModelConfiguration(
-            schema: schema,
-            isStoredInMemoryOnly: true,
-            cloudKitDatabase: .none
-        )
-        do {
-            return try ModelContainer(for: schema, configurations: [config])
-        } catch {
-            fatalError("Could not create preview ModelContainer: \(error)")
-        }
+        TrainSchema.makeInMemoryContainer()
     }
 
     #if DEBUG
