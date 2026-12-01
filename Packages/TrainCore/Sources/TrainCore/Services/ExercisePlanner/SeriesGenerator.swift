@@ -1,6 +1,6 @@
 //
 //  SeriesGenerator.swift
-//  Train
+//  TrainCore
 //
 //  Pure expansion of an ExerciseSeriesSpec into dated occurrence values.
 //  No SwiftData, no side effects — fully unit-testable.
@@ -9,9 +9,9 @@
 import Foundation
 
 /// Expands an `ExerciseSeriesSpec` into the concrete occurrences it describes.
-enum SeriesGenerator {
+public enum SeriesGenerator {
     /// Hard cap on generated occurrences (weekly ≈ 7.7 years). Excess is truncated.
-    static let maxOccurrences = 400
+    public static let maxOccurrences = 400
 
     /// Computes the dated occurrences for a spec, sorted ascending by date.
     ///
@@ -24,7 +24,7 @@ enum SeriesGenerator {
     /// - `endDate` is inclusive by calendar day; `endDate < startDate` yields [].
     /// - Progression: for 0-based occurrence index `i`, the deltas are applied
     ///   `i / everyN` times, and resulting values are clamped at 0.
-    static func occurrences(for spec: ExerciseSeriesSpec) -> [SeriesOccurrence] {
+    public static func occurrences(for spec: ExerciseSeriesSpec) -> [SeriesOccurrence] {
         guard spec.cadence != .oneOff else {
             return [occurrence(for: spec, index: 0, date: spec.startDate)]
         }

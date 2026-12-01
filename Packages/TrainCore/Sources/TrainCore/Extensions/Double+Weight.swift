@@ -1,6 +1,6 @@
 //
 //  Double+Weight.swift
-//  Train
+//  TrainCore
 //
 //  Weight formatting helpers. Weights are stored in pounds internally
 //  (mirroring the miles-internally convention for distance) and converted
@@ -12,19 +12,19 @@ import Foundation
 extension Double {
 
     /// Pounds per kilogram conversion factor.
-    static let poundsPerKilogram: Double = 2.204622621848776
+    public static let poundsPerKilogram: Double = 2.204622621848776
 
     /// Converts this weight in pounds to the display unit.
     /// - Parameter metric: Whether to convert to kilograms.
     /// - Returns: The weight in kilograms if metric, otherwise unchanged pounds.
-    func toDisplayWeight(metric: Bool) -> Double {
+    public func toDisplayWeight(metric: Bool) -> Double {
         metric ? self / Double.poundsPerKilogram : self
     }
 
     /// Converts a user-entered display weight back to internal pounds.
     /// - Parameter metric: Whether the entered value is in kilograms.
     /// - Returns: The weight in pounds.
-    func fromDisplayWeight(metric: Bool) -> Double {
+    public func fromDisplayWeight(metric: Bool) -> Double {
         metric ? self * Double.poundsPerKilogram : self
     }
 
@@ -32,7 +32,7 @@ extension Double {
     /// Whole numbers drop the decimal.
     /// - Parameter metric: Whether to display in kilograms.
     /// - Returns: A formatted weight string with unit suffix.
-    func formattedWeight(metric: Bool) -> String {
+    public func formattedWeight(metric: Bool) -> String {
         let value = toDisplayWeight(metric: metric)
         let unit = metric ? "kg" : "lb"
         if value.truncatingRemainder(dividingBy: 1) == 0 {

@@ -1,6 +1,6 @@
 //
 //  CoachLaunchRoute.swift
-//  Train
+//  TrainCore
 //
 //  How the coach chat is entered, and the deep links that open it from
 //  outside the app — the home-screen widget and the Siri shortcuts.
@@ -15,7 +15,7 @@ import Foundation
 /// Entries from outside the app — the widget and Siri — are hands-free:
 /// `.voice(autoSend: true)` sends after a pause, and `.message` sends text
 /// Siri already transcribed.
-enum CoachChatEntry: Hashable {
+public enum CoachChatEntry: Hashable {
     /// Open the conversation as-is.
     case standard
     /// Start dictating on appear. With `autoSend`, the draft sends itself
@@ -25,13 +25,13 @@ enum CoachChatEntry: Hashable {
     case message(String)
 
     /// Whether the chat should start dictating as soon as it appears.
-    var startsWithVoice: Bool {
+    public var startsWithVoice: Bool {
         if case .voice = self { return true }
         return false
     }
 
     /// Whether dictated or supplied text sends without a Send tap.
-    var sendsAutomatically: Bool {
+    public var sendsAutomatically: Bool {
         switch self {
         case .standard: false
         case .voice(let autoSend): autoSend
@@ -47,16 +47,16 @@ enum CoachChatEntry: Hashable {
 ///
 /// The widget extension spells the voice URL out literally (it cannot link
 /// app code); `CoachLaunchRouteTests` pins that literal.
-enum CoachLaunchRoute {
+public enum CoachLaunchRoute {
     /// The URL scheme registered in `Info.plist`.
-    static let scheme = "com.bradlet.train"
+    public static let scheme = "com.bradlet.train"
     /// The host every coach link uses.
-    static let host = "coach"
+    public static let host = "coach"
 
     /// The coach entry a URL asks for, or `nil` when it isn't a coach link
     /// (for example the Google sign-in redirect) or carries no usable message.
     /// - Parameter url: The URL the app was opened with.
-    static func entry(from url: URL) -> CoachChatEntry? {
+    public static func entry(from url: URL) -> CoachChatEntry? {
         guard url.scheme?.lowercased() == scheme,
               url.host?.lowercased() == host,
               let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
@@ -80,7 +80,7 @@ enum CoachLaunchRoute {
     /// entry no link expresses (`.standard`, in-app review-first voice, or a
     /// blank message).
     /// - Parameter entry: The entry to encode.
-    static func url(for entry: CoachChatEntry) -> URL? {
+    public static func url(for entry: CoachChatEntry) -> URL? {
         var components = URLComponents()
         components.scheme = scheme
         components.host = host
@@ -106,24 +106,27 @@ enum CoachLaunchRoute {
 /// App Intent's `perform()` has no access to the SwiftUI environment.
 @MainActor
 @Observable
-final class CoachLaunchRouter {
+public final class CoachLaunchRouter {
     /// The instance the app injects and App Intents route through.
-    static let shared = CoachLaunchRouter()
+    public static let shared = CoachLaunchRouter()
+
+    /// Creates an empty router. The app uses `shared`; tests make their own.
+    public init() {}
 
     /// The entry waiting to be opened, if any. A later launch replaces an
     /// earlier one that was never consumed.
-    private(set) var pending: CoachChatEntry?
+    public private(set) var pending: CoachChatEntry?
 
     /// Queues an entry for the Home tab to open.
     /// - Parameter entry: The entry to open.
-    func route(_ entry: CoachChatEntry) {
+    public func route(_ entry: CoachChatEntry) {
         pending = entry
     }
 
     /// Takes the pending entry, clearing it so it opens exactly once.
     /// - Returns: The entry that was pending, if any.
     @discardableResult
-    func consume() -> CoachChatEntry? {
+    public func consume() -> CoachChatEntry? {
         defer { pending = nil }
         return pending
     }

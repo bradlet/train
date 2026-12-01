@@ -13,8 +13,8 @@
 		1CCF39D82F88A594009D4D21 /* AICoachCore in Frameworks */ = {isa = PBXBuildFile; productRef = AA0001032FA6B00000000001 /* AICoachCore */; };
 		AA0001012FA6B00000000001 /* AICoachCore in Frameworks */ = {isa = PBXBuildFile; productRef = AA0001022FA6B00000000001 /* AICoachCore */; };
 		CC0003012FC0D00000000001 /* AICoachRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = CC0003022FC0D00000000001 /* AICoachRuntime */; };
-		EE0005012FE0F00000000001 /* TrainCore in Frameworks */ = {isa = PBXBuildFile; productRef = EE0005022FE0F00000000001 /* TrainCore */; };
 		DD0004022FD0E00000000001 /* CoachVoiceWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = DD0004012FD0E00000000001 /* CoachVoiceWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		EE0005012FE0F00000000001 /* TrainCore in Frameworks */ = {isa = PBXBuildFile; productRef = EE0005022FE0F00000000001 /* TrainCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */

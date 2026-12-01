@@ -1,6 +1,6 @@
 //
 //  RadialDialGeometry.swift
-//  Train
+//  TrainCore
 //
 //  Pure geometry and index math for `RadialRatingPicker`. Extracted so the
 //  dial's drag → position → snapped-value behaviour can be unit-tested
@@ -18,7 +18,7 @@ import Foundation
 /// the rating values. `position` is a continuous slot coordinate: whatever
 /// sits at `position` is at 12 o'clock. Angles are degrees clockwise from
 /// 12 o'clock, so a positive angle is right of centre.
-enum RadialDialGeometry {
+public enum RadialDialGeometry {
 
     /// Arc length in points spanned by one detent. Dragging the dial by this
     /// many points advances exactly one slot, so the strip tracks the finger
@@ -26,7 +26,7 @@ enum RadialDialGeometry {
     /// - Parameters:
     ///   - radius: Radius of the underlying circle, in points.
     ///   - degreesPerItem: Angular pitch between adjacent slots.
-    static func pointsPerItem(radius: CGFloat, degreesPerItem: Double) -> CGFloat {
+    public static func pointsPerItem(radius: CGFloat, degreesPerItem: Double) -> CGFloat {
         radius * CGFloat(degreesPerItem * .pi / 180)
     }
 
@@ -46,7 +46,7 @@ enum RadialDialGeometry {
     ///   - resistance: Overscroll compression factor. Smaller resists more.
     /// - Returns: A continuous slot coordinate. Returns `0` for a non-positive
     ///   `itemCount` and `basePosition` for a degenerate (zero-length) pitch.
-    static func position(
+    public static func position(
         basePosition: Double,
         translation: CGFloat,
         radius: CGFloat,
@@ -74,7 +74,7 @@ enum RadialDialGeometry {
     ///   - itemCount: Total number of slots.
     /// - Returns: A slot index in `0..<itemCount`, or `0` when `itemCount` is
     ///   non-positive.
-    static func snappedIndex(position: Double, itemCount: Int) -> Int {
+    public static func snappedIndex(position: Double, itemCount: Int) -> Int {
         guard itemCount > 0 else { return 0 }
         return min(max(Int(position.rounded()), 0), itemCount - 1)
     }
@@ -84,7 +84,7 @@ enum RadialDialGeometry {
     /// - Parameters:
     ///   - itemOffset: Detents from the selection. Positive is to the right.
     ///   - degreesPerItem: Angular pitch between adjacent slots.
-    static func angleDegrees(itemOffset: Double, degreesPerItem: Double) -> Double {
+    public static func angleDegrees(itemOffset: Double, degreesPerItem: Double) -> Double {
         itemOffset * degreesPerItem
     }
 
@@ -98,7 +98,7 @@ enum RadialDialGeometry {
     ///   - radius: Radius of the underlying circle, in points.
     ///   - size: Size of the visible band.
     ///   - topInset: Distance from the band's top edge to the arc's apex.
-    static func itemPoint(
+    public static func itemPoint(
         itemOffset: Double,
         degreesPerItem: Double,
         radius: CGFloat,
@@ -120,7 +120,7 @@ enum RadialDialGeometry {
     /// - Parameters:
     ///   - itemOffset: Detents from the selection.
     ///   - floor: Smallest scale a slot may shrink to.
-    static func scale(itemOffset: Double, floor: Double = 0.62) -> Double {
+    public static func scale(itemOffset: Double, floor: Double = 0.62) -> Double {
         max(floor, 1.0 - 0.16 * abs(itemOffset))
     }
 
@@ -130,7 +130,7 @@ enum RadialDialGeometry {
     ///   - itemOffset: Detents from the selection.
     ///   - visibleSpan: Detents at which a slot becomes fully transparent.
     /// - Returns: An opacity in `0...1`. Returns `1` for a non-positive span.
-    static func opacity(itemOffset: Double, visibleSpan: Double) -> Double {
+    public static func opacity(itemOffset: Double, visibleSpan: Double) -> Double {
         guard visibleSpan > 0 else { return 1 }
         return max(0, 1.0 - abs(itemOffset) / visibleSpan)
     }
@@ -141,7 +141,7 @@ enum RadialDialGeometry {
     /// - Parameters:
     ///   - value: The rating value, or `nil` for unset.
     ///   - lowerBound: Lowest value on the dial's scale (slot `1`).
-    static func slotIndex(for value: Int?, lowerBound: Int) -> Int {
+    public static func slotIndex(for value: Int?, lowerBound: Int) -> Int {
         guard let value else { return 0 }
         return max(0, value - lowerBound + 1)
     }
@@ -153,7 +153,7 @@ enum RadialDialGeometry {
     ///   - itemCount: Total number of slots.
     /// - Returns: The rating value, or `nil` for slot `0` and out-of-range
     ///   indices.
-    static func value(atSlotIndex index: Int, lowerBound: Int, itemCount: Int) -> Int? {
+    public static func value(atSlotIndex index: Int, lowerBound: Int, itemCount: Int) -> Int? {
         guard index > 0, index < itemCount else { return nil }
         return lowerBound + index - 1
     }
@@ -163,7 +163,7 @@ enum RadialDialGeometry {
     ///   - index: Current slot index.
     ///   - delta: Detents to move. Positive moves toward higher values.
     ///   - itemCount: Total number of slots.
-    static func stepped(index: Int, by delta: Int, itemCount: Int) -> Int {
+    public static func stepped(index: Int, by delta: Int, itemCount: Int) -> Int {
         min(max(index + delta, 0), max(0, itemCount - 1))
     }
 }

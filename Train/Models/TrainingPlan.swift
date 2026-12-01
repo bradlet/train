@@ -22,26 +22,6 @@ enum PlanStatus: String, Codable, CaseIterable {
     case stopped
 }
 
-/// A track a plan fills. A hybrid plan fills both.
-enum PlanDiscipline: String, Codable, CaseIterable, Comparable {
-    case cardio
-    case strength
-
-    /// Cardio sorts before strength.
-    static func < (lhs: PlanDiscipline, rhs: PlanDiscipline) -> Bool {
-        lhs == .cardio && rhs == .strength
-    }
-}
-
-/// One plan-wide nudge: every plan week from `fromWeek` on moves `days`
-/// later (negative = earlier).
-struct PlanShift: Codable, Equatable {
-    /// The first plan week (0-based) the shift applies to.
-    var fromWeek: Int
-    /// Days the weeks move; ±7 for a whole-week nudge.
-    var days: Int
-}
-
 @Model
 final class TrainingPlan {
     var id: UUID = UUID()

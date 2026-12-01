@@ -1,6 +1,6 @@
 //
 //  CSVTable.swift
-//  Train
+//  TrainCore
 //
 //  RFC 4180 plumbing shared by the cardio and strength CSV codecs:
 //  tokenizing (quoted fields with embedded commas, quotes and newlines),
@@ -10,29 +10,29 @@
 import Foundation
 
 /// Shared CSV tokenizing, escaping and header lookup.
-enum CSVTable {
+public enum CSVTable {
 
     /// One logical CSV record after field splitting. `startLine` is the
     /// 1-based line number in the source text, so a quoted field with an
     /// embedded newline still reports where its record began.
-    struct Record: Equatable {
-        var fields: [String]
-        var startLine: Int
+    public struct Record: Equatable {
+        public var fields: [String]
+        public var startLine: Int
 
         /// Whether this is a blank line (a single empty field).
-        var isBlank: Bool { fields.count == 1 && fields[0].trimmingCharacters(in: .whitespaces).isEmpty }
+        public var isBlank: Bool { fields.count == 1 && fields[0].trimmingCharacters(in: .whitespaces).isEmpty }
     }
 
     /// A header row that finds columns by name. Names are compared after
     /// trimming, lowercasing and turning spaces into underscores, so
     /// "Perceived Exertion" finds `perceived_exertion`.
-    struct Header: Equatable {
+    public struct Header: Equatable {
         /// Column index by normalized name. The first occurrence wins.
-        let indexByName: [String: Int]
+        public let indexByName: [String: Int]
 
         /// Builds the lookup from a header record's fields.
         /// - Parameter fields: The header's raw field texts.
-        init(_ fields: [String]) {
+        public init(_ fields: [String]) {
             var index: [String: Int] = [:]
             for (offset, field) in fields.enumerated() {
                 let name = Header.normalize(field)
@@ -43,7 +43,7 @@ enum CSVTable {
 
         /// Whether the header has a column with this name.
         /// - Parameter name: A column name, in any case.
-        func contains(_ name: String) -> Bool {
+        public func contains(_ name: String) -> Bool {
             indexByName[Header.normalize(name)] != nil
         }
 
@@ -51,7 +51,7 @@ enum CSVTable {
         /// in for a column's current name.
         /// - Parameter names: Candidate names, preferred first.
         /// - Returns: That column's index, or `nil` when none is present.
-        func index(of names: [String]) -> Int? {
+        public func index(of names: [String]) -> Int? {
             for name in names {
                 if let index = indexByName[Header.normalize(name)] { return index }
             }
@@ -64,13 +64,13 @@ enum CSVTable {
         ///   - fields: The record's fields.
         /// - Returns: The raw field, `""` when the record is too short for
         ///   it, or `nil` when the header has no such column.
-        func value(_ names: [String], in fields: [String]) -> String? {
+        public func value(_ names: [String], in fields: [String]) -> String? {
             guard let index = index(of: names) else { return nil }
             return index < fields.count ? fields[index] : ""
         }
 
         /// Trimmed, lowercased, spaces as underscores.
-        static func normalize(_ name: String) -> String {
+        public static func normalize(_ name: String) -> String {
             name.trimmingCharacters(in: .whitespacesAndNewlines)
                 .lowercased()
                 .replacingOccurrences(of: " ", with: "_")
@@ -81,13 +81,13 @@ enum CSVTable {
 
     /// Joins escaped rows into a CSV document ending with a newline.
     /// - Parameter rows: The rows, header first.
-    static func document(_ rows: [[String]]) -> String {
+    public static func document(_ rows: [[String]]) -> String {
         rows.map { $0.map(escape).joined(separator: ",") }.joined(separator: "\n") + "\n"
     }
 
     /// RFC 4180 field escape: wrap in quotes if the field contains a comma,
     /// quote, or newline; double any embedded quotes.
-    static func escape(_ field: String) -> String {
+    public static func escape(_ field: String) -> String {
         let needsQuoting = field.contains(",") || field.contains("\"") || field.contains("\n") || field.contains("\r")
         guard needsQuoting else { return field }
         return "\"\(field.replacingOccurrences(of: "\"", with: "\"\""))\""
@@ -98,7 +98,7 @@ enum CSVTable {
     /// Tokenizes a CSV document into records, handling RFC 4180 quoted
     /// fields with embedded commas, quotes, and newlines. A leading
     /// byte-order mark is dropped.
-    static func tokenize(_ csv: String) -> [Record] {
+    public static func tokenize(_ csv: String) -> [Record] {
         var records: [Record] = []
         var currentFields: [String] = []
         var currentField = ""
@@ -167,7 +167,7 @@ enum CSVTable {
     /// - Parameters:
     ///   - raw: The field text, or `nil` when the column is absent.
     ///   - default: The value for an absent or blank field.
-    static func bool(_ raw: String?, default defaultValue: Bool) -> Bool {
+    public static func bool(_ raw: String?, default defaultValue: Bool) -> Bool {
         let trimmed = (raw ?? "").trimmingCharacters(in: .whitespaces).lowercased()
         if trimmed.isEmpty { return defaultValue }
         if ["true", "yes", "1"].contains(trimmed) { return true }
@@ -176,7 +176,7 @@ enum CSVTable {
     }
 
     /// A trimmed field, or `nil` when absent or blank.
-    static func nonEmpty(_ raw: String?) -> String? {
+    public static func nonEmpty(_ raw: String?) -> String? {
         guard let trimmed = raw?.trimmingCharacters(in: .whitespaces), !trimmed.isEmpty else { return nil }
         return trimmed
     }

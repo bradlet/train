@@ -1,6 +1,6 @@
 //
 //  LiftMetric.swift
-//  Train
+//  TrainCore
 //
 //  The one number a lift is tracked by: weight, reps, time, or distance. Each
 //  lift declares a primary metric (library JSON or the custom-exercise form),
@@ -16,21 +16,21 @@
 import Foundation
 
 /// What a lift's single recorded number measures.
-enum LiftMetric: String, Codable, CaseIterable, Identifiable, Sendable {
+public enum LiftMetric: String, Codable, CaseIterable, Identifiable, Sendable {
     case weight
     case reps
     case time
     case distance
 
-    var id: String { rawValue }
+    public var id: String { rawValue }
 
     /// Yards per mile.
-    static let yardsPerMile: Double = 1760
+    public static let yardsPerMile: Double = 1760
     /// Metres per mile.
-    static let metersPerMile: Double = 1609.344
+    public static let metersPerMile: Double = 1609.344
 
     /// Label for pickers, e.g. "Weight".
-    var displayName: String {
+    public var displayName: String {
         switch self {
         case .weight: return "Weight"
         case .reps: return "Reps"
@@ -40,7 +40,7 @@ enum LiftMetric: String, Codable, CaseIterable, Identifiable, Sendable {
     }
 
     /// SF Symbol representing the metric.
-    var systemImage: String {
+    public var systemImage: String {
         switch self {
         case .weight: return "scalemass"
         case .reps: return "repeat"
@@ -51,14 +51,14 @@ enum LiftMetric: String, Codable, CaseIterable, Identifiable, Sendable {
 
     /// Whether a record of this metric also names a `LiftMeasurement`
     /// (max / average / …). Only weight and reps vary across sets.
-    var usesMeasurement: Bool {
+    public var usesMeasurement: Bool {
         self == .weight || self == .reps
     }
 
     /// Display unit suffix for value entry, e.g. "lb", "reps", "m". Time is
     /// entered as minutes and seconds, so it has no single suffix.
     /// - Parameter metric: Whether the user prefers metric units.
-    func unitLabel(metric: Bool) -> String {
+    public func unitLabel(metric: Bool) -> String {
         switch self {
         case .weight: return metric ? "kg" : "lb"
         case .reps: return "reps"
@@ -70,7 +70,7 @@ enum LiftMetric: String, Codable, CaseIterable, Identifiable, Sendable {
     /// The ± stepper increment in display units: 5 lb / 2.5 kg, 1 rep,
     /// 15 seconds, 10 yd / 10 m.
     /// - Parameter metric: Whether the user prefers metric units.
-    func stepIncrement(metric: Bool) -> Double {
+    public func stepIncrement(metric: Bool) -> Double {
         switch self {
         case .weight: return metric ? 2.5 : 5
         case .reps: return 1
@@ -84,7 +84,7 @@ enum LiftMetric: String, Codable, CaseIterable, Identifiable, Sendable {
     /// - Parameters:
     ///   - stored: Value in the internal unit.
     ///   - metric: Whether the user prefers metric units.
-    func displayValue(fromStored stored: Double, metric: Bool) -> Double {
+    public func displayValue(fromStored stored: Double, metric: Bool) -> Double {
         switch self {
         case .weight: return stored.toDisplayWeight(metric: metric)
         case .reps, .time: return stored
@@ -96,7 +96,7 @@ enum LiftMetric: String, Codable, CaseIterable, Identifiable, Sendable {
     /// - Parameters:
     ///   - display: Value in the display unit.
     ///   - metric: Whether the value was entered in metric units.
-    func storedValue(fromDisplay display: Double, metric: Bool) -> Double {
+    public func storedValue(fromDisplay display: Double, metric: Bool) -> Double {
         switch self {
         case .weight: return display.fromDisplayWeight(metric: metric)
         case .reps, .time: return display
@@ -109,7 +109,7 @@ enum LiftMetric: String, Codable, CaseIterable, Identifiable, Sendable {
     /// - Parameters:
     ///   - value: Value in the internal unit, or `nil` for "done".
     ///   - metric: Whether to display in metric units.
-    func formatted(_ value: Double?, metric: Bool) -> String {
+    public func formatted(_ value: Double?, metric: Bool) -> String {
         guard let value else { return "Done" }
         switch self {
         case .weight:
@@ -127,7 +127,7 @@ enum LiftMetric: String, Codable, CaseIterable, Identifiable, Sendable {
 
     /// Formats whole seconds as "m:ss", or "h:mm:ss" from an hour up.
     /// - Parameter seconds: Non-negative duration in seconds.
-    static func formattedClock(seconds: Int) -> String {
+    public static func formattedClock(seconds: Int) -> String {
         let total = Swift.max(seconds, 0)
         let hours = total / 3600
         let minutes = (total % 3600) / 60

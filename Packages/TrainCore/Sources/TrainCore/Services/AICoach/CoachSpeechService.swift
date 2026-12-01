@@ -1,6 +1,6 @@
 //
 //  CoachSpeechService.swift
-//  Train
+//  TrainCore
 //
 //  Speech-to-text for the coach composer, plus the pure merge of dictated
 //  text into whatever the athlete already typed.
@@ -15,7 +15,7 @@ import Foundation
 /// SFSpeechRecognizer, the stub keeps previews and UI tests deterministic.
 /// Injected via `@Environment(\.coachSpeech)`.
 @MainActor
-protocol CoachSpeechService: AnyObject {
+public protocol CoachSpeechService: AnyObject {
     /// The running transcription for the current (or last) session.
     var transcript: String { get }
     /// Whether the microphone is currently capturing.
@@ -34,11 +34,11 @@ protocol CoachSpeechService: AnyObject {
 }
 
 /// Pure merge of dictated text with what was already in the composer.
-enum VoiceDraft {
+public enum VoiceDraft {
     /// Appends the live transcript to the draft as it stood when recording
     /// began. Exactly one space joins them; a blank transcript returns the
     /// prefix untouched so starting the mic never rewrites typed text.
-    static func compose(prefix: String, transcript: String) -> String {
+    public static func compose(prefix: String, transcript: String) -> String {
         let spoken = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !spoken.isEmpty else { return prefix }
         let typed = prefix.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -52,16 +52,16 @@ enum VoiceDraft {
 ///
 /// The chat view owns the timers; this owns what they decide, so the rules
 /// are unit-testable without a microphone or a clock.
-enum VoiceAutoSend {
+public enum VoiceAutoSend {
     /// How long the transcript must sit unchanged after speech before the
     /// capture ends and the draft sends.
-    static let silenceWindow: Duration = .milliseconds(1500)
+    public static let silenceWindow: Duration = .milliseconds(1500)
     /// How long to listen without hearing anything before giving up — so a
     /// pocketed tap doesn't hold the microphone open.
-    static let noSpeechTimeout: Duration = .seconds(8)
+    public static let noSpeechTimeout: Duration = .seconds(8)
 
     /// What a quiet spell during capture means.
-    enum CaptureAction: Equatable {
+    public enum CaptureAction: Equatable {
         /// Not quiet long enough yet.
         case keepListening
         /// The athlete spoke and then paused: end capture, then send.
@@ -73,7 +73,7 @@ enum VoiceAutoSend {
     /// How long the capture should wait, from the latest transcript change,
     /// before re-deciding with `captureAction`.
     /// - Parameter transcript: The live transcript.
-    static func quietWindow(for transcript: String) -> Duration {
+    public static func quietWindow(for transcript: String) -> Duration {
         isBlank(transcript) ? noSpeechTimeout : silenceWindow
     }
 
@@ -81,7 +81,7 @@ enum VoiceAutoSend {
     /// - Parameters:
     ///   - transcript: The live transcript.
     ///   - quietFor: How long the transcript has gone unchanged.
-    static func captureAction(transcript: String, quietFor: Duration) -> CaptureAction {
+    public static func captureAction(transcript: String, quietFor: Duration) -> CaptureAction {
         if isBlank(transcript) {
             return quietFor >= noSpeechTimeout ? .giveUp : .keepListening
         }
@@ -97,14 +97,14 @@ enum VoiceAutoSend {
     ///     draft hasn't been sent or abandoned yet.
     ///   - isRecording: Whether dictation is still capturing.
     ///   - canSend: Whether the coach can take a message right now.
-    static func shouldSend(draft: String, isArmed: Bool, isRecording: Bool, canSend: Bool) -> Bool {
+    public static func shouldSend(draft: String, isArmed: Bool, isRecording: Bool, canSend: Bool) -> Bool {
         isArmed && !isRecording && canSend && !isBlank(draft)
     }
 
     /// Whether an armed draft is finished and only waiting on the coach,
     /// which the composer surfaces as "Sends when your coach is ready".
     /// - Parameters: See `shouldSend`.
-    static func isWaitingForCoach(draft: String, isArmed: Bool, isRecording: Bool, canSend: Bool) -> Bool {
+    public static func isWaitingForCoach(draft: String, isArmed: Bool, isRecording: Bool, canSend: Bool) -> Bool {
         isArmed && !isRecording && !canSend && !isBlank(draft)
     }
 

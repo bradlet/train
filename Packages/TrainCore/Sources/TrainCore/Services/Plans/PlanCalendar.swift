@@ -1,6 +1,6 @@
 //
 //  PlanCalendar.swift
-//  Train
+//  TrainCore
 //
 //  Pure week math for an applied plan (#33). A plan week's position is
 //  `startDate + 7·week + Σ shifts that apply to it`. A session remembers its
@@ -13,7 +13,7 @@
 import Foundation
 
 /// Where a date falls relative to a plan's weeks.
-enum PlanWeekPosition: Equatable {
+public enum PlanWeekPosition: Equatable {
     /// Before the plan's first week.
     case before
     /// Inside plan week `n` (0-based).
@@ -24,49 +24,49 @@ enum PlanWeekPosition: Equatable {
     case after
 }
 
-struct PlanCalendar: Equatable {
+public struct PlanCalendar: Equatable {
     /// The first day of plan week 0, as originally laid out.
-    let startDate: Date
+    public let startDate: Date
     /// Number of weeks, or 0 (or less) for a plan that repeats forever.
-    let lengthWeeks: Int
+    public let lengthWeeks: Int
     /// Plan-wide nudges, oldest first.
-    let shifts: [PlanShift]
+    public let shifts: [PlanShift]
 
     /// Creates a calendar; `startDate` is normalised to the start of its day.
-    init(startDate: Date, lengthWeeks: Int, shifts: [PlanShift] = []) {
+    public init(startDate: Date, lengthWeeks: Int, shifts: [PlanShift] = []) {
         self.startDate = startDate.startOfDay
         self.lengthWeeks = lengthWeeks
         self.shifts = shifts
     }
 
     /// Upper bound on weeks searched for a plan that repeats forever (~10 years).
-    static let steadySearchLimit = 520
+    public static let steadySearchLimit = 520
 
     /// Whether the plan repeats forever.
-    var isSteady: Bool { lengthWeeks <= 0 }
+    public var isSteady: Bool { lengthWeeks <= 0 }
 
     /// Total days plan week `week` has been moved by nudges.
-    func shiftDays(forWeek week: Int) -> Int {
+    public func shiftDays(forWeek week: Int) -> Int {
         shifts.filter { $0.fromWeek <= week }.reduce(0) { $0 + $1.days }
     }
 
     /// The first day of plan week `week`, after nudges.
-    func weekStart(_ week: Int) -> Date {
+    public func weekStart(_ week: Int) -> Date {
         Self.adding(days: 7 * week + shiftDays(forWeek: week), to: startDate)
     }
 
     /// The date a session on plan week `week`, day `dayOffset` (0–6) belongs on.
-    func expectedDate(week: Int, dayOffset: Int) -> Date {
+    public func expectedDate(week: Int, dayOffset: Int) -> Date {
         Self.adding(days: dayOffset, to: weekStart(week))
     }
 
     /// Whether a session dated `date` sits somewhere other than its plan slot.
-    func isMoved(date: Date, week: Int, dayOffset: Int) -> Bool {
+    public func isMoved(date: Date, week: Int, dayOffset: Int) -> Bool {
         date.startOfDay != expectedDate(week: week, dayOffset: dayOffset)
     }
 
     /// The plan week containing `date`, or where it falls outside the weeks.
-    func position(of date: Date) -> PlanWeekPosition {
+    public func position(of date: Date) -> PlanWeekPosition {
         let day = date.startOfDay
         guard day >= weekStart(0) else { return .before }
         let limit = isSteady ? Self.steadySearchLimit : lengthWeeks
@@ -79,14 +79,14 @@ struct PlanCalendar: Equatable {
     }
 
     /// The plan week containing `date`, or `nil` outside the plan's weeks.
-    func weekIndex(containing date: Date) -> Int? {
+    public func weekIndex(containing date: Date) -> Int? {
         if case .week(let week) = position(of: date) { return week }
         return nil
     }
 
     /// Whether nudging weeks `fromWeek…` by `days` keeps every week in order
     /// (no week would start before the previous one has ended).
-    func canShift(fromWeek: Int, byDays days: Int) -> Bool {
+    public func canShift(fromWeek: Int, byDays days: Int) -> Bool {
         guard fromWeek >= 0, days != 0 else { return false }
         guard days < 0, fromWeek > 0 else { return true }
         let previousEnd = Self.adding(days: 7, to: weekStart(fromWeek - 1))
@@ -94,23 +94,23 @@ struct PlanCalendar: Equatable {
     }
 
     /// A copy with one more nudge.
-    func shifted(fromWeek: Int, byDays days: Int) -> PlanCalendar {
+    public func shifted(fromWeek: Int, byDays days: Int) -> PlanCalendar {
         PlanCalendar(startDate: startDate, lengthWeeks: lengthWeeks, shifts: shifts + [PlanShift(fromWeek: fromWeek, days: days)])
     }
 
     /// The last day of the plan (inclusive), or `nil` for a steady plan.
-    var endDate: Date? {
+    public var endDate: Date? {
         guard !isSteady else { return nil }
         return Self.adding(days: 6, to: weekStart(lengthWeeks - 1))
     }
 
     /// Calendar-day arithmetic that stays on day boundaries across DST.
-    static func adding(days: Int, to date: Date) -> Date {
+    public static func adding(days: Int, to date: Date) -> Date {
         Calendar.current.date(byAdding: .day, value: days, to: date.startOfDay) ?? date
     }
 
     /// Whole days from `from` to `to`, by calendar day.
-    static func days(from: Date, to: Date) -> Int {
+    public static func days(from: Date, to: Date) -> Int {
         Calendar.current.dateComponents([.day], from: from.startOfDay, to: to.startOfDay).day ?? 0
     }
 }
