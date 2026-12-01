@@ -126,7 +126,7 @@ flowchart LR
 ```
 
 `ExerciseLibraryProvider` is an async-throwing protocol
-(`Services/ExerciseLibrary/ExerciseLibraryProvider.swift`). The app's default is a
+(`TrainCore/Services/ExerciseLibrary/ExerciseLibraryProvider.swift`). The app's default is a
 composite over just the bundled provider; enabling a server catalog is one line —
 append the new provider to the composite's array. Merging is by `id`, with later
 providers overriding earlier ones, so the server can both add new exercises and
@@ -207,7 +207,7 @@ sequenceDiagram
 
 ### The weekly loop (#15)
 
-All three rules are pure functions in `Services/Strength/StrengthWeek.swift`, and the
+All three rules are pure functions in `TrainCore/Services/Strength/StrengthWeek.swift`, and the
 week follows the athlete's week-start setting (`@Environment(\.weekStartDay)`).
 
 - **Checkmarks.** `StrengthWeek.recordsBySlot` gives each card's latest record dated this
@@ -325,7 +325,7 @@ Planned extension points, in the order they were designed in:
    (`update_strength_exercise`). A natural next step is recording lifts by
    chat — the one write path the coach still can't touch.
 4. **Library growth.** The bundled catalog
-   (`Resources/StrengthExerciseLibrary.json`, 100 exercises) is a plain JSON array —
+   (`TrainCore/Resources/StrengthExerciseLibrary.json`, 100 exercises) is a plain JSON array —
    adding entries is a data change, not a code change. `LibraryExercise` keeps
    `equipment`/`difficulty` as free-form strings for forward compatibility.
 5. **Richer records.** New `StrengthRecord` / `StrengthLift` fields must be

@@ -243,7 +243,7 @@ An athlete who doesn't like a planned movement swaps it with **Replace Lift…**
 - **Refused:** a lift or group the same day already plans (active section) is refused, with a notice and never a duplicate.
 
 ### Preset format
-One schema-versioned JSON file per preset, `Train/Resources/plan-<id>.json`. Cardio is written **explicitly per week** (race plans are irregular; the plan you read is the plan you get). Strength is a base week with per-item progression rules and the §7 phase coupling. Presets carry promo copy (tagline, summary, good fit / not for), prerequisites, and links to the research doc. Presets never invent weights: strength targets come from the athlete's own records, else the card is trend-only.
+One schema-versioned JSON file per preset, `TrainCore/Resources/plan-<id>.json`. Cardio is written **explicitly per week** (race plans are irregular; the plan you read is the plan you get). Strength is a base week with per-item progression rules and the §7 phase coupling. Presets carry promo copy (tagline, summary, good fit / not for), prerequisites, and links to the research doc. Presets never invent weights: strength targets come from the athlete's own records, else the card is trend-only.
 
 The applied preset is **snapshotted** on the `TrainingPlan`, so an app update never changes a running plan.
 

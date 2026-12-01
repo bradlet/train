@@ -1,6 +1,6 @@
 # Training Plan Research: Endurance, Strength and Hybrid
 
-> Status: research dump for #10 (2026-11-30). It informs the bundled presets in `Train/Resources/plan-*.json` and the `PresetHallmarks` lint (§4).
+> Status: research dump for #10 (2026-11-30). It informs the bundled presets in `Packages/TrainCore/Sources/TrainCore/Resources/plan-*.json` and the `PresetHallmarks` lint (§4).
 > Every claim links to its source. Book summaries describe the books' **principles** in our own words. The presets are **original plans built on those principles, never copies** of the published schedules.
 > Evidence strength varies. Each section says when a guideline is coaching practice rather than a trial result.
 

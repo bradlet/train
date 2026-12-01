@@ -120,7 +120,7 @@ erDiagram
 
 ### Exercise
 
-**File:** `Models/Exercise.swift`
+**File:** `TrainCore/Models/Exercise.swift`
 
 An Exercise represents a **single training activity** — planned, recorded, or both. The planning fields always apply; once the activity has been performed, the recorded-only data lives in the nested `workout` value object. Think of it as a calendar event ("5K Run on Monday") that carries its own completion record once done.
 
@@ -148,7 +148,7 @@ An Exercise represents a **single training activity** — planned, recorded, or 
 
 ### Workout
 
-**File:** `Models/Workout.swift`
+**File:** `TrainCore/Models/Workout.swift`
 
 A Workout holds the **recorded-instance data** for an Exercise — the metrics that only exist once the activity has actually been performed. It is **not** a SwiftData `@Model`: it is a plain `Codable` value `struct` persisted inline on its `Exercise` as JSON in a private `workoutData: Data?` column (CloudKit mirrors it as a blob; no separate table). It is deliberately **not** stored as a `Workout?` Codable composite attribute: SwiftData's composite decoder `fatalError`s when fetching an optional value struct. The activity's date, name, and type live on the owning `Exercise`.
 
@@ -185,7 +185,7 @@ When the coach serializes recent workouts into its prompt (see `Packages/AICoach
 
 ### FavoriteWorkout
 
-**File:** `Models/FavoriteWorkout.swift`
+**File:** `TrainCore/Models/FavoriteWorkout.swift`
 
 A saved aerobic workout preset. Picking one pre-fills the record (quick add) and schedule sheets with its identity and targets. It is a preset, not a workout: it has no relationship to `Exercise`, carries no date, notes or ratings, and is not exported to Google Sheets.
 
@@ -200,13 +200,13 @@ A saved aerobic workout preset. Picking one pre-fills the record (quick add) and
 | `sortOrder` | `Int` | `0` | Manual order (drag to reorder); ties break on `createdAt`. |
 | `createdAt` | `Date` | `Date()` | Creation timestamp. |
 
-Conversion to form state (display units, h/m/s) goes through `FavoriteFormValues`, and every mutation through `FavoriteWorkoutEditor` (`Services/Favorites/FavoriteWorkoutEditor.swift`).
+Conversion to form state (display units, h/m/s) goes through `FavoriteFormValues`, and every mutation through `FavoriteWorkoutEditor` (`TrainCore/Services/Favorites/FavoriteWorkoutEditor.swift`).
 
 ---
 
 ### ImportBatch
 
-**File:** `Models/ImportBatch.swift`
+**File:** `TrainCore/Models/ImportBatch.swift`
 
 One entry in the import log (#21): where an import came from (`source`, a `ConnectionID`), when it ran, and how many cardio workouts and strength sessions it added or skipped as duplicates. Every `Exercise` and `StrengthRecord` the import created carries its `id` as `importBatchID`. Written and undone only through `TrainingImporter`; see [CONNECTIONS.md](CONNECTIONS.md#architecture-21).
 
@@ -214,7 +214,7 @@ One entry in the import log (#21): where an import came from (`source`, a `Conne
 
 ### AppConfiguration
 
-**File:** `Models/AppConfiguration.swift`
+**File:** `TrainCore/Models/AppConfiguration.swift`
 
 A **singleton** preferences record. The app creates exactly one instance on first launch and reads it reactively. Units and week start are edited in the Settings screen (`Views/Settings/SettingsView.swift`); Google Sheets sync is configured in Settings → Data.
 
@@ -233,7 +233,7 @@ A **singleton** preferences record. The app creates exactly one instance on firs
 
 ### ExerciseType
 
-**File:** `Models/ExerciseType.swift`
+**File:** `TrainCore/Models/ExerciseType.swift`
 
 This is a Swift `enum` — **not a database table**. It's stored inline as a `String` column on the Exercise table.
 
@@ -349,7 +349,7 @@ UI input (miles or km) ──► Conversion at save ──► Storage (miles)
                            distance / 1.60934 (if metric)
 ```
 
-The conversion factor is `1 mile = 1.60934 km`. Conversion functions live in `Extensions/Double+Distance.swift`. The metric preference is read from the SwiftUI environment (`@Environment(\.useMetricUnits)`) which is set by `ContentView` based on `AppConfiguration`.
+The conversion factor is `1 mile = 1.60934 km`. Conversion functions live in `TrainCore/Extensions/Double+Distance.swift`. The metric preference is read from the SwiftUI environment (`@Environment(\.useMetricUnits)`) which is set by `ContentView` based on `AppConfiguration`.
 
 ---
 

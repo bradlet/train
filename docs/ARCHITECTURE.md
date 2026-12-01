@@ -6,17 +6,32 @@ Train uses a flat-layered architecture with SwiftUI + SwiftData. There are no Vi
 
 ## Layers
 
+```mermaid
+flowchart TB
+    subgraph App["Train (iOS app target)"]
+        Views["Views/ — SwiftUI by tab: Home, AerobicTraining, Strength, History, Plans, Settings, Shared"]
+        Config["Config/ — ModelContainerFactory (CloudKit), environment keys, UITestFixtures"]
+        AppServices["Services/ — AI coach adapter, SyncEngine, Google Sheets, HealthKit import"]
+        Style["Models/ — app-side styling of core types (colours)"]
+    end
+    subgraph Core["Packages/TrainCore — logic + data model, swift test on the Mac"]
+        CoreModels["Models/ — @Model classes, value types, TrainSchema"]
+        CoreServices["Services/ — strength, plans, placement, CSV + import, planner, library"]
+        CorePres["Presentation/ — chart bucketing, week mileage, pagination, plan copy"]
+        CoreExt["Extensions/ — Date+Week, distance/weight formatting"]
+        Res["Resources/ — plan presets, exercise library, movement groups"]
+    end
+    ACC["Packages/AICoachCore — prompt builder, coaching types"]
+    ACR["Packages/AICoachRuntime — MLX model runtime"]
+    Evals["Evals/ — coach-eval CLI, real model on Metal"]
+    App --> Core
+    App --> ACC
+    App --> ACR
+    Evals --> ACC
+    Evals --> ACR
 ```
-Packages/AICoachCore/      Shared library: prompt builder, coaching types, formatters, GenerationConfig
-Evals/                     AI coach evals: coach-eval CLI + CoachEvalKit, real model on Metal
-Models/                    @Model classes, enums (data layer)
-Config/                    ModelContainer setup, environment keys (infrastructure)
-Extensions/                Date arithmetic, formatting (utilities)
-Services/                  Protocol-based services (AI coach, exercise planner, exercise library,
-                           Google Sheets sync, HealthKit import, CSV)
-Views/                     SwiftUI views grouped by tab: Home, AerobicTraining, Strength, History,
-                           Settings, plus Shared building blocks (presentation)
-```
+
+**TrainCore** imports only Foundation, SwiftData and CoreGraphics, so everything in it builds and tests with `swift test` on any Mac. UI, platform frameworks and `@Observable` services stay in the app. When a type needs both, it is split: the type lives in TrainCore and its colours or environment key live in the app. The app sees TrainCore everywhere through one `@_exported import` (`Train/TrainCoreExports.swift`). Contributor guide: [CORE_GUIDE.md](CORE_GUIDE.md).
 
 ## Data Models
 

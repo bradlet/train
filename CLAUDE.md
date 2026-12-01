@@ -20,7 +20,11 @@ An **opinionated** training app for planning, scheduling, and tracking athletic 
 # Build app
 xcodebuild -scheme Train -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build
 
-# Run app unit tests
+# Run TrainCore tests — the app's logic + data model, on the Mac, no simulator (~800 tests, <1 s)
+cd Packages/TrainCore && swift test
+cd Packages/TrainCore && swift test --filter PlanCalendarTests   # one suite
+
+# Run app unit tests (app/platform code only; needs the simulator)
 xcodebuild test -scheme Train -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:"TrainTests"
 
 # Run Cardio → Progress (former History tab) functional UI tests
@@ -55,6 +59,7 @@ Check a change by previewing with `--output` at full size *and* downscaled to ~6
 ## Architecture
 The AI coach has a full contributor guide in `docs/AI_COACH.md`, and its evals have `docs/EVALS_GUIDE.md` — keep both in step with the coach notes below.
 
+- **TrainCore holds the app's logic and data model** (`Packages/TrainCore`; contributor guide `docs/CORE_GUIDE.md`, written for engineers new to Swift — update its examples when the code they cite changes). Every `@Model`, the value types, and the pure rules (strength, plans, placement, CSV/import, progress maths) live there, so their tests run with `swift test` on the Mac. **TrainCore may import only Foundation, SwiftData and CoreGraphics** (`ImportBoundaryTests` enforces it): views, colours, `EnvironmentKey`s, HealthKit, networking and `@Observable` services stay in `Train/`. When a type needs both, split it: the type in TrainCore, its UI in an app extension (`ExerciseType+Style.swift`, `PlanPerformance+Style.swift`) and its environment key in `Train/Config/*Environment.swift`. The app sees TrainCore everywhere through one `@_exported import TrainCore` (`Train/TrainCoreExports.swift`). What the app calls must be `public`, including an explicit `public init` for a struct the app constructs (memberwise inits are internal). Resources (`plan-*.json`, the exercise library, movement groups) are TrainCore resources: load them through `Bundle.module` / `TrainCore.bundle`, never `Bundle.main`. `TrainSchema.modelTypes` is the one schema list; `ModelContainerFactory` (CloudKit, launch arguments) stays in the app and builds on it. TrainCore is linked into the **Train target only**: TrainTests runs inside the app and reaches TrainCore through `@testable import Train`, so linking it there too would load two copies of every type. `SchemaPinTests` pins every CloudKit entity and stored property name: adding a property means updating the pin, and a failure on an existing name is a rename or removal, which must not ship.
 - **App structure (#12)**: tabs are Home · Cardio · Strength. `CardioView` and `StrengthView` own each tab's `NavigationStack` and a `TrainingSegmentPicker` (Plan | Progress) in the bar; the segments are `AerobicTrainingView` (Cardio → Plan), `HistoryView` (Cardio → Progress), `StrengthTrainingView` (Strength → Plan) and `StrengthProgressView` (Strength → Progress, #16). `StrengthView`'s stack resolves every `StrengthProgressRoute` (lift / group), so lift and group screens push the same way from either segment. Segment views never wrap themselves in a `NavigationStack`; they add toolbar items to the host's. Every tab gets the Settings gear via `.settingsToolbarButton()` (it also carries the Sheets-sync status dot, `SettingsBadge`), and import/export/sync live in **Settings → Connections** (`ConnectionsView`, #23): a card per connection (Google Sheets, CSV with auto-export, Apple Health with a "Using a Garmin watch?" tip) plus import history with Undo. A paused auto-export target shows one dismissible Home banner (`ConnectionAlert`, never a modal), and each Progress segment has a one-kind CSV export (`.progressCSVExport`).
 - **No ViewModels** — `@Query` in top-level views only (`HomeView`, `AerobicTrainingView`, `StrengthTrainingView`, `HistoryView`, `StrengthProgressView`, `SettingsView`, `ContentView`, plus the pushed `LiftDetailView`/`GroupProgressView`/`ConnectionsView`, which own their own query so they stay live wherever they're pushed from; the tab hosts `CardioView`/`StrengthView` own no queries). Child views receive data as `let` parameters. App-scope observable state that isn't a ViewModel (owns no queries, makes no view decisions) is a `@MainActor @Observable` service injected via `@Environment` — see `SyncEngine`, `GoogleSheetsTarget` and `CoachChatStore`.
 - **Models**: `Exercise` (a planned and/or recorded activity), `Workout` (its recorded actuals — a Codable value JSON-encoded on the exercise, not a `@Model`), `StrengthExercise` (strength board card — a *slot* for a lift), `StrengthLift` (a lift's identity + primary metric), `StrengthRecord` (one recorded strength session), `UserLibraryExercise` (custom library entries), `UserMovementGroup` (the athlete's movement groups and edited built-ins), `StrengthTargetChange` (target changelog), `FavoriteWorkout` (saved aerobic presets), `ImportBatch` (import log, #21), `AppConfiguration` (preferences), `ExerciseType` (enum)
@@ -67,7 +72,7 @@ The AI coach has a full contributor guide in `docs/AI_COACH.md`, and its evals h
 - **A group card records its member, never `slot.liftKey`** (#24). `StrengthExercise.groupID` makes a card plan a movement group. Built-ins ship in `StrengthMovementGroups.json` but are only the **default starting set**: the athlete owns every group, defaults included, and lists show them all together by name. The athlete's groups, their edits to defaults (copy-on-write, same id) and deleted defaults (a tombstone row, `UserMovementGroup.isTombstone`, never `isDeleted`, which `PersistentModel` already owns) are `UserMovementGroup` rows, written only through `MovementGroupStore`. Read groups through `StrengthSlotResolver.orderedGroups`/`groups(in:)`, never `MovementGroupCatalog.merged` on raw rows, which would resurrect tombstones. `MovementGroupStore.delete` turns every card planning the group into its up-next lift (plan kept, records untouched); `restoreDefaults` clears the tombstones. Groups are managed in `MovementGroupsView` (Strength → More → Movement Groups). Rotation is pure and stored nowhere (`GroupRotation`), apart from the optional per-block hold override. Every save path resolves a `LiftTarget` via `StrengthSlotResolver`; any new recording surface must do the same.
 - **"Log lifts as planned" is strength-only and lives in the strength header** (#26). On Home the button is in Today's *Strength* sub-header, which always shows with it, so it can't read as completing a run. All one-tap logic goes through `PlannedDayLogger`, which values cards via `StrengthPrefill`, exactly like the whole-day sheet. Adjust and "Log with changes…" reopen that sheet pre-ticked rather than duplicating its editor.
 - **Training plans: a plan session keeps its link and its move** (#33, #38, #34, #10; design `docs/planning/TRAINING_PLANS.md` §10). An applied plan is a `TrainingPlan` row (preset snapshot in `specData`, `startDate`, `lengthWeeks` with 0 = steady, `rotation`, `parentPlanID`, and a list of **shifts**). Cardio is materialised: `Exercise.planID` + `planWeekIndex` + `planDayOffset`, so `PlanCalendar.expectedDate` says where a session belongs and `isMoved` spots one the athlete dragged. Moving one session only changes its date; **never clear the link**. A plan-wide nudge (`PlanShifter.nudge`) appends a shift and adds the same delta to every *unrecorded* session from week k, so moved sessions keep their move. Missed-week "Repeat" uses the same primitive, and attached plans follow their parent. Strength stays a computed template: plan cards carry `planID` + `planItemID`, and `StrengthPlanWeek` (`@Environment(\.strengthPlanWeek)`, built in `ContentView`) computes each week's sets, reps and target from base + `ProgressionRule` + phase rule + light week + `PlanWeekOverride`. It feeds `StrengthTargets.weekTarget(…planWeek:)` on every save path, which also stamps `StrengthRecord.planID/planWeekIndex`. A card's `targetValue` is the plan's week-0 target, seeded from the athlete's own records (**presets never invent weights**). Apply adopts the athlete's matching cards ("Make this a block"), then inserts through `StrengthBoardInserter`. Stopping or settling freezes the computed week into the cards (`PlanTransitions`), so nothing jumps backwards. **Replace Lift…** swaps a plan card's lift or group in place through `PlanCardReplacer`: the link and prescription stay, the target is rebased so this week asks for the new lift's last value, and the plan snapshot learns the swap so Run it again keeps it. One active plan per track.
-- **Presets are bundled JSON, one level each, never scaled.** `Train/Resources/plan-<id>.json` (un-ignored in `.gitignore`), loaded by `PlanCatalog`, written to `PlanPreset` (schema v1). Cardio is explicit per week; strength is a base week plus rules. Days count from the athlete's week start. Each preset has a plain-text `persona` line saying who would want it (shown under the tagline via `personaLine`; required by the validator); the endurance / strength / hybrid mix is `category`, computed from `disciplines`. Hybrid presets fall back on the §7 coupling (`HybridPlanCoupling.defaultRules`: maintain at peak, one light day in the taper, primer in race week). Every preset must pass `PresetValidator` (structure) and `PresetHallmarks` (the research rules in `docs/research/TRAINING_PLAN_RESEARCH.md` §4, per level). The unit tests run both over the bundle. The preview and Apply share `PlanMaterializer`, and the preview's notes come from `PlacementRules`, never in pressure colours. Book-derived plans are original, never copies of the books' schedules.
+- **Presets are bundled JSON, one level each, never scaled.** `TrainCore/Resources/plan-<id>.json` loaded by `PlanCatalog` from TrainCore's bundle, written to `PlanPreset` (schema v1). Cardio is explicit per week; strength is a base week plus rules. Days count from the athlete's week start. Each preset has a plain-text `persona` line saying who would want it (shown under the tagline via `personaLine`; required by the validator); the endurance / strength / hybrid mix is `category`, computed from `disciplines`. Hybrid presets fall back on the §7 coupling (`HybridPlanCoupling.defaultRules`: maintain at peak, one light day in the taper, primer in race week). Every preset must pass `PresetValidator` (structure) and `PresetHallmarks` (the research rules in `docs/research/TRAINING_PLAN_RESEARCH.md` §4, per level). The unit tests run both over the bundle. The preview and Apply share `PlanMaterializer`, and the preview's notes come from `PlacementRules`, never in pressure colours. Book-derived plans are original, never copies of the books' schedules.
 - **"My training" is per-type by default, per-exercise by override** (#17). `AppConfiguration.trainingExcludedTypes` (Settings → My Training; walks and hikes are excluded on a fresh install) seeds `Exercise.countsTowardTraining` for every new exercise: forms, Health import, coach-added sessions. A form's toggle follows a type change only when the athlete hasn't overridden it (`TrainingInclusion.toggle`). Changing a type's default asks whether to rewrite past workouts. The Swift name is `countsTowardTraining`, but it is a computed property over the stored `countsTowardMileage` (see the CloudKit rename rule). CSV carries it as `counts_toward_training` (a missing column counts). Strength has the same per-lift opt-out (`StrengthLift.countsTowardTraining`). Cardio → Progress is narrowed by one sticky `TrainingScope` (Training · All · the athlete's pinned family/type pills, chosen with ✎ via `ProgressPills`), and the scope alone decides what counts: Training applies inclusion, All is every cardio workout, and family/type pills narrow All (a Walk pill shows walks that don't count). The aggregations (`WorkoutAggregations`, `SummaryStatsView`) sum exactly what they are given, so never re-filter inclusion there. The Plan header's rings use the same two words (Training / All mileage).
 - **Activity opted out of training progress is visually distinct.** `Exercise.countsTowardTraining == false` surfaces as a hollow calendar dot (via `CalendarDisplayable.countsTowardTraining` → `CalendarDayDot`) and a dimmed History row carrying a "Not training" badge. A day mixing counted and opted-out activity still draws a solid dot — it *was* a training day.
 - **Feeling and perceived exertion are two independent fields**, never one. `Workout.feeling` is 1–5 (Very Weak → Very Strong) and `Workout.perceivedExertion` is RPE 1–10; both are `Int?` with `nil` meaning "not recorded". The AI coach prompt emits each verbatim and omits it when `nil` — there is no inversion or derivation between them (there used to be, and it was wrong). Charts of feeling must plot `nil` as a **gap**, never as `0`. The gap may be spanned by a dashed bridge (`ChartGapStyle.bridge`, #31) because the bridge marks no point.
@@ -100,7 +105,8 @@ The AI coach has a full contributor guide in `docs/AI_COACH.md`, and its evals h
 - New service/logic types → test all public methods and edge cases (empty inputs, boundary values).
 - New prompt/serialization logic → test each output field, metric/imperial variants, omission conditions.
 - Prompt builder tests live in `Packages/AICoachCore/Tests/AICoachCoreTests/PromptBuilderTests.swift`.
-- App-level tests live in `TrainTests/TrainTests.swift`, grouped by `struct` with a `// MARK:` header.
+- **Logic and model tests live in TrainCore** (`Packages/TrainCore/Tests/TrainCoreTests/<same folder as the source>/<Thing>Tests.swift`, one suite per file, `@testable import TrainCore`) and run with `swift test`, no simulator. New pure logic goes in TrainCore with its tests; reach for `TrainTests` only when the code needs the app (views, colours, HealthKit, Sheets, the coach adapter, `@Observable` services).
+- App-level tests live in `TrainTests/TrainTests.swift`, grouped by `struct` with a `// MARK:` header. `BundledResourcesInAppTests` there proves TrainCore's resources ship inside the app.
 - Functional UI tests for multi-step flows live in `TrainUITests/` using `XCTest` + `XCUIApplication` (UI tests stay on XCTest because Swift Testing doesn't integrate with XCUI). They launch the app with `-uiTestSeed` to install an in-memory container + deterministic fixtures via `Config/UITestFixtures.swift`. Add new identifiers via `.accessibilityIdentifier(...)` when introducing testable controls.
 - SwiftData tests that touch a `ModelContext` should use `ModelContext(container)` rather than `container.mainContext` — `mainContext` is `@MainActor`-isolated and crashes under Swift Testing's parallel execution.
 - Do not ship a feature without at least one test per public method.
@@ -108,7 +114,7 @@ The AI coach has a full contributor guide in `docs/AI_COACH.md`, and its evals h
 ## Conventions
 - Swift Testing framework (not XCTest) — use `@Test`, `#expect()`, `import Testing`
 - Header doc comments on all public/internal functions
-- `ModelContainerFactory.makePreviewContainer()` for test and preview contexts
+- `TrainSchema.makeInMemoryContainer()` for test contexts (TrainCore tests); `ModelContainerFactory.makePreviewContainer()` (which wraps it) for previews and app tests
 - Cached `DateFormatter` instances (static lets) — never allocate in computed properties
 - **The strength board never changes the selected day in response to a move.** Dragging a card onto a day chip and the card's "Move to Day" context menu both leave `selectedDay` alone; the chip counts are the feedback. Don't "helpfully" follow the exercise.
 - **Favorites are cardio presets and live only in the cardio record/schedule sheets** — never on Home, so they never read as covering strength. **Favorites pre-fill, they never record.** A `FavoriteWorkout` fills only name, type, targets and counts-toward-mileage; date, notes, ratings and recurrence stay as the athlete set them. Every favorite ↔ form conversion goes through `FavoriteFormValues` and every mutation through `FavoriteWorkoutEditor`. Sheets receive `favorites` as a `let` from `HomeView`/`AerobicTrainingView` — they never query.
@@ -116,23 +122,28 @@ The AI coach has a full contributor guide in `docs/AI_COACH.md`, and its evals h
 - **`SyncEngine` `syncNow()` vs `performSync()` must stay split.** The debounce `Task` calls `performSync()` directly. Calling `syncNow()` from inside the debounce task would `.cancel()` the task on itself, propagating cancellation to the in-flight `URLSession` and surfacing as `CancellationError("cancelled")`. `StubGoogleSheetsAPI.overwriteSheet` calls `Task.checkCancellation()` to catch regressions of this pattern.
 
 ## File Layout
+Paths below are relative to `Train/`, except `TrainCore/…`, which is short for `Packages/TrainCore/Sources/TrainCore/…` (tests mirror it under `Packages/TrainCore/Tests/TrainCoreTests/`).
 ```
 Packages/
   AICoachCore/     Shared library: prompt builder, coaching types, formatters, GenerationConfig
   AICoachRuntime/  Model runtime (MLX): preset, CoachRuntime, Hugging Face loading
+  TrainCore/       The app's logic + data model (swift test on the Mac):
+    Models/          @Model classes, value types, TrainSchema
+    Extensions/      Date+Week, Double+Distance, Double+Weight
+    Services/        Strength, Plans, Connections (records, CSV codecs, importer), ExercisePlanner,
+                     ExerciseLibrary, Favorites, HybridWeek, KeyWorkoutDefaults, TrainingInclusion
+    Presentation/    Pure view-model maths: chart bucketing, week mileage, pagination, plan copy
+    Resources/       plan-*.json presets, exercise library, movement groups
 Evals/           AI coach evals: CoachEvalKit + coach-eval CLI (real model on Metal)
 CoachVoiceWidget/  WidgetKit extension: "talk to your coach" deep-link widget
-Models/          Data models and enums
-Config/          ModelContainer, environment keys (units, aiCoach), UITestFixtures
-Extensions/      Date+Week, Double+Distance (distance, duration, pace formatting)
+Models/          App-side styling of TrainCore types (ExerciseType+Style, MuscleGroup+Style)
+Config/          ModelContainer (CloudKit), environment keys, UITestFixtures
 Services/
   AICoach/          Coach protocol, MLX adapter, stub, chat store, proposal applier, speech-to-text, type conversions
-  ExercisePlanner/  Recurring series generation + bulk CRUD
-  ExerciseLibrary/  Strength exercise library providers
-  Connections/      TrainingRecord, CSV codecs, importer + undo, SyncEngine, target protocols
+  Connections/      SyncEngine, CSV auto-export, the two-file CSV export document
   GoogleSheetsSync/ Google Sheets target + API
   HealthKitImport/  Apple Health import
-  WorkoutCSV/       CSV import/export
+  WorkoutCSV/       CSV export document
 Views/
   Home/             Home tab (today's training, quick record, coach chat)
   Cardio/           Cardio tab host (Plan | Progress)
@@ -146,15 +157,17 @@ Views/
 ## Key Files
 - `Packages/AICoachCore/Sources/AICoachCore/AICoachPromptBuilder.swift` — stateless prompt serialization (shared by app + evals)
 - `Packages/AICoachCore/Sources/AICoachCore/GenerationConfig.swift` — single source of truth for LLM generation parameters
+- `TrainCore/Models/TrainSchema.swift` — the one list of persisted model types, plus the in-memory test container
+- `docs/CORE_GUIDE.md` — TrainCore contributor guide for engineers new to Swift
 - `Config/ModelContainerFactory.swift` — single place for container/CloudKit config
 - `Config/AICoachEnvironment.swift` — `@Environment(\.aiCoach)` key; default is `StubAICoachService`
 - `Config/UITestFixtures.swift` — deterministic fixture seed activated by `-uiTestSeed` launch arg
-- `Extensions/Date+Week.swift` — all calendar arithmetic
-- `Extensions/Double+Distance.swift` — distance, duration, and pace formatting (`Int.formattedPace(distanceMiles:metric:)` for min/mile and min/km)
-- `Models/ExerciseType.swift` — exercise type enum with icons and colors
+- `TrainCore/Extensions/Date+Week.swift` — all calendar arithmetic
+- `TrainCore/Extensions/Double+Distance.swift` — distance, duration, and pace formatting (`Int.formattedPace(distanceMiles:metric:)` for min/mile and min/km)
+- `TrainCore/Models/ExerciseType.swift` — exercise type enum with icons and colors
 - `Models/ExerciseSeriesSpec.swift` — Codable spec for a recurring exercise series (cadence, inclusive end date, every-N-occurrences progression)
-- `Services/ExercisePlanner/SeriesGenerator.swift` — pure spec → dated occurrences expansion (monthly anchored to start date, 400-occurrence cap)
-- `Services/ExercisePlanner/ExercisePlanner.swift` — bulk CRUD for series-tagged exercises (`seriesID`). Scoped to *series* mutations; a coach proposal targets one session on one day and so mutates it directly via `CoachProposalApplier` (which calls `detach` before removing a series member). Recurring plans are eager bulk inserts of concrete `Exercise` rows — there are no templates or virtual instances.
+- `TrainCore/Services/ExercisePlanner/SeriesGenerator.swift` — pure spec → dated occurrences expansion (monthly anchored to start date, 400-occurrence cap)
+- `TrainCore/Services/ExercisePlanner/ExercisePlanner.swift` — bulk CRUD for series-tagged exercises (`seriesID`). Scoped to *series* mutations; a coach proposal targets one session on one day and so mutates it directly via `CoachProposalApplier` (which calls `detach` before removing a series member). Recurring plans are eager bulk inserts of concrete `Exercise` rows — there are no templates or virtual instances.
 - `Services/AICoach/AICoachService.swift` — protocol + `AICoachError` enum
 - `Services/AICoach/MLXAICoachService.swift` — production coach: thin `AICoachService` adapter over `CoachRuntime` (20 MB MLX cache cap)
 - `Packages/AICoachRuntime/Sources/AICoachRuntime/CoachModelPreset.swift` — the model: swap it via `CoachModelPreset.production`
@@ -162,70 +175,70 @@ Views/
 - `Packages/AICoachRuntime/Sources/AICoachRuntime/ModelLoading.swift` — Hugging Face downloader (byte-weighted progress), tokenizer loader, tokenizer adapter, and the cached-weights check
 - `Evals/Sources/CoachEvalKit/Scenarios/` — eval scenarios (one file per area) and shared `Fixtures`; see `docs/EVALS_GUIDE.md`
 - `Services/AICoach/CoachChatStore.swift` — ephemeral (session-scoped) conversation state; `@Environment(\.coachChat)`
-- `Services/AICoach/CoachLaunchRoute.swift` — `CoachChatEntry`, deep-link parse/build, `CoachLaunchRouter` (unit-tested)
+- `TrainCore/Services/AICoach/CoachLaunchRoute.swift` — `CoachChatEntry`, deep-link parse/build, `CoachLaunchRouter` (unit-tested)
 - `Services/AICoach/CoachIntents.swift` — `AskCoachIntent`, `TalkToCoachIntent`, `CoachShortcuts` Siri phrases
 - `CoachVoiceWidget/CoachVoiceWidget.swift` — Home/Lock Screen widget extension (deep link only)
-- `Services/AICoach/CoachSpeechService.swift` — speech-to-text protocol + `VoiceDraft` draft-merge helper + `VoiceAutoSend` hands-free rules; `LiveCoachSpeechService` wraps SFSpeechRecognizer, `StubCoachSpeechService` keeps tests off the microphone; `@Environment(\.coachSpeech)`
+- `TrainCore/Services/AICoach/CoachSpeechService.swift` — speech-to-text protocol + `VoiceDraft` draft-merge helper + `VoiceAutoSend` hands-free rules; `LiveCoachSpeechService` wraps SFSpeechRecognizer, `StubCoachSpeechService` keeps tests off the microphone; `@Environment(\.coachSpeech)`
 - `Services/AICoach/CoachProposalApplier.swift` — applies accepted proposals; typed failures, no invented sessions (unit-tested)
 - `Services/AICoach/CoachTypeConversions.swift` — SwiftData ↔ AICoachCore type bridge
 - `Packages/AICoachCore/Sources/AICoachCore/CoachTools.swift` — tool vocabulary + proposal payloads
 - `Packages/AICoachCore/Sources/AICoachCore/CoachToolSchemas.swift` — JSON schemas (no MLX import)
 - `Packages/AICoachCore/Sources/AICoachCore/CoachToolDecoding.swift` — validating decoder for raw tool calls
 - `Views/Home/HomeView.swift` — Home tab; owns the queries and builds the coach's training snapshot
-- `Views/Home/TodayTraining.swift` — pure day selection for Home (unit-tested)
+- `TrainCore/Presentation/TodayTraining.swift` — pure day selection for Home (unit-tested)
 - `Views/Home/CoachChatView.swift` — the conversation: bubbles, composer, proposal cards
-- `Services/Connections/TrainingRecord.swift` — `TrainingRecord` interchange model and `TrainingSnapshot` (unit-tested)
-- `Services/Connections/CSVTable.swift` / `StrengthCSV.swift` (+ `Services/WorkoutCSV/WorkoutCSV.swift`) — CSV plumbing and the strength/cardio codecs, read by header name (unit-tested)
-- `Services/Connections/TrainingImporter.swift` — the import write path: dedupe, `ImportBatch`, undo (unit-tested); `Models/ImportBatch.swift` is the log row
+- `TrainCore/Services/Connections/TrainingRecord.swift` — `TrainingRecord` interchange model and `TrainingSnapshot` (unit-tested)
+- `TrainCore/Services/Connections/CSVTable.swift` / `StrengthCSV.swift` (+ `TrainCore/Services/WorkoutCSV/WorkoutCSV.swift`) — CSV plumbing and the strength/cardio codecs, read by header name (unit-tested)
+- `TrainCore/Services/Connections/TrainingImporter.swift` — the import write path: dedupe, `ImportBatch`, undo (unit-tested); `TrainCore/Models/ImportBatch.swift` is the log row
 - `Services/Connections/TrainingCSVBundle.swift` — two-file export (`TrainingExportDocument` folder) and multi-file import parse (unit-tested)
-- `Services/Connections/ConnectionTarget.swift` / `SyncEngine.swift` — `ConnectionID`, capabilities, `ConnectionStatus`, the target protocols, and the debounced exporter (unit-tested)
+- `TrainCore/Services/Connections/ConnectionTarget.swift` / `SyncEngine.swift` — `ConnectionID`, capabilities, `ConnectionStatus`, the target protocols, and the debounced exporter (unit-tested)
 - `Services/GoogleSheetsSync/GoogleSheetsTarget.swift` — Sheets sign-in, spreadsheet, on/off, Cardio + Strength tab export (unit-tested)
 - `Services/GoogleSheetsSync/GoogleSheetsAPI.swift` — protocol + Live (GoogleSignIn + URLSession) + Stub implementations, and `GoogleSheetsTabPlan`
 - `Services/HealthKitImport/AppleHealthTarget.swift` — Apple Health as an import source (always confirmed)
 - `Services/HealthKitImport/HealthWorkoutWatcher.swift` / `HealthWorkoutObserving.swift` / `NewWorkoutNotifier.swift` — new-workout notifications (#37): the watcher and its filter, the HealthKit observer (live + stub), and the notification content and poster (unit-tested); `AppDelegate.swift` routes taps
 - `Services/Connections/CSVAutoExportTarget.swift` — CSV auto-export to a picked folder (bookmark in this device's `UserDefaults`, never synced) (unit-tested)
-- `Services/Connections/ConnectionAlert.swift` — which paused connection Home's banner shows, and its dismissal key (unit-tested)
+- `TrainCore/Services/Connections/ConnectionAlert.swift` — which paused connection Home's banner shows, and its dismissal key (unit-tested)
 - `Views/Settings/ConnectionsView.swift` — the Connections dashboard
 - `Views/Shared/WorkoutFormFields.swift` — reusable workout form sections shared by `RecordWorkoutSheet` (create) and `WorkoutDetailSheet` (edit)
 - `Views/Shared/RadialRatingPicker.swift` — the radial dial, plus the configured `FeelingDial` (1–5, faces) and `ExertionDial` (1–10, numerals)
-- `Views/Shared/RadialDialGeometry.swift` — pure drag → position → snapped-slot math for the dial (unit-tested)
+- `TrainCore/Presentation/RadialDialGeometry.swift` — pure drag → position → snapped-slot math for the dial (unit-tested)
 - `Views/Shared/RatingVisuals.swift` — `FeelingVisuals` / `ExertionVisuals`: display names, face symbols, and the two tint ramps
-- `Views/History/WeeklyChartSegments.swift` — splits weekly points into contiguous runs so the chart line breaks across weeks with no data (unit-tested)
-- `Services/TrainingInclusion.swift` — per-type training defaults, form toggle rule, apply-to-past, `@Environment(\.trainingExcludedTypes)` (unit-tested)
-- `Models/TrainingScope.swift` — `TrainingScope` (all/family/type, sticky raw value), `ExerciseFamily`, `ExerciseType.family` (unit-tested); `Views/History/TrainingScopeChips.swift` is its chip row
-- `Models/ProgressPills.swift` — which family/type pills Cardio → Progress shows after Training and All: per-device `@AppStorage` JSON (`""` = never edited → families present), toggle/move, and the fall-back-to-Training selection rule (unit-tested); `Views/History/EditProgressPillsSheet.swift` is the editor
-- `Views/History/ChartBucketing.swift` — Progress chart helpers (#31): `ChartBucketing` (1Y two-week / All monthly averages; gaps stay gaps), `ChartAxis.labelDates` (≤5 labels, no month twice; a label per week of a month caused the 6M "…" axis bug), and `ChartGapStyle` (break / dashed bridge / zero). Reuse these for Strength → Progress (unit-tested)
-- `Views/History/CalendarDayDot.swift` — resolves a calendar day's dot to none/solid/hollow from its items' `countsTowardTraining` (unit-tested)
-- `Views/History/WorkoutDetailSheet.swift` — edit + delete popup for a recorded workout; contains the `WorkoutEditor` helper enum that owns the mutation path (unit-tested)
+- `TrainCore/Presentation/WeeklyChartSegments.swift` — splits weekly points into contiguous runs so the chart line breaks across weeks with no data (unit-tested)
+- `TrainCore/Services/TrainingInclusion.swift` — per-type training defaults, form toggle rule, apply-to-past, `@Environment(\.trainingExcludedTypes)` (unit-tested)
+- `TrainCore/Models/TrainingScope.swift` — `TrainingScope` (all/family/type, sticky raw value), `ExerciseFamily`, `ExerciseType.family` (unit-tested); `Views/History/TrainingScopeChips.swift` is its chip row
+- `TrainCore/Models/ProgressPills.swift` — which family/type pills Cardio → Progress shows after Training and All: per-device `@AppStorage` JSON (`""` = never edited → families present), toggle/move, and the fall-back-to-Training selection rule (unit-tested); `Views/History/EditProgressPillsSheet.swift` is the editor
+- `TrainCore/Presentation/ChartBucketing.swift` — Progress chart helpers (#31): `ChartBucketing` (1Y two-week / All monthly averages; gaps stay gaps), `ChartAxis.labelDates` (≤5 labels, no month twice; a label per week of a month caused the 6M "…" axis bug), and `ChartGapStyle` (break / dashed bridge / zero). Reuse these for Strength → Progress (unit-tested)
+- `TrainCore/Presentation/CalendarDayDot.swift` — resolves a calendar day's dot to none/solid/hollow from its items' `countsTowardTraining` (unit-tested)
+- `Views/History/WorkoutDetailSheet.swift` — edit + delete popup for a recorded workout; its mutation path is `WorkoutEditor` (`TrainCore/Services/WorkoutEditor.swift`, unit-tested)
 - `Views/History/WorkoutListView.swift` — discrete 10-per-page pagination, tappable rows, calendar-driven navigation/highlight, `WorkoutListPagination` helper for testable page math
-- `Models/FavoriteWorkout.swift` — saved aerobic preset (`@Model`), plus `targetSummary(metric:)`
-- `Services/Favorites/FavoriteWorkoutEditor.swift` — `FavoriteFormValues` (stored ↔ form units, planned-first Save-as seed) and `FavoriteWorkoutEditor` (make/update/delete/reorder) (unit-tested)
+- `TrainCore/Models/FavoriteWorkout.swift` — saved aerobic preset (`@Model`), plus `targetSummary(metric:)`
+- `TrainCore/Services/Favorites/FavoriteWorkoutEditor.swift` — `FavoriteFormValues` (stored ↔ form units, planned-first Save-as seed) and `FavoriteWorkoutEditor` (make/update/delete/reorder) (unit-tested)
 - `Views/AerobicTraining/ManageFavoritesSheet.swift` / `FavoriteWorkoutFormSheet.swift` — the favorites manager (opened from "Manage Favorites…" in `FavoriteMenuSection`) and create/edit form
-- `Views/Shared/DurationWheelPickers.swift` — the h/m/s wheels shared by every cardio duration editor, headed by the 30/45/60 `DurationPreset` pills (unit-tested)
+- `Views/Shared/DurationWheelPickers.swift` — the h/m/s wheels shared by every cardio duration editor, headed by the 30/45/60 `DurationPreset` pills (`TrainCore/Presentation/DurationPreset.swift`, unit-tested)
 - `Views/Shared/FavoriteMenuSection.swift` — "Start from Favorite" menu shared by `RecordWorkoutSheet` and `AddExerciseSheet`, and the only entry into managing favorites
-- `Views/Strength/StrengthBoardPlanner.swift` — pure lane/order mutations for the weekly kanban board (unit-tested)
-- `Services/Strength/StrengthLiftRegistry.swift` — lift/record lookups by `liftKey`, duplicate resolution, find-or-create (unit-tested)
-- `Views/Strength/RecordStrengthSheet.swift` — record a session in the lift's metric; `StrengthRecordDraft` owns the text → record parse and `nudge` (unit-tested)
-- `Services/Strength/StrengthPrefill.swift` — a new record's starting measurement and value (unit-tested)
-- `Views/Strength/LogStrengthDaySheet.swift` — log a lane's lifts at once; `StrengthDayLog` (unit-tested)
-- `Services/Strength/StrengthWeek.swift` — `StrengthWeek` (this week's ✓ per card, carryover) and `StrengthPersonalBest` (unit-tested)
-- `Services/Strength/PlannedDayLogger.swift` — one-tap "Log lifts as planned" (#26): pending cards, prefilled records, the lane's log date, log/undo (unit-tested); `Views/Strength/PlannedLogToast.swift` is its Undo/Adjust toast
-- `Models/MovementGroup.swift` — `MovementGroup`/`GroupMember`/`MovementPattern`, the bundled catalog and merge (unit-tested); `Models/UserMovementGroup.swift` is the athlete's rows
-- `Services/Strength/GroupRotation.swift` — up-next member per group card: shuffle, per-week variety, held blocks (unit-tested)
-- `Services/Strength/StrengthSlotResolver.swift` — `LiftTarget`, card → lift resolution, and `MovementGroupStore` (unit-tested)
-- `Services/Strength/StrengthProgress.swift` — Strength → Progress rules: lift summaries (sparkline/latest/best in the lift's measurement), list sections, per-measurement series and PR markers (same rule as the save banner), week headline, group rotation counts; `StrengthRecordEditor` is the record edit/delete path (unit-tested)
+- `TrainCore/Services/Strength/StrengthBoardPlanner.swift` — pure lane/order mutations for the weekly kanban board (unit-tested)
+- `TrainCore/Services/Strength/StrengthLiftRegistry.swift` — lift/record lookups by `liftKey`, duplicate resolution, find-or-create (unit-tested)
+- `Views/Strength/RecordStrengthSheet.swift` — record a session in the lift's metric; `StrengthRecordDraft` (`TrainCore/Services/Strength/StrengthRecordDraft.swift`) owns the text → record parse and `nudge` (unit-tested)
+- `TrainCore/Services/Strength/StrengthPrefill.swift` — a new record's starting measurement and value (unit-tested)
+- `Views/Strength/LogStrengthDaySheet.swift` — log a lane's lifts at once; rows → records is `StrengthDayLog` (`TrainCore/Services/Strength/StrengthDayLog.swift`, unit-tested)
+- `TrainCore/Services/Strength/StrengthWeek.swift` — `StrengthWeek` (this week's ✓ per card, carryover) and `StrengthPersonalBest` (unit-tested)
+- `TrainCore/Services/Strength/PlannedDayLogger.swift` — one-tap "Log lifts as planned" (#26): pending cards, prefilled records, the lane's log date, log/undo (unit-tested); `Views/Strength/PlannedLogToast.swift` is its Undo/Adjust toast
+- `TrainCore/Models/MovementGroup.swift` — `MovementGroup`/`GroupMember`/`MovementPattern`, the bundled catalog and merge (unit-tested); `TrainCore/Models/UserMovementGroup.swift` is the athlete's rows
+- `TrainCore/Services/Strength/GroupRotation.swift` — up-next member per group card: shuffle, per-week variety, held blocks (unit-tested)
+- `TrainCore/Services/Strength/StrengthSlotResolver.swift` — `LiftTarget`, card → lift resolution, and `MovementGroupStore` (unit-tested)
+- `TrainCore/Services/Strength/StrengthProgress.swift` — Strength → Progress rules: lift summaries (sparkline/latest/best in the lift's measurement), list sections, per-measurement series and PR markers (same rule as the save banner), week headline, group rotation counts; `StrengthRecordEditor` is the record edit/delete path (unit-tested)
 - `Views/Strength/StrengthProgressView.swift` / `LiftDetailView.swift` / `GroupProgressView.swift` — the lift list, a lift's chart + sessions (+ `EditStrengthRecordSheet`), a group's members + rotation strip
-- `Views/Strength/StrengthBoardCopier.swift` — copy a day / duplicate a card, never doubling a lift or group on the target day; `MuscleBalance` maps cards to the five `BodyRegion`s by pattern, then muscle (unit-tested); `MuscleBalanceStrip.swift` draws it
-- `Services/Strength/PlacementRules.swift` — key/easy/rest cardio days, lane loads, verdicts, conflicts, the stack cue, `WeekArranger` (propose/apply/undo) and `PlacementDismissals` (unit-tested); `Services/KeyWorkoutDefaults.swift` holds the per-type defaults and `KeyDayStrategy`; `Views/Strength/ArrangeWeekSheet.swift` is the sheet
-- `Services/HybridWeek.swift` — Home's hybrid week (#19): the two-track strip (`HybridWeek.days`, progress), `hints` (legs before an athlete-marked key day, the strength floor, a missing recovery day, region gaps), and `HintDismissals` (unit-tested); `Views/Home/HybridWeekSection.swift` draws it
+- `TrainCore/Services/Strength/StrengthBoardCopier.swift` — copy a day / duplicate a card, never doubling a lift or group on the target day; `MuscleBalance` maps cards to the five `BodyRegion`s by pattern, then muscle (unit-tested); `MuscleBalanceStrip.swift` draws it
+- `TrainCore/Services/Strength/PlacementRules.swift` — key/easy/rest cardio days, lane loads, verdicts, conflicts, the stack cue, `WeekArranger` (propose/apply/undo) and `PlacementDismissals` (unit-tested); `TrainCore/Services/KeyWorkoutDefaults.swift` holds the per-type defaults and `KeyDayStrategy`; `Views/Strength/ArrangeWeekSheet.swift` is the sheet
+- `TrainCore/Services/HybridWeek.swift` — Home's hybrid week (#19): the two-track strip (`HybridWeek.days`, progress), `hints` (legs before an athlete-marked key day, the strength floor, a missing recovery day, region gaps), and `HintDismissals` (unit-tested); `Views/Home/HybridWeekSection.swift` draws it
 - `Services/PlanRouter.swift` — `@Environment(\.planRouter)`: owns the selected tab and hands a day to Cardio/Strength Plan (unit-tested)
-- `Services/Strength/StrengthTargets.swift` — steady-plan targets, nudges, light weeks and the target history; `StrengthTargetEditor` is the write path (unit-tested); `Models/StrengthTargetChange.swift` is the changelog row
-- `Views/Strength/MovementGroupEditorSheet.swift` — group editor; `MovementGroupDraft` owns its rules (unit-tested)
+- `TrainCore/Services/Strength/StrengthTargets.swift` — steady-plan targets, nudges, light weeks and the target history; `StrengthTargetEditor` is the write path (unit-tested); `TrainCore/Models/StrengthTargetChange.swift` is the changelog row
+- `Views/Strength/MovementGroupEditorSheet.swift` — group editor; `MovementGroupDraft` (`TrainCore/Services/Strength/MovementGroupDraft.swift`) owns its rules (unit-tested)
 - `Views/Strength/MovementGroupsView.swift` — manage every group (defaults and the athlete's alike): create, edit, reset an edited default, delete, restore deleted defaults
 - `Views/Strength/NewBestBanner.swift` — the transient "New best" banner modifier and its message
-- `Views/Strength/StrengthPlanFields.swift` — `StrengthPlanDraft` (plan form state + `apply(to:)`) and the shared sets × reps form section used by both the add-from-library and edit-plan flows
-- `Services/Plans/` — training plans: `PlanCalendar` (week math, shifts, moved), `PlanPreset`/`PlanCatalog`/`PresetValidator` (bundled format), `PlanMaterializer` (preset → dated sessions and cards), `PlanApplier`/`PlanRemover`/`PlanShifter` (write paths), `PlanWeekPrescription` (`StrengthPlanWeek`), `PlanProgress` (header, missed weeks, edit scope, transitions), `PlanPreview`, `HybridPlanCoupling`, `PresetHallmarks` (unit-tested); `Models/TrainingPlan.swift`, `Models/PlanWeekOverride.swift`
+- `Views/Strength/StrengthPlanFields.swift` — the shared sets × reps form section (its state, `StrengthPlanDraft` with `apply(to:)`, is `TrainCore/Services/Strength/StrengthPlanDraft.swift`) used by both the add-from-library and edit-plan flows
+- `TrainCore/Services/Plans/` — training plans: `PlanCalendar` (week math, shifts, moved), `PlanPreset`/`PlanCatalog`/`PresetValidator` (bundled format), `PlanMaterializer` (preset → dated sessions and cards), `PlanApplier`/`PlanRemover`/`PlanShifter` (write paths), `PlanWeekPrescription` (`StrengthPlanWeek`), `PlanProgress` (header, missed weeks, edit scope, transitions), `PlanPreview`, `HybridPlanCoupling`, `PresetHallmarks` (unit-tested); `TrainCore/Models/TrainingPlan.swift`, `TrainCore/Models/PlanWeekOverride.swift`
 - `Views/Plans/` — `PlanLibraryView` (opened via `PlanRouter.openLibrary`), `PlanDetailView` (promo + calendar preview + apply/undo), `ActivePlanHeader`, `PhaseTimeline`, `MissedWeekBanner`
-- `Views/Strength/StrengthBoardInserter.swift` — appends cards to lanes, skipping a lift or group the lane already plans (used by the day copier and plans)
+- `TrainCore/Services/Strength/StrengthBoardInserter.swift` — appends cards to lanes, skipping a lift or group the lane already plans (used by the day copier and plans)
 - `docs/research/TRAINING_PLAN_RESEARCH.md` — the cited research behind the presets and the hallmark lint
-- `Views/Strength/ExerciseLibrarySheet.swift` — library browser: muscle-group filter chips + search + sectioned list, plus the `ExerciseLibraryFilter` helper enum owning the filter/grouping math (unit-tested)
+- `Views/Strength/ExerciseLibrarySheet.swift` — library browser: muscle-group filter chips + search + sectioned list, with the filter/grouping math in `ExerciseLibraryFilter` (`TrainCore/Services/ExerciseLibrary/ExerciseLibraryFilter.swift`, unit-tested)

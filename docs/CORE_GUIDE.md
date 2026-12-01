@@ -1,10 +1,8 @@
 # Contributing to TrainCore: a Swift guide for new contributors
 
-TrainCore (`Packages/TrainCore`) holds Train's pure logic: the date math, unit conversions, plan calendars and CSV parsing that the iOS app is built on. It is an ordinary Swift package with no UI, so you can build it, change it and test it on a Mac in seconds. You don't need a simulator, an Apple developer account or the Xcode project.
+TrainCore (`Packages/TrainCore`) holds Train's logic and data model: the SwiftData models, the strength and training-plan rules, the run-aware placement engine, CSV import, and the date and unit maths the iOS app is built on. It is an ordinary Swift package with no UI, so you can build it, change it and test it on a Mac in seconds. You don't need a simulator, an Apple developer account or the Xcode project.
 
-This guide is for engineers who are fluent in another language (TypeScript, Kotlin, Python, Go…) but new to Swift. It teaches the parts of the language you'll meet here using TrainCore's own code, and finishes with two hands-on exercises.
-
-> **Status:** TrainCore is being extracted from the app in phases. Today it holds the model-free foundations listed in [What lives here](#2-what-lives-here). The data model, strength and plan rules, and CSV import follow, and this guide grows with them.
+This guide is for engineers who are fluent in another language (TypeScript, Kotlin, Python, Go…) but new to Swift. It teaches the parts of the language you'll meet here using TrainCore's own code, and finishes with three hands-on exercises.
 
 ## 1. Five-minute start
 
@@ -12,7 +10,7 @@ You need a Swift toolchain. The easiest way to get one is Xcode from the Mac App
 
 ```bash
 cd Packages/TrainCore
-swift test                                   # build + run every test (~1 s after the first build)
+swift test                                   # build + run all ~800 tests (well under a second after the first build)
 swift test --filter PaceFormattingTests      # one suite
 swift test --filter "PlanCalendarTests/shiftsAccumulate"   # one test
 ```
@@ -30,10 +28,11 @@ The first build takes a little longer while SwiftPM sets up `.build/`. After tha
 ```mermaid
 flowchart LR
     subgraph Core["Packages/TrainCore"]
+        Models["Models/<br/>@Model classes: Exercise · StrengthExercise · StrengthRecord · TrainingPlan …<br/>value types: Workout · ExerciseType · LiftMetric …<br/>TrainSchema"]
+        Services["Services/<br/>Strength · Plans · Connections (CSV, import) · ExercisePlanner · ExerciseLibrary · HybridWeek"]
+        Pres["Presentation/<br/>chart bucketing · week mileage · pagination · plan copy"]
         Ext["Extensions/<br/>Date+Week · Double+Distance · Double+Weight"]
-        Models["Models/<br/>ExerciseType · MuscleGroup · LiftMetric · LiftMeasurement · ExerciseSeriesSpec"]
-        Services["Services/<br/>SeriesGenerator · PlanCalendar · CSVTable · CoachLaunchRoute · VoiceDraft"]
-        Pres["Presentation/<br/>RadialDialGeometry"]
+        Res["Resources/<br/>plan presets · exercise library · movement groups (JSON)"]
     end
     App["Train app (SwiftUI)"] -->|"@_exported import TrainCore"| Core
     Tests["Tests/TrainCoreTests"] -->|"@testable import TrainCore"| Core
@@ -86,7 +85,7 @@ A `struct` is copied on assignment, like a number. Changing a copy never changes
 let calendar = PlanCalendar(startDate: monday, lengthWeeks: 4).shifted(fromWeek: 2, byDays: 7)
 ```
 
-A `class` is a shared reference, like an object in TypeScript. Classes are used where identity matters, such as `CoachLaunchRouter.shared` (one router the whole app talks to) and SwiftData models, which arrive in TrainCore in a later phase. `final class` means "can't be subclassed", which is the default you want.
+A `class` is a shared reference, like an object in TypeScript. Classes are used where identity matters, such as `CoachLaunchRouter.shared` (one router the whole app talks to) and every SwiftData model. A `@Model final class Exercise` is a row in the database, and two variables holding it see the same row. `final class` means "can't be subclassed", which is the default you want.
 
 ### Optionals
 
@@ -301,6 +300,55 @@ A week's start is its original position plus every shift that applies to it. A n
 **Break it.** In `shiftDays(forWeek:)`, change `<=` to `<`, an off-by-one that would make a nudge skip its own first week. `swift test --filter PlanCalendarTests` now fails four tests. Start with `aNudgeMovesLaterWeeksAndOpensAGap`: week 2 should start on `day(21)` but now starts on `day(14)`, so the gap and the week positions after it are wrong too. One small bug breaking several tests at once is normal, so read the most specific failure first. Revert.
 
 **Extend it.** Write a test showing that two nudges at the same week add up (`[PlanShift(fromWeek: 1, days: 7), PlanShift(fromWeek: 1, days: 7)]` moves week 1 by 14 days).
+
+### Example 3: the strength week (SwiftData models)
+
+Most of the app's rules take SwiftData models directly. Two facts make them easy to test:
+
+1. **A `@Model` object works without a database.** `StrengthExercise(name: "Squat", …)` is an ordinary object until you `insert` it into a context. Rules that only *read* models, like most of `Services/Strength`, need no database at all in their tests.
+2. **When a rule fetches or saves, give it an in-memory database.** `TrainSchema.makeInMemoryContainer()` returns a throwaway SwiftData container with nothing on disk and no iCloud sync.
+
+**Read** `Sources/TrainCore/Services/Strength/StrengthWeek.swift`, `carryover(_:records:now:firstWeekday:)`. It builds Home's "Still to do this week" list: active cards from earlier days this week that have no record yet.
+
+```swift
+let today = now.startOfDay
+let done = recordsBySlot(records, now: now, firstWeekday: firstWeekday)
+var missed: [(slot: StrengthExercise, date: Date)] = []
+for slot in slots where !slot.isOffloaded && done[slot.id] == nil {
+    let laneDate = date(ofLane: slot.weekdayIndex, now: now, firstWeekday: firstWeekday)
+    if laneDate < today { missed.append((slot, laneDate)) }
+}
+```
+
+`for … where …` filters inside the loop header, and `missed` is an array of **tuples** (`(slot:, date:)`), Swift's lightweight unnamed records.
+
+**Read** `Tests/TrainCoreTests/Services/Strength/StrengthWeekTests.swift`. Its helpers build cards and records as plain objects, with no context:
+
+```swift
+private func slot(_ name: String, lane: Int, order: Int = 0, offloaded: Bool = false) -> StrengthExercise {
+    StrengthExercise(name: name, muscleGroup: .chest, weekdayIndex: lane, isOffloaded: offloaded, sortOrder: order)
+}
+```
+
+**Break it.** Change `laneDate < today` to `laneDate <= today`. Today's own lane now counts as "still to do", and `carryoverListsUnrecordedActiveCardsFromEarlierDays` fails with *Deadlift* (Thursday's card) in the list. Revert.
+
+**Now one that needs a database.** `StrengthLiftRegistry.findOrCreate(for:metric:in:)` looks a lift up and inserts it if it's missing, so its test gives it a real context:
+
+```swift
+@Test func findOrCreateIsIdempotentAndKeepsTheExistingMetric() throws {
+    let context = ModelContext(TrainSchema.makeInMemoryContainer())
+    let slot = StrengthExercise(name: "Plank", libraryExerciseID: "plank", muscleGroup: .core)
+    context.insert(slot)
+    let first = StrengthLiftRegistry.findOrCreate(for: slot, metric: .time, in: context)
+    let second = StrengthLiftRegistry.findOrCreate(for: slot, metric: .reps, in: context)
+    #expect(first === second)                                            // same object, not just equal
+    #expect(try context.fetch(FetchDescriptor<StrengthLift>()).count == 1)
+}
+```
+
+`===` compares identity (the same instance), which only makes sense for classes. Always create the context as `ModelContext(container)`, never `container.mainContext`: the main context is tied to the main thread, and Swift Testing runs tests in parallel.
+
+**Extend it.** Write a `carryover` test for a card offloaded mid-week: it's on Monday's lane with no record, but `isOffloaded` is true, so it shouldn't appear.
 
 ## 6. Your first change
 
