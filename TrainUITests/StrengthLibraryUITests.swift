@@ -129,6 +129,30 @@ final class StrengthLibraryUITests: XCTestCase {
         )
     }
 
+    /// A time lift (Plank) is planned by its duration: the add flow offers no
+    /// sets × reps, and the card lands without a sets × reps badge.
+    @MainActor
+    func testTimeLiftAddsWithoutSetsAndReps() {
+        let app = launchOnStrengthTab()
+        app.buttons["strength.libraryButton"].tap()
+        let searchField = app.searchFields.firstMatch
+        if !searchField.waitForExistence(timeout: 2) { app.swipeDown() }
+        XCTAssertTrue(searchField.waitForExistence(timeout: 5))
+        searchField.tap()
+        searchField.typeText("Side Plank")
+        let row = app.staticTexts["Side Plank"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+
+        let add = app.buttons["exerciseLibrary.add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.switches["planFields.toggle"].exists, "time lifts plan a duration, not sets × reps")
+        add.tap()
+        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Side Plank'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertFalse(card.label.contains("×"), "no sets × reps badge: \(card.label)")
+    }
+
     /// Moving an exercise to another day leaves the board on the day the user
     /// is looking at rather than following the exercise.
     @MainActor

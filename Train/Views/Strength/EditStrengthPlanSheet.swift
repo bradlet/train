@@ -39,6 +39,8 @@ struct EditStrengthPlanSheet: View {
     /// The target, edited with the same value editor as recording.
     @State private var targetDraft = StrengthRecordDraft(metric: .weight)
     @State private var didLoadTarget = false
+    /// The lift's metric, resolved on appear; `nil` for a group card.
+    @State private var metric: LiftMetric?
 
     /// Creates the sheet, seeding the draft from the existing plan (or a
     /// switched-off 3×8 when the exercise has no plan yet).
@@ -56,12 +58,14 @@ struct EditStrengthPlanSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                StrengthPlanFields(draft: $draft)
+                if didLoadTarget {
+                    StrengthPlanFields(draft: $draft, metric: metric)
+                }
                 if !exercise.isGroup {
                     Section {
                         StrengthValueEditor(draft: $targetDraft, identifierPrefix: "editPlan.target")
                     } header: {
-                        Text("Target")
+                        Text(targetHeader)
                     } footer: {
                         Text("Optional. Recording starts on it, and after two sessions at or above it you'll be offered a small step up. Leave blank to just track the trend.")
                     }
@@ -71,6 +75,7 @@ struct EditStrengthPlanSheet: View {
                 guard !didLoadTarget else { return }
                 didLoadTarget = true
                 let metric = StrengthPrefill.resolve(for: exercise, in: modelContext).metric
+                self.metric = exercise.isGroup ? nil : metric
                 targetDraft = StrengthRecordDraft(metric: metric)
                 if let programWeek,
                    let planned = programWeek.prescription(for: exercise, metric: metric, useMetricUnits: useMetricUnits) {
@@ -95,7 +100,7 @@ struct EditStrengthPlanSheet: View {
                         if programWeek != nil {
                             showPlanScope = true
                         } else {
-                            draft.apply(to: exercise)
+                            draft.apply(to: exercise, metric: metric)
                             saveTarget()
                             dismiss()
                         }
@@ -115,6 +120,15 @@ struct EditStrengthPlanSheet: View {
             Text("Every week keeps the plan's progression, starting from what you entered.")
         }
         .presentationDetents([.medium, .large])
+    }
+
+    /// "Target", or "Target time" / "Target distance" when that is the plan.
+    private var targetHeader: String {
+        switch metric {
+        case .time: return "Target time"
+        case .distance: return "Target distance"
+        default: return "Target"
+        }
     }
 
     /// The entered target, `nil` when blank, or `.none` when invalid.
@@ -146,7 +160,7 @@ struct EditStrengthPlanSheet: View {
     /// the progression carries on from there.
     private func saveEveryWeek() {
         guard let entered = enteredTarget else { return }
-        draft.apply(to: exercise)
+        draft.apply(to: exercise, metric: metric)
         if !exercise.isGroup {
             let base: Double?
             if let entered, let computed = weekPrescription?.target, let oldBase = exercise.targetValue {

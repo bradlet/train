@@ -83,4 +83,24 @@ struct StrengthPlanDraftTests {
         #expect(StrengthPlanDraft.setsRange == 1...20)
         #expect(StrengthPlanDraft.repsRange == 1...100)
     }
+
+    @Test func timeAndDistanceLiftsStartWithoutSetsAndReps() {
+        #expect(StrengthPlanDraft(metric: .weight).isPlanned)
+        #expect(StrengthPlanDraft(metric: .reps).isPlanned)
+        #expect(!StrengthPlanDraft(metric: .time).isPlanned)
+        #expect(!StrengthPlanDraft(metric: .distance).isPlanned)
+        #expect(StrengthPlanDraft.usesSetsAndReps(.reps))
+        #expect(!StrengthPlanDraft.usesSetsAndReps(.time))
+    }
+
+    @Test func applyClearsSetsAndRepsForATimeLift() {
+        let card = StrengthExercise(name: "Plank", plannedSets: 3, plannedReps: 8)
+        StrengthPlanDraft(sets: 3, reps: 8).apply(to: card, metric: .time)
+        #expect(card.plannedSets == nil)
+        #expect(card.plannedReps == nil)
+        StrengthPlanDraft(sets: 4, reps: 10).apply(to: card, metric: .reps)
+        #expect(card.plannedSets == 4)
+        StrengthPlanDraft(sets: 2, reps: 5).apply(to: card)
+        #expect(card.plannedReps == 5, "no metric (a group card) keeps the draft")
+    }
 }

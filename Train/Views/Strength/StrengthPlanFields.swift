@@ -17,12 +17,22 @@ import SwiftUI
 // MARK: - Fields
 
 /// Form section with the plan toggle and the sets/reps steppers. Must be used
-/// inside a `Form` or `List`.
+/// inside a `Form` or `List`. A time or distance lift shows nothing: it is
+/// planned by its target duration or distance, never sets × reps.
 struct StrengthPlanFields: View {
     /// The draft being edited.
     @Binding var draft: StrengthPlanDraft
+    /// The lift's metric; `nil` for a group card (always sets × reps).
+    var metric: LiftMetric? = nil
 
     var body: some View {
+        if metric.map(StrengthPlanDraft.usesSetsAndReps) ?? true {
+            setsAndReps
+        }
+    }
+
+    /// The toggle and steppers.
+    private var setsAndReps: some View {
         Section {
             Toggle("Plan Sets × Reps", isOn: $draft.isPlanned)
                 .accessibilityIdentifier("planFields.toggle")
@@ -35,7 +45,7 @@ struct StrengthPlanFields: View {
         } header: {
             Text("Planned Sets × Reps")
         } footer: {
-            Text("A reminder of your set structure for the week. Not stored with recorded weights.")
+            Text("A reminder of your set structure for the week. Recording a reps lift starts on it.")
         }
     }
 }

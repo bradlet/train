@@ -426,7 +426,15 @@ struct LibraryExerciseDetailView: View {
     /// Called with the drafted plan when the user adds this exercise.
     let onAdd: (StrengthPlanDraft) -> Void
 
-    @State private var plan = StrengthPlanDraft()
+    @State private var plan: StrengthPlanDraft
+
+    /// Creates the detail; the plan starts as the lift's metric suggests.
+    init(entry: LibraryExercise, replacing: LibraryReplaceMode? = nil, onAdd: @escaping (StrengthPlanDraft) -> Void) {
+        self.entry = entry
+        self.replacing = replacing
+        self.onAdd = onAdd
+        _plan = State(initialValue: StrengthPlanDraft(metric: entry.primaryMetric))
+    }
 
     var body: some View {
         List {
@@ -452,7 +460,7 @@ struct LibraryExerciseDetailView: View {
                 let key = "lift:" + StrengthLiftKey.make(libraryID: entry.id, name: entry.name)
                 replacing.section(isCurrent: replacing.currentKey == key, newName: entry.name) { onAdd(plan) }
             } else {
-                StrengthPlanFields(draft: $plan)
+                StrengthPlanFields(draft: $plan, metric: entry.primaryMetric)
                 Section {
                     Button {
                         onAdd(plan)

@@ -51,6 +51,22 @@ public struct StrengthPlanDraft: Equatable, Sendable {
         self.reps = plannedReps ?? Self.defaultReps
     }
 
+    /// A draft for a lift tracked by `metric`: sets × reps start switched on
+    /// for weight and reps, and off for time and distance, which plan a
+    /// single target (a 20:00 ab routine) instead.
+    /// - Parameter metric: The lift's metric.
+    public init(metric: LiftMetric) {
+        self.init()
+        isPlanned = Self.usesSetsAndReps(metric)
+    }
+
+    /// Whether a lift tracked by `metric` is planned as sets × reps. Time
+    /// and distance are one continuous effort, planned by their target.
+    /// - Parameter metric: The lift's metric.
+    public static func usesSetsAndReps(_ metric: LiftMetric) -> Bool {
+        metric == .weight || metric == .reps
+    }
+
     /// The value to store in `StrengthExercise.plannedSets`.
     public var plannedSets: Int? { isPlanned ? sets : nil }
 
@@ -64,10 +80,14 @@ public struct StrengthPlanDraft: Equatable, Sendable {
         return "\(sets)×\(reps)"
     }
 
-    /// Writes the draft onto an exercise's plan fields.
-    /// - Parameter exercise: The exercise to update.
-    public func apply(to exercise: StrengthExercise) {
-        exercise.plannedSets = plannedSets
-        exercise.plannedReps = plannedReps
+    /// Writes the draft onto an exercise's plan fields. A time or distance
+    /// lift never keeps a sets × reps plan.
+    /// - Parameters:
+    ///   - exercise: The exercise to update.
+    ///   - metric: The lift's metric; `nil` (a group card) keeps the draft.
+    public func apply(to exercise: StrengthExercise, metric: LiftMetric? = nil) {
+        let keeps = metric.map(Self.usesSetsAndReps) ?? true
+        exercise.plannedSets = keeps ? plannedSets : nil
+        exercise.plannedReps = keeps ? plannedReps : nil
     }
 }
