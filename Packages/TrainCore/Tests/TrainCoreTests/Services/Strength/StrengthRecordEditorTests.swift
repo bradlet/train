@@ -66,4 +66,16 @@ struct StrengthRecordEditorTests {
         StrengthRecordEditor.delete(record, in: context)
         #expect(try context.fetch(FetchDescriptor<StrengthRecord>()).isEmpty)
     }
+
+    @Test func editingARepsRecordChangesItsSets() {
+        let record = StrengthRecord(liftKey: "k", value: 10, metric: .reps, measurement: .max, sets: 3)
+        var draft = StrengthRecordEditor.draft(for: record, useMetricUnits: false)
+        #expect(draft.setsText == "3")
+        draft.setsText = "4"
+        #expect(StrengthRecordEditor.apply(draft, to: record, useMetricUnits: false))
+        #expect(record.sets == 4)
+        draft.setsText = "x"
+        #expect(!StrengthRecordEditor.apply(draft, to: record, useMetricUnits: false))
+        #expect(record.sets == 4)
+    }
 }

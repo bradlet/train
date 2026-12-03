@@ -89,4 +89,32 @@ struct StrengthPrefillTests {
         #expect(resolved.metric == .reps)
         #expect(resolved.prefill.value == nil, "weight records never prefill reps")
     }
+
+    @Test func repsStartOnThePlannedCountAndSets() {
+        let history = [StrengthRecord(liftKey: "k", date: Date(timeIntervalSince1970: 86_400), value: 8, metric: .reps, measurement: .average, sets: 2)]
+        let planned = StrengthPrefill.make(metric: .reps, lift: nil, records: history, planned: PlannedVolume(sets: 3, reps: 12))
+        #expect(planned.value == 12)
+        #expect(planned.sets == 3)
+
+        let unplanned = StrengthPrefill.make(metric: .reps, lift: nil, records: history)
+        #expect(unplanned.value == 8, "no plan: the last session")
+        #expect(unplanned.sets == 2)
+
+        let targeted = StrengthPrefill.make(metric: .reps, lift: nil, records: history, target: 15, planned: PlannedVolume(sets: 3, reps: 12))
+        #expect(targeted.value == 15, "a target beats the plan")
+    }
+
+    @Test func plannedVolumeIgnoredOutsideReps() {
+        let prefill = StrengthPrefill.make(metric: .weight, lift: nil, records: [record(100, day: 1)], planned: PlannedVolume(sets: 3, reps: 8))
+        #expect(prefill.value == 100)
+        #expect(prefill.sets == nil)
+    }
+
+    @Test func plannedVolumeReadsTheCardsOwnPlan() {
+        let card = StrengthExercise(name: "Pull-Up", libraryExerciseID: "pull-up")
+        #expect(PlannedVolume.of(card, planWeek: nil) == .none)
+        card.plannedSets = 4
+        card.plannedReps = 6
+        #expect(PlannedVolume.of(card, planWeek: nil) == PlannedVolume(sets: 4, reps: 6))
+    }
 }

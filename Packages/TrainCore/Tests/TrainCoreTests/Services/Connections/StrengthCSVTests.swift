@@ -135,4 +135,17 @@ struct StrengthCSVTests {
         #expect(TrainingCSVKind.detect("when,what\n") == .cardio, "legacy files are cardio")
         #expect(TrainingCSVKind.detect("\n\n") == nil)
     }
+
+    @Test func repsSetsRoundTripAndOnlyRepsKeepThem() throws {
+        var reps = session(value: 12, metric: .reps, measurement: .average)
+        reps.sets = 3
+        let parsed = try StrengthCSV.parse(StrengthCSV.encode(strength: [reps], metric: false))
+        #expect(parsed.records.first?.sets == 3)
+        #expect(parsed.records.first?.value == 12)
+
+        let weightFile = "date,lift,metric,value,unit,sets\n1/5/2026,Squat,weight,225,lb,3\n"
+        #expect(try StrengthCSV.parse(weightFile).records.first?.sets == nil, "sets belong to reps lifts")
+        let oldFile = "date,lift,metric,value,unit\n1/5/2026,Pull-Up,reps,10,reps\n"
+        #expect(try StrengthCSV.parse(oldFile).records.first?.sets == nil, "a missing column is no sets")
+    }
 }

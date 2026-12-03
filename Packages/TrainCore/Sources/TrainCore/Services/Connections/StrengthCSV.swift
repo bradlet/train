@@ -53,7 +53,7 @@ public enum StrengthCSV {
     /// Column names, in export order.
     public static let headerColumns = [
         "date", "lift", "muscle_group", "metric", "value", "unit", "measurement",
-        "light", "notes", "counts_toward_training", "lift_id", "id"
+        "light", "notes", "counts_toward_training", "lift_id", "id", "sets"
     ]
 
     // MARK: - Encoding
@@ -86,7 +86,8 @@ public enum StrengthCSV {
             record.notes,
             record.countsTowardTraining ? "true" : "false",
             record.liftKey,
-            record.externalID ?? ""
+            record.externalID ?? "",
+            record.sets.map(String.init) ?? ""
         ]
     }
 
@@ -183,6 +184,7 @@ public enum StrengthCSV {
             metric: liftMetric,
             value: value,
             measurement: measurement,
+            sets: liftMetric == .reps ? CSVTable.nonEmpty(field("sets")).flatMap { Int($0) }.flatMap { $0 > 0 ? $0 : nil } : nil,
             isLight: CSVTable.bool(field("light"), default: false),
             notes: field("notes") ?? "",
             countsTowardTraining: CSVTable.bool(field("counts_toward_training"), default: true)

@@ -158,7 +158,7 @@ struct RecordStrengthSheet: View {
 
     /// Explains the optional number and, where relevant, the measurement.
     private var footerText: String {
-        let done = "Starts from your last session; nudge it with − and +. Leave it blank to log the session as done without a number."
+        let done = "Starts from your plan or your last session; nudge it with − and +. Leave it blank to log the session as done without a number."
         guard draft.metric.usesMeasurement else { return done }
         return "Choose what the number represents so trends like a top set and an average can be tracked separately. " + done
     }
@@ -213,7 +213,10 @@ struct RecordStrengthSheet: View {
         // The card's target is in the lift's saved metric; it only applies
         // while the athlete keeps tracking that way.
         let slotTarget = metric == saved ? weekTarget(metric: metric, for: newTarget) : nil
-        let resolved = StrengthPrefill.resolve(for: newTarget, in: modelContext, slotTarget: slotTarget, metricOverride: metricOverride)
+        let resolved = StrengthPrefill.resolve(
+            for: newTarget, in: modelContext, slotTarget: slotTarget, metricOverride: metricOverride,
+            planned: PlannedVolume.of(slot, planWeek: planWeek)
+        )
         draft = StrengthRecordDraft(
             metric: resolved.metric,
             prefill: resolved.prefill,

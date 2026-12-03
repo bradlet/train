@@ -17,6 +17,9 @@ public struct StrengthPrefill: Equatable {
     /// The value to start from, in the metric's internal unit, or `nil` for
     /// a blank field.
     public var value: Double?
+    /// Sets to start from, for a reps lift: the card's planned sets, else
+    /// the last session's.
+    public var sets: Int? = nil
 
     /// Nothing to go on: the starting measurement and a blank value.
     public static let empty = StrengthPrefill(measurement: .starting, value: nil)
@@ -34,7 +37,16 @@ public struct StrengthPrefill: Equatable {
     ///   - records: The lift's records, in any order.
     ///   - target: The card's target this week (#20); when set, the value
     ///     starts on it instead of the last session.
-    public static func make(metric: LiftMetric, lift: StrengthLift?, records: [StrengthRecord], target: Double? = nil) -> StrengthPrefill {
+    ///   - planned: The card's planned sets × reps this week. For a reps
+    ///     lift the planned reps beat the last session (but not a target),
+    ///     and the planned sets seed the sets.
+    public static func make(
+        metric: LiftMetric,
+        lift: StrengthLift?,
+        records: [StrengthRecord],
+        target: Double? = nil,
+        planned: PlannedVolume = .none
+    ) -> StrengthPrefill {
         let newestFirst = records.sorted { $0.date > $1.date }
         let measurement = lift?.defaultMeasurement
             ?? newestFirst.first(where: { $0.measurement != nil })?.measurement
@@ -43,7 +55,15 @@ public struct StrengthPrefill: Equatable {
         let match = metric.usesMeasurement
             ? valued.first(where: { $0.measurement == measurement }) ?? valued.first
             : valued.first
-        return StrengthPrefill(measurement: measurement, value: target ?? match?.value)
+        guard metric == .reps else {
+            return StrengthPrefill(measurement: measurement, value: target ?? match?.value)
+        }
+        let lastSets = newestFirst.first(where: { $0.metric == .reps && $0.sets != nil })?.sets
+        return StrengthPrefill(
+            measurement: measurement,
+            value: target ?? planned.reps.map(Double.init) ?? match?.value,
+            sets: planned.sets ?? lastSets
+        )
     }
 
     /// Resolves a card's metric and prefill from a context — includes lifts
@@ -65,27 +85,59 @@ public struct StrengthPrefill: Equatable {
     ///   - slotTarget: The card's target this week, if any (#20).
     ///   - metricOverride: A "Track by" choice not yet saved to the lift;
     ///     wins over the lift's own metric.
+    ///   - planned: The card's planned sets × reps this week.
     public static func resolve(
         for target: LiftTarget,
         in context: ModelContext,
         slotTarget: Double? = nil,
-        metricOverride: LiftMetric? = nil
+        metricOverride: LiftMetric? = nil,
+        planned: PlannedVolume = .none
     ) -> (metric: LiftMetric, prefill: StrengthPrefill) {
         let key = target.liftKey
         let lifts = (try? context.fetch(FetchDescriptor<StrengthLift>(predicate: #Predicate { $0.liftKey == key }))) ?? []
         let records = (try? context.fetch(FetchDescriptor<StrengthRecord>(predicate: #Predicate { $0.liftKey == key }))) ?? []
         let lift = StrengthLiftRegistry.lift(forKey: key, in: lifts)
         let metric = metricOverride ?? lift?.primaryMetric ?? target.defaultMetric
-        return (metric, make(metric: metric, lift: lift, records: records, target: slotTarget))
+        return (metric, make(metric: metric, lift: lift, records: records, target: slotTarget, planned: planned))
     }
 
     /// Creates a value from each stored property (the memberwise initializer,
     /// made public for the app).
     public init(
         measurement: LiftMeasurement,
-        value: Double? = nil
+        value: Double? = nil,
+        sets: Int? = nil
     ) {
         self.measurement = measurement
         self.value = value
+        self.sets = sets
+    }
+}
+
+/// A card's planned sets × reps for this week: the active plan's computed
+/// week for a plan card, else the card's own plan.
+public struct PlannedVolume: Equatable {
+    public var sets: Int?
+    public var reps: Int?
+
+    /// No plan.
+    public static let none = PlannedVolume(sets: nil, reps: nil)
+
+    /// Creates a planned volume.
+    public init(sets: Int?, reps: Int?) {
+        self.sets = sets
+        self.reps = reps
+    }
+
+    /// The card's planned sets × reps this week. A plan card resting this
+    /// week has none.
+    /// - Parameters:
+    ///   - card: The board card.
+    ///   - planWeek: The active strength plan's week, if any.
+    public static func of(_ card: StrengthExercise, planWeek: StrengthPlanWeek?) -> PlannedVolume {
+        if let planned = planWeek?.prescription(for: card, metric: .reps, lowerBody: false, useMetricUnits: false) {
+            return planned.skipped ? .none : PlannedVolume(sets: planned.sets, reps: planned.reps)
+        }
+        return PlannedVolume(sets: card.plannedSets, reps: card.plannedReps)
     }
 }

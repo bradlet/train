@@ -32,6 +32,8 @@ public struct StrengthRecordDraft: Equatable {
     public var secondsText: String = ""
     /// What the value represents (weight and reps only).
     public var measurement: LiftMeasurement = .starting
+    /// Sets text, for reps ("3" × 12). Blank records no sets.
+    public var setsText: String = ""
     /// Optional notes.
     public var notes: String = ""
 
@@ -53,6 +55,7 @@ public struct StrengthRecordDraft: Equatable {
     public init(metric: LiftMetric, prefill: StrengthPrefill, useMetricUnits: Bool, date: Date = Date()) {
         self.init(metric: metric, date: date)
         self.measurement = prefill.measurement
+        if metric == .reps, let sets = prefill.sets { setsText = String(sets) }
         if let value = prefill.value {
             setValue(stored: value, useMetricUnits: useMetricUnits)
         }
@@ -134,10 +137,31 @@ public struct StrengthRecordDraft: Equatable {
         return total > 0 ? .value(Double(total)) : .invalid
     }
 
-    /// Whether the form can be saved: blank or a valid positive value.
+    /// The sets entered for a reps lift; `nil` when blank, invalid (which
+    /// `canSave` blocks) or for another metric.
+    public var sets: Int? {
+        guard metric == .reps else { return nil }
+        return Int(setsText.trimmingCharacters(in: .whitespaces)).flatMap { $0 > 0 ? $0 : nil }
+    }
+
+    /// Whether the sets text is blank or a positive whole number.
+    private var setsAreValid: Bool {
+        guard metric == .reps else { return true }
+        let text = setsText.trimmingCharacters(in: .whitespaces)
+        return text.isEmpty || sets != nil
+    }
+
+    /// Steps the sets by whole sets, never below one.
+    /// - Parameter steps: Sets to add (negative to subtract).
+    public mutating func nudgeSets(by steps: Int) {
+        setsText = String(Swift.max((sets ?? 0) + steps, 1))
+    }
+
+    /// Whether the form can be saved: blank or a valid positive value, and
+    /// blank or valid sets.
     /// - Parameter useMetricUnits: Whether the value was entered in metric.
     public func canSave(useMetricUnits: Bool) -> Bool {
-        entry(useMetricUnits: useMetricUnits) != .invalid
+        entry(useMetricUnits: useMetricUnits) != .invalid && setsAreValid
     }
 
     /// Builds the record, or `nil` when the entered value is invalid. A
@@ -147,6 +171,7 @@ public struct StrengthRecordDraft: Equatable {
     ///   - slotID: The card it was logged from.
     ///   - useMetricUnits: Whether the value was entered in metric.
     public func makeRecord(liftKey: String, slotID: UUID?, useMetricUnits: Bool) -> StrengthRecord? {
+        guard setsAreValid else { return nil }
         let value: Double?
         switch entry(useMetricUnits: useMetricUnits) {
         case .invalid: return nil
@@ -160,7 +185,8 @@ public struct StrengthRecordDraft: Equatable {
             value: value,
             metric: metric,
             measurement: value == nil ? nil : measurement,
-            notes: notes.trimmingCharacters(in: .whitespacesAndNewlines)
+            notes: notes.trimmingCharacters(in: .whitespacesAndNewlines),
+            sets: value == nil ? nil : sets
         )
     }
 }

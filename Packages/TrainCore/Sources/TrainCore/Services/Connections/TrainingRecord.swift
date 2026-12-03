@@ -87,6 +87,8 @@ public enum TrainingRecord: Equatable, Sendable {
         public var value: Double? = nil
         /// Weight and reps only.
         public var measurement: LiftMeasurement? = nil
+        /// Sets performed, reps lifts only.
+        public var sets: Int? = nil
         public var isLight: Bool = false
         public var notes: String = ""
         /// The lift's own training opt-out (#17).
@@ -103,6 +105,7 @@ public enum TrainingRecord: Equatable, Sendable {
             metric: LiftMetric = .weight,
             value: Double? = nil,
             measurement: LiftMeasurement? = nil,
+            sets: Int? = nil,
             isLight: Bool = false,
             notes: String = "",
             countsTowardTraining: Bool = true
@@ -115,6 +118,7 @@ public enum TrainingRecord: Equatable, Sendable {
             self.metric = metric
             self.value = value
             self.measurement = measurement
+            self.sets = sets
             self.isLight = isLight
             self.notes = notes
             self.countsTowardTraining = countsTowardTraining
@@ -206,6 +210,7 @@ extension TrainingRecord.Strength {
             metric: record.metric,
             value: record.value,
             measurement: record.measurement,
+            sets: record.sets,
             isLight: record.isLight,
             notes: record.notes,
             countsTowardTraining: lift?.countsTowardTraining ?? true

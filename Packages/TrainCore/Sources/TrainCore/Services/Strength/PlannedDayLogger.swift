@@ -95,14 +95,15 @@ public enum PlannedDayLogger {
             let goal = target.liftKey == slot.liftKey
                 ? StrengthTargets.weekTarget(for: slot, metric: metric, isLightWeek: isLightWeek, useMetricUnits: useMetricUnits, planWeek: planWeek)
                 : nil
-            let prefill = StrengthPrefill.make(metric: metric, lift: lift, records: history, target: goal)
+            let prefill = StrengthPrefill.make(metric: metric, lift: lift, records: history, target: goal, planned: PlannedVolume.of(slot, planWeek: planWeek))
             let made = StrengthRecord(
                 liftKey: target.liftKey,
                 slotID: slot.id,
                 date: date,
                 value: prefill.value,
                 metric: metric,
-                measurement: prefill.value == nil ? nil : prefill.measurement
+                measurement: prefill.value == nil ? nil : prefill.measurement,
+                sets: prefill.value == nil ? nil : prefill.sets
             )
             made.isLight = isLightWeek
             planWeek?.stamp(made, slot: slot)

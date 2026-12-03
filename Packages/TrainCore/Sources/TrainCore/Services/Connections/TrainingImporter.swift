@@ -139,7 +139,8 @@ public enum TrainingImporter {
             value: strength.value,
             metric: strength.metric,
             measurement: strength.measurement,
-            notes: strength.notes
+            notes: strength.notes,
+            sets: strength.sets
         )
         record.isLight = strength.isLight
         record.externalID = strength.externalID

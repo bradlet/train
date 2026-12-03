@@ -49,6 +49,9 @@ public final class StrengthRecord {
     public var planID: UUID? = nil
     /// The plan week (0-based) it was logged in, so past weeks show as they were.
     public var planWeekIndex: Int? = nil
+    /// Sets performed, for a reps lift ("3 × 12": `value` is the 12, in its
+    /// measurement). `nil` for other metrics or when not recorded.
+    public var sets: Int? = nil
 
     /// The metric the value was recorded in. Stored per record so a later
     /// change to the lift's metric never reinterprets old values. Unknown
@@ -82,7 +85,8 @@ public final class StrengthRecord {
         value: Double? = nil,
         metric: LiftMetric = .weight,
         measurement: LiftMeasurement? = nil,
-        notes: String = ""
+        notes: String = "",
+        sets: Int? = nil
     ) {
         self.id = UUID()
         self.liftKey = liftKey
@@ -92,13 +96,15 @@ public final class StrengthRecord {
         self.metric = metric
         self.measurement = metric.usesMeasurement ? measurement : nil
         self.notes = notes
+        self.sets = metric == .reps ? sets : nil
     }
 
-    /// One-line summary without the date, e.g. "185 lb · Max", "1:30",
-    /// "Done".
+    /// One-line summary without the date, e.g. "185 lb · Max", "3 × 12 reps
+    /// · Avg", "1:30", "Done".
     /// - Parameter metric: Whether to display in metric units.
     public func summary(useMetricUnits: Bool) -> String {
-        let valueText = self.metric.formatted(value, metric: useMetricUnits)
+        var valueText = self.metric.formatted(value, metric: useMetricUnits)
+        if value != nil, metric == .reps, let sets { valueText = "\(sets) × \(valueText)" }
         guard value != nil, let measurement else { return valueText }
         return "\(valueText) · \(measurement.shortLabel)"
     }

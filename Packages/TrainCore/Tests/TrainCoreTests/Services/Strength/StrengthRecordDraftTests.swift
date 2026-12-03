@@ -109,4 +109,40 @@ struct StrengthRecordDraftTests {
         let record = try #require(draft.makeRecord(liftKey: "plank", slotID: nil, useMetricUnits: false))
         #expect(record.measurement == nil)
     }
+
+    @Test func repsDraftCarriesSetsIntoTheRecord() {
+        var draft = StrengthRecordDraft(metric: .reps, prefill: StrengthPrefill(measurement: .max, value: 12, sets: 3), useMetricUnits: false)
+        #expect(draft.setsText == "3")
+        #expect(draft.valueText == "12")
+        draft.nudgeSets(by: 1)
+        #expect(draft.sets == 4)
+        draft.setsText = ""
+        draft.nudgeSets(by: -1)
+        #expect(draft.sets == 1, "never below one set")
+        draft.setsText = "2"
+        let record = draft.makeRecord(liftKey: "k", slotID: nil, useMetricUnits: false)
+        #expect(record?.sets == 2)
+        #expect(record?.value == 12)
+    }
+
+    @Test func invalidSetsBlockSavingAndBlankSetsAreFine() {
+        var draft = StrengthRecordDraft(metric: .reps)
+        draft.valueText = "10"
+        draft.setsText = "abc"
+        #expect(!draft.canSave(useMetricUnits: false))
+        #expect(draft.makeRecord(liftKey: "k", slotID: nil, useMetricUnits: false) == nil)
+        draft.setsText = ""
+        #expect(draft.canSave(useMetricUnits: false))
+        #expect(draft.makeRecord(liftKey: "k", slotID: nil, useMetricUnits: false)?.sets == nil)
+    }
+
+    @Test func doneAndNonRepsRecordsCarryNoSets() {
+        var done = StrengthRecordDraft(metric: .reps)
+        done.setsText = "3"
+        #expect(done.makeRecord(liftKey: "k", slotID: nil, useMetricUnits: false)?.sets == nil)
+        var weight = StrengthRecordDraft(metric: .weight, prefill: StrengthPrefill(measurement: .max, value: 100, sets: 3), useMetricUnits: false)
+        #expect(weight.setsText == "")
+        weight.setsText = "3"
+        #expect(weight.sets == nil)
+    }
 }

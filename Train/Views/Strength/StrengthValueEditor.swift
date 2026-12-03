@@ -4,7 +4,8 @@
 //
 //  The value entry for one strength record, shared by the single-lift record
 //  sheet and the whole-day sheet: − / + nudges around the text field(s) for
-//  the lift's metric (minutes and seconds for time).
+//  the lift's metric (minutes and seconds for time), plus a sets row for a
+//  reps lift (sets × reps).
 //
 
 import SwiftUI
@@ -19,11 +20,40 @@ struct StrengthValueEditor: View {
     @Environment(\.useMetricUnits) private var useMetricUnits
 
     var body: some View {
-        HStack(spacing: 12) {
-            nudgeButton(by: -1, systemImage: "minus.circle.fill", suffix: "decrement")
-            entry
-            nudgeButton(by: 1, systemImage: "plus.circle.fill", suffix: "increment")
+        VStack(spacing: 10) {
+            // A reps lift records sets × reps, e.g. 3 × 12 pull-ups.
+            if draft.metric == .reps {
+                HStack(spacing: 12) {
+                    setsButton(by: -1, systemImage: "minus.circle", suffix: "setsDecrement")
+                    HStack {
+                        TextField("Sets", text: $draft.setsText)
+                            .keyboardType(.numberPad)
+                            .accessibilityIdentifier("\(identifierPrefix).setsField")
+                        Text("sets").foregroundStyle(.secondary)
+                    }
+                    setsButton(by: 1, systemImage: "plus.circle", suffix: "setsIncrement")
+                }
+            }
+            HStack(spacing: 12) {
+                nudgeButton(by: -1, systemImage: "minus.circle.fill", suffix: "decrement")
+                entry
+                nudgeButton(by: 1, systemImage: "plus.circle.fill", suffix: "increment")
+            }
         }
+    }
+
+    /// One sets stepper button (outlined, so it reads as secondary to the
+    /// value's own − / +).
+    private func setsButton(by steps: Int, systemImage: String, suffix: String) -> some View {
+        Button {
+            draft.nudgeSets(by: steps)
+        } label: {
+            Image(systemName: systemImage)
+                .font(.title2)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(steps > 0 ? "More sets" : "Fewer sets")
+        .accessibilityIdentifier("\(identifierPrefix).\(suffix)")
     }
 
     /// One stepper button; borderless so several work inside one form row.

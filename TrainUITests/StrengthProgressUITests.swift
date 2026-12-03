@@ -92,7 +92,7 @@ final class StrengthProgressUITests: XCTestCase {
     /// "Track by" switches a weight lift to reps: the record is reps, and
     /// the lift's detail reads in reps from then on.
     @MainActor
-    func testTrackByRecordsAWeightLiftAsReps() {
+    func testTrackByRecordsAWeightLiftAsSetsAndReps() {
         let app = launchOnStrength()
         let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Test Lift 1'")).firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 5))
@@ -101,17 +101,21 @@ final class StrengthProgressUITests: XCTestCase {
         XCTAssertTrue(trackBy.waitForExistence(timeout: 5))
         trackBy.tap()
         app.buttons["Reps"].tap()
+        // The card plans 3 × 8: reps and sets start on the plan, never on 135 lb.
         let field = app.textFields["recordStrength.valueField"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        XCTAssertEqual(field.value as? String, "Reps", "135 lb never prefills reps")
-        field.tap()
-        field.typeText("15")
+        XCTAssertEqual(field.value as? String, "8")
+        XCTAssertEqual(app.textFields["recordStrength.setsField"].value as? String, "3")
+        app.buttons["recordStrength.setsIncrement"].tap()
+        app.buttons["recordStrength.increment"].tap()
         app.buttons["recordStrength.save"].tap()
 
         openProgress(app)
         app.buttons["strengthProgress.lift.Test Lift 1"].tap()
         let latest = app.staticTexts["liftDetail.latest"]
         XCTAssertTrue(latest.waitForExistence(timeout: 5))
-        XCTAssertEqual(latest.label, "15 reps")
+        XCTAssertEqual(latest.label, "9 reps")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '4 × 9 reps'")).firstMatch.exists,
+                      "the session row shows sets × reps")
     }
 }

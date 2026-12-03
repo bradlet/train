@@ -27,7 +27,7 @@ struct SchemaPinTests {
         "PlanWeekOverride": ["id", "itemID", "planID", "reps", "sets", "skipped", "target", "weekIndex"],
         "StrengthExercise": ["groupID", "id", "isOffloaded", "libraryExerciseID", "muscleGroupRaw", "name", "notes", "nudgeSnoozedUntil", "planID", "planItemID", "plannedReps", "plannedSets", "sortOrder", "targetValue", "weekdayIndex"],
         "StrengthLift": ["countsTowardTraining", "createdAt", "defaultMeasurementRaw", "libraryExerciseID", "liftKey", "muscleGroupRaw", "name", "primaryMetricRaw"],
-        "StrengthRecord": ["date", "externalID", "id", "importBatchID", "isLight", "liftKey", "measurementRaw", "metricRaw", "notes", "planID", "planWeekIndex", "slotID", "value"],
+        "StrengthRecord": ["date", "externalID", "id", "importBatchID", "isLight", "liftKey", "measurementRaw", "metricRaw", "notes", "planID", "planWeekIndex", "sets", "slotID", "value"],
         "StrengthTargetChange": ["date", "id", "liftKey", "metricRaw", "slotID", "value"],
         "TrainingPlan": ["appliedAt", "disciplinesRaw", "id", "lengthWeeks", "name", "parentPlanID", "presetID", "raceDate", "rotation", "shiftsData", "specData", "startDate", "statusRaw"],
         "UserLibraryExercise": ["createdAt", "details", "difficulty", "equipment", "id", "muscleGroupRaw", "name", "primaryMetricRaw", "secondaryMuscleGroupsData"],

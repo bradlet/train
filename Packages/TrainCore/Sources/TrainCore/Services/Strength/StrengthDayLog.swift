@@ -85,7 +85,7 @@ public enum StrengthDayLog {
             let goal = target.liftKey == slot.liftKey
                 ? StrengthTargets.weekTarget(for: slot, metric: metric, isLightWeek: isLightWeek, useMetricUnits: useMetricUnits, planWeek: planWeek)
                 : nil
-            let resolved = StrengthPrefill.resolve(for: target, in: context, slotTarget: goal)
+            let resolved = StrengthPrefill.resolve(for: target, in: context, slotTarget: goal, planned: PlannedVolume.of(slot, planWeek: planWeek))
             return StrengthDayLogRow(
                 slotID: slot.id,
                 liftKey: target.liftKey,

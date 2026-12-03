@@ -67,4 +67,20 @@ struct StrengthRecordTests {
         #expect(done.value == nil, "a done record persists with no value, never 0")
         #expect(done.metric == .time)
     }
+
+    @Test func setsAreKeptForRepsOnlyAndSummarised() throws {
+        let reps = StrengthRecord(liftKey: "k", value: 12, metric: .reps, measurement: .average, sets: 3)
+        #expect(reps.sets == 3)
+        #expect(reps.summary(useMetricUnits: false) == "3 × 12 reps · Avg")
+        let weight = StrengthRecord(liftKey: "k", value: 135, metric: .weight, sets: 3)
+        #expect(weight.sets == nil)
+        #expect(StrengthRecord(liftKey: "k").sets == nil)
+
+        let container = TrainSchema.makeInMemoryContainer()
+        let context = ModelContext(container)
+        context.insert(reps)
+        try context.save()
+        let fetched = try ModelContext(container).fetch(FetchDescriptor<StrengthRecord>())
+        #expect(fetched.first?.sets == 3)
+    }
 }

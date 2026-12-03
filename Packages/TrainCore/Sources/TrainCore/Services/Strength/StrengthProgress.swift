@@ -305,6 +305,7 @@ public enum StrengthRecordEditor {
         var draft = StrengthRecordDraft(metric: record.metric, date: record.date)
         if let value = record.value { draft.setValue(stored: value, useMetricUnits: useMetricUnits) }
         draft.measurement = record.measurement ?? .starting
+        draft.setsText = record.sets.map(String.init) ?? ""
         draft.notes = record.notes
         return draft
     }
@@ -318,6 +319,7 @@ public enum StrengthRecordEditor {
     ///   - useMetricUnits: Whether values were entered in metric units.
     @discardableResult
     public static func apply(_ draft: StrengthRecordDraft, to record: StrengthRecord, useMetricUnits: Bool) -> Bool {
+        guard draft.canSave(useMetricUnits: useMetricUnits) else { return false }
         let value: Double?
         switch draft.entry(useMetricUnits: useMetricUnits) {
         case .invalid: return false
@@ -327,6 +329,7 @@ public enum StrengthRecordEditor {
         record.date = draft.date
         record.value = value
         record.measurement = value != nil && record.metric.usesMeasurement ? draft.measurement : nil
+        record.sets = value != nil && record.metric == .reps ? draft.sets : nil
         record.notes = draft.notes.trimmingCharacters(in: .whitespacesAndNewlines)
         return true
     }
