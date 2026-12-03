@@ -264,9 +264,10 @@ public struct PresetStrengthItem: Codable, Equatable {
     public var id: String
     /// Day within the week, counted from the athlete's week start (0–6).
     public var day: Int
-    /// Bundled library id, for a single-lift card.
+    /// Library id, for a single-lift card: bundled in a preset; in a
+    /// custom plan, possibly the athlete's own exercise.
     public var lift: String?
-    /// Bundled movement-group id, for a group card.
+    /// Movement-group id, for a group card.
     public var group: String?
     public var sets: Int?
     public var reps: Int?
@@ -274,6 +275,18 @@ public struct PresetStrengthItem: Codable, Equatable {
     /// Kept (light) in a race week's primer.
     public var primer: Bool?
     public var notes: String?
+    /// Custom plans only: the card's name, for a lift or group the bundled
+    /// catalog doesn't know (the athlete's own), or a lift with no library
+    /// id at all (`lift` is then `nil`).
+    public var name: String?
+    /// Custom plans only: the lift's muscle group (`MuscleGroup` raw value).
+    public var muscleGroup: String?
+    /// Custom plans only: the lift's metric, when not the library's.
+    public var metric: LiftMetric?
+    /// Custom plans only: the athlete's own week-0 target, in the metric's
+    /// internal unit. Bundled presets never carry one (presets never invent
+    /// weights); a backup keeps the targets the athlete had set.
+    public var target: Double?
 
     /// Creates a value from each stored property (the memberwise initializer,
     /// made public for the app).
@@ -286,7 +299,11 @@ public struct PresetStrengthItem: Codable, Equatable {
         reps: Int? = nil,
         progression: ProgressionRule? = nil,
         primer: Bool? = nil,
-        notes: String? = nil
+        notes: String? = nil,
+        name: String? = nil,
+        muscleGroup: String? = nil,
+        metric: LiftMetric? = nil,
+        target: Double? = nil
     ) {
         self.id = id
         self.day = day
@@ -297,6 +314,10 @@ public struct PresetStrengthItem: Codable, Equatable {
         self.progression = progression
         self.primer = primer
         self.notes = notes
+        self.name = name
+        self.muscleGroup = muscleGroup
+        self.metric = metric
+        self.target = target
     }
 }
 
@@ -357,6 +378,13 @@ public struct PlanPreset: Codable, Equatable, Identifiable {
 
     /// Whether the plan repeats forever.
     public var isSteady: Bool { lengthWeeks <= 0 }
+
+    /// The id prefix of an athlete's own plan (`CustomPlan`); bundled
+    /// presets never use it.
+    public static let customIDPrefix = "custom-"
+
+    /// Whether this is the athlete's own plan rather than a bundled preset.
+    public var isCustom: Bool { id.hasPrefix(Self.customIDPrefix) }
 
     /// The discipline mix: both disciplines are hybrid.
     public var category: PlanCategory {

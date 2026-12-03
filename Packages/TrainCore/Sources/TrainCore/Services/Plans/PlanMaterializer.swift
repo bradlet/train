@@ -94,6 +94,10 @@ public struct ProposedCard: Equatable, Identifiable {
     public let metric: LiftMetric
     public let sets: Int?
     public let reps: Int?
+    /// A custom plan's own week-0 target (a backup keeps the athlete's).
+    public let target: Double?
+    /// Card notes.
+    public let notes: String
 
     /// Creates a value from each stored property (the memberwise initializer,
     /// made public for the app).
@@ -106,8 +110,12 @@ public struct ProposedCard: Equatable, Identifiable {
         muscleGroup: MuscleGroup,
         metric: LiftMetric,
         sets: Int?,
-        reps: Int?
+        reps: Int?,
+        target: Double? = nil,
+        notes: String = ""
     ) {
+        self.target = target
+        self.notes = notes
         self.id = id
         self.weekdayIndex = weekdayIndex
         self.name = name
@@ -216,16 +224,19 @@ public enum PlanMaterializer {
             let lane = weekdayIndex(dayOffset: rotated(item.day, by: rotation), firstWeekday: firstWeekday)
             let entry = item.lift.flatMap { library[$0] }
             let group = item.group.flatMap { groups[$0] }
+            let ownMuscle = item.muscleGroup.flatMap(MuscleGroup.init(rawValue:))
             return ProposedCard(
                 id: item.id,
                 weekdayIndex: lane,
-                name: group?.name ?? entry?.name ?? item.lift ?? item.group ?? item.id,
+                name: group?.name ?? item.name ?? entry?.name ?? item.lift ?? item.group ?? item.id,
                 libraryExerciseID: item.lift,
                 groupID: item.group,
-                muscleGroup: group?.muscleGroup ?? entry?.muscleGroup ?? .other,
-                metric: entry?.primaryMetric ?? .weight,
+                muscleGroup: group?.muscleGroup ?? ownMuscle ?? entry?.muscleGroup ?? .other,
+                metric: item.metric ?? entry?.primaryMetric ?? .weight,
                 sets: item.sets,
-                reps: item.reps
+                reps: item.reps,
+                target: item.target,
+                notes: item.notes ?? ""
             )
         }
     }

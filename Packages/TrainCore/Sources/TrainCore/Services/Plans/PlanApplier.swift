@@ -178,12 +178,19 @@ public enum PlanApplier {
                 plannedReps: proposed.reps,
                 groupID: proposed.groupID
             )
+            card.notes = proposed.notes
             card.planID = plan.id
             card.planItemID = proposed.id
             return card
         }
-        let metrics = Dictionary(layout.cards.map { ($0.id, $0.metric) }, uniquingKeysWith: { first, _ in first })
-        let inserted = StrengthBoardInserter.append(cards, all: all, liftMetric: { metrics[$0.planItemID ?? ""] }, in: context)
+        let byID = Dictionary(layout.cards.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let inserted = StrengthBoardInserter.append(cards, all: all, liftMetric: { byID[$0.planItemID ?? ""]?.metric }, in: context)
+        // A custom plan's own targets (the athlete's, never invented) win;
+        // the rest start from the athlete's last value.
+        for card in inserted.inserted where !card.isGroup {
+            guard let proposed = byID[card.planItemID ?? ""], let target = proposed.target else { continue }
+            StrengthTargetEditor.setTarget(target, on: card, metric: proposed.metric, in: context, now: now)
+        }
         seedTargets(inserted.inserted, in: context, now: now)
         return PlanApplyOutcome(
             plan: plan,

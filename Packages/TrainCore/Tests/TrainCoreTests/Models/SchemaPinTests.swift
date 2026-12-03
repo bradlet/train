@@ -21,6 +21,7 @@ struct SchemaPinTests {
     /// Entity name → its stored attribute and relationship names.
     static let pinned: [String: [String]] = [
         "AppConfiguration": ["googleSheetsSpreadsheetID", "googleSheetsSyncEnabled", "keyDayStrategyRaw", "keyWorkoutTypesRaw", "lightWeekStart", "pinnedWeekdaysRaw", "trainingExcludedTypesRaw", "useMetricUnits", "weekStartDay"],
+        "CustomPlan": ["anchorDate", "createdAt", "id", "kindRaw", "name", "sourcePresetID", "specData", "updatedAt"],
         "Exercise": ["countsTowardMileage", "date", "distanceMiles", "durationSeconds", "id", "importBatchID", "isKeyWorkout", "name", "notes", "planDayOffset", "planID", "planWeekIndex", "seriesID", "type", "workoutData"],
         "FavoriteWorkout": ["countsTowardMileage", "createdAt", "distanceMiles", "durationSeconds", "id", "isKeyWorkout", "name", "sortOrder", "type"],
         "ImportBatch": ["cardioCount", "date", "duplicateCount", "id", "sourceRaw", "strengthCount"],

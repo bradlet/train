@@ -70,26 +70,46 @@ public enum PlanCatalog {
 /// easy share) is `PresetHallmarks`' job.
 public enum PresetValidator {
 
+    /// What a preset is checked as.
+    public enum Mode {
+        /// A bundled preset: promo copy, persona and prerequisites required,
+        /// lifts and groups from the bundled catalog.
+        case bundled
+        /// The athlete's own plan: only the structure has to hold, and a
+        /// lift or group the catalog doesn't know is fine when it is named.
+        case custom
+    }
+
     /// Every problem found in a preset; empty when it's valid.
     /// - Parameters:
     ///   - preset: The preset to check.
     ///   - libraryIDs: Bundled library ids.
     ///   - groupIDs: Bundled movement-group ids.
-    public static func problems(_ preset: PlanPreset, libraryIDs: Set<String>, groupIDs: Set<String>) -> [String] {
+    ///   - mode: Bundled (the default) or the athlete's own.
+    public static func problems(_ preset: PlanPreset, libraryIDs: Set<String>, groupIDs: Set<String>, mode: Mode = .bundled) -> [String] {
         var problems: [String] = []
         if preset.schemaVersion != PlanPreset.currentSchemaVersion { problems.append("unsupported schemaVersion \(preset.schemaVersion)") }
+        if preset.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { problems.append("no name") }
+        problems += structureProblems(preset, libraryIDs: libraryIDs, groupIDs: groupIDs, mode: mode)
+        guard mode == .bundled else { return problems }
         if preset.prerequisites.isEmpty { problems.append("no prerequisites") }
         if preset.tagline.isEmpty || preset.summary.isEmpty { problems.append("missing promo copy") }
+        if preset.personaLine == nil { problems.append("no persona line") }
+        return problems
+    }
+
+    /// The structural checks shared by bundled and custom plans.
+    private static func structureProblems(_ preset: PlanPreset, libraryIDs: Set<String>, groupIDs: Set<String>, mode: Mode) -> [String] {
+        var problems: [String] = []
         if preset.disciplines.isEmpty { problems.append("no disciplines") }
         if preset.disciplines.contains(.cardio) != (preset.cardio != nil) { problems.append("cardio track doesn't match disciplines") }
         if preset.disciplines.contains(.strength) != (preset.strength != nil) { problems.append("strength track doesn't match disciplines") }
-        if preset.personaLine == nil { problems.append("no persona line") }
         if let unit = preset.unit, unit != "mi", unit != "km" { problems.append("unknown unit \(unit)") }
         if preset.anchor == .race && preset.isSteady { problems.append("a steady plan can't be race-anchored") }
 
         problems += phaseProblems(preset)
         problems += cardioProblems(preset)
-        problems += strengthProblems(preset, libraryIDs: libraryIDs, groupIDs: groupIDs)
+        problems += strengthProblems(preset, libraryIDs: libraryIDs, groupIDs: groupIDs, mode: mode)
         return problems
     }
 
@@ -130,16 +150,18 @@ public enum PresetValidator {
         return problems
     }
 
-    private static func strengthProblems(_ preset: PlanPreset, libraryIDs: Set<String>, groupIDs: Set<String>) -> [String] {
+    private static func strengthProblems(_ preset: PlanPreset, libraryIDs: Set<String>, groupIDs: Set<String>, mode: Mode) -> [String] {
         guard let strength = preset.strength else { return [] }
         var problems: [String] = []
         if strength.base.isEmpty { problems.append("empty strength base week") }
         if Set(strength.base.map(\.id)).count != strength.base.count { problems.append("duplicate strength item ids") }
         for item in strength.base {
             if !(0...6).contains(item.day) { problems.append("\(item.id): day out of range") }
+            let named = mode == .custom && !(item.name ?? "").trimmingCharacters(in: .whitespaces).isEmpty
             switch (item.lift, item.group) {
-            case (let lift?, nil): if !libraryIDs.contains(lift) { problems.append("\(item.id): unknown lift \(lift)") }
-            case (nil, let group?): if !groupIDs.contains(group) { problems.append("\(item.id): unknown group \(group)") }
+            case (let lift?, nil): if !libraryIDs.contains(lift) && !named { problems.append("\(item.id): unknown lift \(lift)") }
+            case (nil, let group?): if !groupIDs.contains(group) && !named { problems.append("\(item.id): unknown group \(group)") }
+            case (nil, nil) where named: break
             default: problems.append("\(item.id): needs exactly one of lift or group")
             }
             if (item.sets == nil) != (item.reps == nil) { problems.append("\(item.id): sets and reps go together") }

@@ -26,6 +26,7 @@ public enum TrainSchema {
         ImportBatch.self,
         TrainingPlan.self,
         PlanWeekOverride.self,
+        CustomPlan.self,
         AppConfiguration.self,
     ]
 
