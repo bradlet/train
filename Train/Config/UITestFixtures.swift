@@ -188,6 +188,26 @@ enum UITestFixtures {
         try? context.save()
     }
 
+    /// Launch argument (with `-uiTestSeed`) that adds lifts with sparse,
+    /// non-weight history for the Strength → Progress chart states.
+    static let sparseStrengthArgument = "-uiTestSparseStrength"
+
+    /// A reps lift with two sessions (sets × reps), a time lift with one,
+    /// and a lift logged only as done.
+    static func seedSparseStrength(into container: ModelContainer) {
+        let context = container.mainContext
+        let day = { (days: Int) in Calendar.current.date(byAdding: .day, value: -days, to: Date()) ?? Date() }
+        context.insert(StrengthLift(liftKey: "pull-up", name: "Pull-Up", libraryExerciseID: "pull-up", muscleGroup: .back, primaryMetric: .reps))
+        context.insert(StrengthRecord(liftKey: "pull-up", date: day(10), value: 8, metric: .reps, measurement: .max, sets: 3))
+        context.insert(StrengthRecord(liftKey: "pull-up", date: day(3), value: 10, metric: .reps, measurement: .max, sets: 3))
+        context.insert(StrengthLift(liftKey: "plank", name: "Plank", libraryExerciseID: "plank", muscleGroup: .core, primaryMetric: .time))
+        context.insert(StrengthRecord(liftKey: "plank", date: day(2), value: 95, metric: .time))
+        context.insert(StrengthLift(liftKey: "dead-bug", name: "Dead Bug", libraryExerciseID: "dead-bug", muscleGroup: .core, primaryMetric: .reps))
+        context.insert(StrengthRecord(liftKey: "dead-bug", date: day(5), metric: .reps))
+        context.insert(StrengthRecord(liftKey: "dead-bug", date: day(1), metric: .reps))
+        try? context.save()
+    }
+
     /// Six months of Barbell Bench Press (Max and Average, a few sessions
     /// logged as done) and some Chest Press group members, for Strength →
     /// Progress screenshots (#16).

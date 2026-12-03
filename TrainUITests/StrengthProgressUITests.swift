@@ -50,6 +50,10 @@ final class StrengthProgressUITests: XCTestCase {
         XCTAssertTrue(latest.waitForExistence(timeout: 5))
         XCTAssertEqual(latest.label, "135 lb")
         XCTAssertEqual(app.staticTexts["liftDetail.sessions"].label, "1")
+        // One session still draws a chart, with gentle copy instead of a blank plot.
+        XCTAssertTrue(app.otherElements["liftDetail.chart"].exists || app.images["liftDetail.chart"].exists
+                      || app.descendants(matching: .any)["liftDetail.chart"].exists)
+        XCTAssertTrue(app.staticTexts["liftDetail.chartCaption"].label.hasPrefix("First session logged"))
 
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'liftDetail.record.'")).firstMatch.tap()
         let field = app.textFields["editRecord.valueField"]
@@ -115,7 +119,10 @@ final class StrengthProgressUITests: XCTestCase {
         let latest = app.staticTexts["liftDetail.latest"]
         XCTAssertTrue(latest.waitForExistence(timeout: 5))
         XCTAssertEqual(latest.label, "9 reps")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '4 × 9 reps'")).firstMatch.exists,
+        XCTAssertTrue(app.staticTexts["liftDetail.chartCaption"].label.contains("tracked another way"),
+                      "the earlier weight session is noted, not plotted on a reps axis")
+        app.swipeUp()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '4 × 9 reps'")).firstMatch.waitForExistence(timeout: 5),
                       "the session row shows sets × reps")
     }
 }

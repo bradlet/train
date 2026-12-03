@@ -200,7 +200,7 @@ struct LiftSummaryRow: View {
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
-            if summary.sparkline.count >= 2 {
+            if !summary.sparkline.isEmpty {
                 LiftSparkline(values: summary.sparkline, tint: summary.muscleGroup.color)
                     .frame(width: 56, height: 24)
             }
@@ -221,21 +221,30 @@ struct LiftSummaryRow: View {
     }
 }
 
-/// A tiny trend line.
+/// A tiny trend line; a lift with one valued session shows a single dot
+/// (a one-point line would draw nothing), sitting on the right where the
+/// next sessions will follow.
 struct LiftSparkline: View {
     let values: [Double]
     let tint: Color
 
     var body: some View {
         Chart(Array(values.enumerated()), id: \.offset) { item in
-            LineMark(x: .value("Session", item.offset), y: .value("Value", item.element))
-                .interpolationMethod(.monotone)
-                .foregroundStyle(tint)
-                .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round))
+            if values.count == 1 {
+                PointMark(x: .value("Session", item.offset), y: .value("Value", item.element))
+                    .foregroundStyle(tint)
+                    .symbolSize(24)
+            } else {
+                LineMark(x: .value("Session", item.offset), y: .value("Value", item.element))
+                    .interpolationMethod(.monotone)
+                    .foregroundStyle(tint)
+                    .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round))
+            }
         }
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
-        .chartYScale(domain: (values.min() ?? 0)...(max(values.max() ?? 1, (values.min() ?? 0) + 0.001)))
+        .chartXScale(domain: values.count == 1 ? -3...0.3 : 0...Double(max(values.count - 1, 1)))
+        .chartYScale(domain: StrengthChartDomain.yDomain(values: values, step: 0.001))
         .accessibilityHidden(true)
     }
 }

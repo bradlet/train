@@ -3,9 +3,10 @@
 //  Train
 //
 //  One lift's history (#16, roadmap P2): latest / best / sessions, a chart
-//  with one line per measurement (a "done" record is a gap, never 0; lines
-//  step at each new entry, since a lift's number holds until the next
-//  session), personal-best markers, and the record list. Tapping a record
+//  with one line per measurement (a "done" record is never 0: it is a faint
+//  dot along the floor, off the line; lines step at each new entry, since a
+//  lift's number holds until the next session), a dot per session so even
+//  one session shows, personal-best markers, and the record list. Tapping a record
 //  edits it (`EditStrengthRecordSheet`); swipe to delete. Reachable from
 //  Strength → Progress, a board card's "History" and the record sheet.
 //
@@ -134,25 +135,40 @@ struct LiftDetailView: View {
 
     // MARK: Chart
 
-    /// One line per measurement, stepping at each session, with a star on
-    /// each personal best.
+    /// One line per measurement, stepping at each session, with a dot on
+    /// every session (a lone session is a dot, never an invisible zero-length
+    /// line) and a star on each personal best. Domains come from
+    /// `StrengthChartDomain`, so one session or a flat run still reads.
     @ViewBuilder
     private func chart(metric: LiftMetric) -> some View {
         let since = sinceDate
         let series = StrengthProgress.series(records, metric: metric, since: since)
-        let dates = series.flatMap(\.points).map(\.date).sorted()
-        if series.isEmpty {
-            Text("No numbers in this range — sessions logged as done show in the list below.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        } else {
+        let points = series.flatMap(\.points)
+        let dates = points.map(\.date).sorted()
+        let doneDates = records
+            .filter { $0.metric == metric && $0.value == nil && (since == nil || $0.date >= since!) }
+            .map(\.date)
+        let steps = targetSteps(metric: metric, until: dates.last ?? Date())
+        let display = { (stored: Double) in metric.displayValue(fromStored: stored, metric: useMetricUnits) }
+        let yValues = points.map { display($0.value) } + steps.map { display($0.element.value) }
+        // Done-only: no value scale, so the done dots sit mid-strip.
+        let yDomain = points.isEmpty
+            ? -1...1
+            : StrengthChartDomain.yDomain(values: yValues, step: metric.stepIncrement(metric: useMetricUnits))
+        let doneY = points.isEmpty ? 0 : yDomain.lowerBound
+        let xDomain = StrengthChartDomain.xDomain(dates: dates + doneDates, since: since, now: Date())
+        let monthly = xDomain.upperBound.timeIntervalSince(xDomain.lowerBound) > 95 * 86_400
+        VStack(alignment: .leading, spacing: 6) {
+            if !points.isEmpty {
+                unitCaption(metric: metric, series: series)
+            }
             Chart {
                 // The plan's target as a dashed step line behind the
                 // results (#20), from the changelog.
-                ForEach(targetSteps(metric: metric, until: dates.last ?? Date()), id: \.offset) { step in
+                ForEach(steps, id: \.offset) { step in
                     LineMark(
                         x: .value("Date", step.element.date),
-                        y: .value("Target", metric.displayValue(fromStored: step.element.value, metric: useMetricUnits)),
+                        y: .value("Target", display(step.element.value)),
                         series: .value("Measurement", "Target")
                     )
                     .interpolationMethod(.stepEnd)
@@ -163,47 +179,122 @@ struct LiftDetailView: View {
                     ForEach(line.points) { point in
                         LineMark(
                             x: .value("Date", point.date),
-                            y: .value("Value", metric.displayValue(fromStored: point.value, metric: useMetricUnits)),
+                            y: .value("Value", display(point.value)),
                             series: .value("Measurement", line.label)
                         )
                         .interpolationMethod(.stepEnd)
                         .foregroundStyle(by: .value("Measurement", line.label))
                         .lineStyle(StrokeStyle(lineWidth: 2))
                     }
+                    // Dots on every session while they stay legible (a long
+                    // history is busy enough with its best markers), and
+                    // always on a series' lone session.
+                    if line.points.count <= 12 {
+                        ForEach(line.points) { point in
+                            PointMark(
+                                x: .value("Date", point.date),
+                                y: .value("Value", display(point.value))
+                            )
+                            .foregroundStyle(by: .value("Measurement", line.label))
+                            .symbolSize(line.points.count == 1 ? 60 : 30)
+                        }
+                    }
                     ForEach(line.points.filter(\.isPersonalBest)) { point in
                         PointMark(
                             x: .value("Date", point.date),
-                            y: .value("Value", metric.displayValue(fromStored: point.value, metric: useMetricUnits))
+                            y: .value("Value", display(point.value))
                         )
                         .symbol(.asterisk)
-                        .symbolSize(40)
+                        .symbolSize(60)
                         .foregroundStyle(.orange)
                     }
                 }
+                // Sessions logged as done (no number) as faint ticks along
+                // the floor: they happened, they just carry no value.
+                ForEach(doneDates, id: \.self) { date in
+                    PointMark(x: .value("Date", date), y: .value("Value", doneY))
+                        .symbol(.circle)
+                        .symbolSize(points.isEmpty ? 40 : 18)
+                        .foregroundStyle(Color.secondary.opacity(points.isEmpty ? 0.8 : 0.5))
+                }
             }
             .chartLegend(series.count > 1 ? .visible : .hidden)
-            // Strength numbers move a few percent at a time; a zero
-            // baseline would flatten every trend.
-            .chartYScale(domain: .automatic(includesZero: false))
+            .chartXScale(domain: xDomain)
+            .chartYScale(domain: yDomain)
             .chartYAxis {
-                AxisMarks(position: .leading) { _ in
-                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [2, 3]))
-                    AxisValueLabel()
+                // With no numbers there is no value scale to label.
+                if !points.isEmpty {
+                    AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { value in
+                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [2, 3]))
+                        AxisValueLabel {
+                            if let number = value.as(Double.self) { Text(metric.axisLabel(number)) }
+                        }
+                    }
                 }
             }
             .chartXAxis {
-                AxisMarks(values: ChartAxis.labelDates(dates, monthly: spansMonths(dates))) { _ in
+                AxisMarks(values: dates.count < 3 ? sparseAxisDates(xDomain) : ChartAxis.labelDates(dates, monthly: monthly)) { _ in
                     AxisTick(stroke: StrokeStyle(lineWidth: 0.5))
-                    if spansMonths(dates) {
+                    if monthly {
                         AxisValueLabel(format: .dateTime.month(.abbreviated), collisionResolution: .greedy)
                     } else {
                         AxisValueLabel(format: .dateTime.month(.abbreviated).day(), collisionResolution: .greedy)
                     }
                 }
             }
-            .frame(height: 180)
+            .frame(height: points.isEmpty ? 64 : 180)
             .accessibilityIdentifier("liftDetail.chart")
+            if let caption = sparseCaption(valued: points.count, done: doneDates.count, otherMetric: otherMetricCount(metric)) {
+                Text(caption)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("liftDetail.chartCaption")
+            }
         }
+    }
+
+    /// "lb · Max" above the chart (the measurement only when one line).
+    private func unitCaption(metric: LiftMetric, series: [LiftChartSeries]) -> some View {
+        Text(StrengthChartDomain.unitCaption(
+            metric: metric,
+            measurement: series.count == 1 ? series[0].measurement : nil,
+            useMetricUnits: useMetricUnits
+        ))
+        .font(.caption2)
+        .foregroundStyle(.secondary)
+    }
+
+    /// Gentle copy under a chart with little to show, or `nil`.
+    /// - Parameters:
+    ///   - valued: Sessions with a number in the window.
+    ///   - done: Sessions logged as done in the window.
+    ///   - otherMetric: Sessions recorded in another metric (before a Track
+    ///     by change), which this chart can't share an axis with.
+    private func sparseCaption(valued: Int, done: Int, otherMetric: Int) -> String? {
+        var lines: [String] = []
+        switch (valued, done) {
+        case (0, 0): lines.append("No sessions in this range yet.")
+        case (0, _): lines.append("Sessions logged as done show as dots — add a number next time to start a trend.")
+        case (1, _): lines.append("First session logged — the trend line starts with your next one.")
+        default: break
+        }
+        if otherMetric > 0 {
+            lines.append("\(otherMetric) earlier \(otherMetric == 1 ? "session was" : "sessions were") tracked another way and \(otherMetric == 1 ? "is" : "are") listed below.")
+        }
+        return lines.isEmpty ? nil : lines.joined(separator: " ")
+    }
+
+    /// Records in a metric other than the lift's current one.
+    private func otherMetricCount(_ metric: LiftMetric) -> Int {
+        records.filter { $0.metric != metric }.count
+    }
+
+    /// Three labels across a chart with too few sessions to label from:
+    /// near each end and the middle, inset so neither edge label is
+    /// clipped.
+    private func sparseAxisDates(_ domain: ClosedRange<Date>) -> [Date] {
+        let span = domain.upperBound.timeIntervalSince(domain.lowerBound)
+        return [0.1, 0.5, 0.86].map { domain.lowerBound.addingTimeInterval(span * $0) }
     }
 
     /// The target step line's points: each set target, held until the next
@@ -233,12 +324,6 @@ struct LiftDetailView: View {
         case .allTime: return nil
         }
         return Calendar.current.date(byAdding: .day, value: -weeks * 7, to: now)
-    }
-
-    /// Whether the dates cover more than about three months (month labels).
-    private func spansMonths(_ dates: [Date]) -> Bool {
-        guard let first = dates.first, let last = dates.last else { return false }
-        return last.timeIntervalSince(first) > 95 * 86_400
     }
 
     // MARK: Records
