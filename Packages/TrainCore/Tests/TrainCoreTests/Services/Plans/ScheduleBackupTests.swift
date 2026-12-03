@@ -160,4 +160,18 @@ struct ScheduleBackupTests {
         let left = try context.fetch(FetchDescriptor<Exercise>()).filter { $0.date >= PlanFixtures.day(0) }
         #expect(!left.isEmpty && left.allSatisfy { $0.planID == nil || $0.planID != running.id }, "its sessions after the span stay, unlinked")
     }
+
+    @Test func confirmationNamesWhatIsReplacedAndTheBackup() {
+        let empty = ScheduleReplacement(disciplines: [.cardio], spanStart: monday, spanEnd: monday, sessions: [], cards: [])
+        #expect(!ScheduleSwap.needsConfirmation(empty, stopping: []))
+        #expect(ScheduleSwap.needsConfirmation(empty, stopping: ["Fixture 10K"]))
+        #expect(ScheduleSwap.confirmationMessage(empty, stopping: ["Fixture 10K"], backupName: "B") == "Fixture 10K will stop; what you've recorded stays.")
+
+        let replacement = ScheduleReplacement(disciplines: [.cardio, .strength], spanStart: monday, spanEnd: monday,
+                                              sessions: [run(0), run(9)], cards: [StrengthExercise(name: "Squat")])
+        let message = ScheduleSwap.confirmationMessage(replacement, stopping: [], backupName: "Schedule backup Dec 3, 2026")
+        #expect(message.hasPrefix("2 cardio sessions ("))
+        #expect(message.contains(") and 1 strength card will be replaced."))
+        #expect(message.contains("\u{201C}Schedule backup Dec 3, 2026\u{201D} in My Plans"))
+    }
 }

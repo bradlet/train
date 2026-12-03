@@ -336,6 +336,48 @@ public enum ScheduleBackup {
 /// running plans stop, what is replaced, and doing it (backup first).
 public enum ScheduleSwap {
 
+    /// Whether applying needs the athlete's go-ahead: something would be
+    /// replaced, or a running plan would stop.
+    public static func needsConfirmation(_ replacement: ScheduleReplacement, stopping: [String]) -> Bool {
+        !replacement.isEmpty || !stopping.isEmpty
+    }
+
+    /// The confirmation's message, naming what is replaced, the plans that
+    /// stop and the backup the athlete can restore — neutral, factual copy.
+    /// - Parameters:
+    ///   - replacement: What would be replaced.
+    ///   - stopping: Names of running plans that would stop.
+    ///   - backupName: The backup's name.
+    public static func confirmationMessage(_ replacement: ScheduleReplacement, stopping: [String], backupName: String) -> String {
+        var sentences: [String] = []
+        if !stopping.isEmpty {
+            sentences.append("\(ListFormatter.localizedString(byJoining: stopping)) will stop; what you've recorded stays.")
+        }
+        var parts: [String] = []
+        if let first = replacement.sessions.first?.date, let last = replacement.sessions.last?.date {
+            let n = replacement.sessions.count
+            let range = Calendar.current.isDate(first, inSameDayAs: last)
+                ? rangeFormatter.string(from: first)
+                : "\(rangeFormatter.string(from: first)) – \(rangeFormatter.string(from: last))"
+            parts.append("\(n) cardio session\(n == 1 ? "" : "s") (\(range))")
+        }
+        if !replacement.cards.isEmpty {
+            let n = replacement.cards.count
+            parts.append("\(n) strength card\(n == 1 ? "" : "s")")
+        }
+        if !parts.isEmpty {
+            sentences.append("\(parts.joined(separator: " and ")) will be replaced. They'll be saved as \u{201C}\(backupName)\u{201D} in My Plans, so you can restore them.")
+        }
+        return sentences.joined(separator: " ")
+    }
+
+    /// Cached formatter for session dates in the message, e.g. "Dec 7".
+    private static let rangeFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.setLocalizedDateFormatFromTemplate("MMM d")
+        return f
+    }()
+
     /// Running plans (active or paused) in the given tracks, which stop to
     /// make room (one plan per track).
     /// - Parameters:

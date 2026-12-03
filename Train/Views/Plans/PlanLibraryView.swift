@@ -2,8 +2,9 @@
 //  PlanLibraryView.swift
 //  Train
 //
-//  The training-plan library (#38): every bundled preset, filtered by
-//  category (Endurance · Strength · Hybrid) and level. Opened from Cardio →
+//  The training-plan library (#38): the athlete's own plans and schedule
+//  backups (My Plans) above every bundled preset, filtered by category
+//  (Endurance · Strength · Hybrid) and level. Opened from Cardio →
 //  Plan and Strength → Plan (each pre-filtered to its discipline plus
 //  hybrids) and from Home. Owns its queries so a plan's preview sees the
 //  athlete's live calendar and board.
@@ -20,6 +21,10 @@ struct PlanLibraryView: View {
     @Query private var cards: [StrengthExercise]
     @Query private var plans: [TrainingPlan]
     @Query(sort: \UserMovementGroup.createdAt) private var userGroups: [UserMovementGroup]
+    @Query private var customPlans: [CustomPlan]
+    @Environment(\.modelContext) private var modelContext
+    /// A plan just created with +, opened in the editor.
+    @State private var creating: CustomPlan?
 
     @State private var categories: Set<PlanCategory> = []
     @State private var level: PlanLevel?
@@ -35,6 +40,7 @@ struct PlanLibraryView: View {
                     filters
                         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 }
+                myPlans
                 let shown = PlanCatalog.filter(presets, categories: categories, level: level)
                 if shown.isEmpty {
                     ContentUnavailableView("No plans match", systemImage: "list.bullet.clipboard",
@@ -60,17 +66,32 @@ struct PlanLibraryView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        let draft = CustomPlanDraft.blank()
+                        creating = CustomPlanStore.insert(draft.makePreset(), kind: .custom, in: modelContext)
+                    } label: {
+                        Label("New Plan", systemImage: "plus")
+                    }
+                    .accessibilityIdentifier("plans.new")
+                }
+            }
+            .sheet(item: $creating) { plan in
+                CustomPlanEditorView(plan: plan)
             }
             .navigationDestination(for: String.self) { id in
-                if let preset = PlanCatalog.preset(id: id, in: presets) {
+                let custom = CustomPlanStore.plan(forPresetID: id, in: customPlans)
+                if let preset = custom?.preset ?? PlanCatalog.preset(id: id, in: presets) {
                     PlanDetailView(
                         preset: preset,
                         exercises: exercises,
                         cards: cards,
                         plans: plans,
                         groups: StrengthSlotResolver.byID(StrengthSlotResolver.orderedGroups(rows: userGroups)),
+                        customPlan: custom,
                         onApplied: { dismiss() }
                     )
+                    .id(custom?.updatedAt)
                 }
             }
         }
@@ -91,15 +112,46 @@ struct PlanLibraryView: View {
                     }
                 }
             }
-            Picker("Level", selection: $level) {
-                Text("Any").tag(PlanLevel?.none)
-                ForEach(PlanLevel.allCases) { Text($0.displayName).tag(PlanLevel?.some($0)) }
+            // Chips rather than a segmented control: "Foundational" doesn't
+            // fit a quarter of a phone's width.
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    chip("Any level", selected: level == nil) { level = nil }
+                    ForEach(PlanLevel.allCases) { option in
+                        chip(option.displayName, selected: level == option) { level = level == option ? nil : option }
+                            .accessibilityIdentifier("plans.level.\(option.rawValue)")
+                    }
+                }
             }
-            .pickerStyle(.segmented)
             .accessibilityIdentifier("plans.levelFilter")
             Text("Levels describe how demanding a plan is, not how experienced you are. Plenty of seasoned athletes pick a Foundational plan to fit a busy life.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        }
+    }
+
+    /// The athlete's own plans, then backups (newest first), narrowed by
+    /// category but not level — a backup has no level to speak of.
+    @ViewBuilder
+    private var myPlans: some View {
+        let shown = CustomPlanStore.ordered(customPlans).filter { plan in
+            guard let preset = plan.preset else { return false }
+            return categories.isEmpty || categories.contains(preset.category)
+        }
+        if !shown.isEmpty {
+            Section("My Plans") {
+                ForEach(shown) { plan in
+                    if let preset = plan.preset {
+                        NavigationLink(value: preset.id) {
+                            PlanRow(preset: preset, isActive: isActive(preset), badge: plan.isBackup ? "Backup" : "Custom")
+                        }
+                        .accessibilityIdentifier("plans.card.\(plan.isBackup ? "backup" : "custom").\(plan.name)")
+                        .swipeActions {
+                            Button("Delete", role: .destructive) { CustomPlanStore.delete(plan, in: modelContext) }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -127,6 +179,8 @@ struct PlanLibraryView: View {
 private struct PlanRow: View {
     let preset: PlanPreset
     let isActive: Bool
+    /// "Custom" or "Backup" in place of the level, for the athlete's own.
+    var badge: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -140,17 +194,19 @@ private struct PlanRow: View {
                         .foregroundStyle(.green)
                 }
             }
-            Text(preset.tagline)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
+            if !preset.tagline.isEmpty {
+                Text(preset.tagline)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
             if let persona = preset.personaLine {
                 Label(persona, systemImage: "person")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(3)
             }
-            PlanFacts(preset: preset)
+            PlanFacts(preset: preset, badge: badge)
         }
         .padding(.vertical, 2)
     }
@@ -159,10 +215,12 @@ private struct PlanRow: View {
 /// Level · length · sessions per week.
 struct PlanFacts: View {
     let preset: PlanPreset
+    /// Shown in place of the level ("Custom", "Backup").
+    var badge: String? = nil
 
     var body: some View {
         HStack(spacing: 6) {
-            Text(preset.level.displayName)
+            Text(badge ?? preset.level.displayName)
                 .font(.caption.bold())
                 .padding(.horizontal, 6).padding(.vertical, 2)
                 .background(.tint.opacity(0.12), in: Capsule())

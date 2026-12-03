@@ -57,6 +57,10 @@ final class TrainingPlansUITests: XCTestCase {
         let apply = app.buttons["plans.apply"]
         XCTAssertTrue(apply.waitForExistence(timeout: 5))
         apply.tap()
+        // Depending on the weekday, the seeded "tomorrow" session may sit in
+        // the plan's first week and need the replace-and-back-up go-ahead.
+        let confirm = app.buttons["plans.confirmApply"].firstMatch
+        if confirm.waitForExistence(timeout: 2) { confirm.tap() }
         XCTAssertTrue(app.staticTexts["plans.applied"].waitForExistence(timeout: 5), "apply confirms what it added")
         app.buttons["plans.done"].tap()
 
@@ -112,5 +116,76 @@ final class TrainingPlansUITests: XCTestCase {
         XCTAssertTrue(replaced.waitForExistence(timeout: 5), "the card now plans the new lift")
         XCTAssertTrue(replaced.label.contains("2×5"), "and keeps the plan's sets × reps: \(replaced.label)")
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Trap Bar Deadlift'")).firstMatch.exists)
+    }
+
+    /// Applying a strength plan over the seeded board asks first, naming the
+    /// backup; the backup lands in My Plans and restoring it puts the
+    /// athlete's own cards back.
+    @MainActor
+    func testApplyBacksUpTheBoardAndTheBackupRestoresIt() {
+        let app = launch()
+        app.tabBars.buttons["Strength"].tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Test Lift 1'")).firstMatch.waitForExistence(timeout: 5))
+        openStrengthPlans(app)
+        let card = app.buttons["plans.card.strength-foundations"]
+        for _ in 0..<8 where !card.waitForExistence(timeout: 1) { app.swipeUp() }
+        card.tap()
+
+        let apply = app.buttons["plans.apply"]
+        XCTAssertTrue(apply.waitForExistence(timeout: 5))
+        apply.tap()
+        let confirm = app.buttons["plans.confirmApply"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "replacing the board asks first")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Schedule backup'")).firstMatch.exists,
+                      "the confirmation names the backup")
+        confirm.tap()
+        let applied = app.staticTexts["plans.applied"]
+        XCTAssertTrue(applied.waitForExistence(timeout: 5))
+        XCTAssertTrue(applied.label.contains("Schedule backup"), applied.label)
+        app.buttons["plans.done"].tap()
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Test Lift 1'")).firstMatch.waitForExistence(timeout: 2),
+                       "the plan replaced the board")
+
+        openStrengthPlans(app)
+        let backupRow = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'plans.card.backup.'")).firstMatch
+        XCTAssertTrue(backupRow.waitForExistence(timeout: 5), "the backup is in My Plans")
+        backupRow.tap()
+        let restore = app.buttons["plans.apply"]
+        XCTAssertTrue(restore.waitForExistence(timeout: 5))
+        XCTAssertEqual(restore.label, "Restore Schedule")
+        restore.tap()
+        if confirm.waitForExistence(timeout: 5) { confirm.tap() }
+        XCTAssertTrue(app.staticTexts["plans.restored"].waitForExistence(timeout: 5))
+        app.buttons["plans.done"].tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Test Lift 1'")).firstMatch.waitForExistence(timeout: 5),
+                      "restoring puts the athlete's own cards back")
+    }
+
+    /// A built-in can't be edited, only duplicated; the copy opens in the editor.
+    @MainActor
+    func testDuplicateABuiltInIntoACustomPlan() {
+        let app = launch()
+        openPlan("first-5k", in: app)
+        app.buttons["plans.menu"].tap()
+        XCTAssertFalse(app.buttons["plans.edit"].exists, "built-ins are never edited in place")
+        app.buttons["plans.duplicate"].tap()
+        let name = app.textFields["planEditor.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        XCTAssertEqual(name.value as? String, "First 5K (copy)")
+        app.buttons["planEditor.save"].tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        let copy = app.buttons["plans.card.custom.First 5K (copy)"]
+        for _ in 0..<3 where !copy.waitForExistence(timeout: 1) { app.swipeDown() }
+        XCTAssertTrue(copy.exists, "the copy is listed in My Plans")
+    }
+
+    /// Opens Training Plans from Strength → Plan.
+    @MainActor
+    private func openStrengthPlans(_ app: XCUIApplication) {
+        app.buttons["strength.moreMenu"].tap()
+        let plans = app.buttons["strength.plans"]
+        XCTAssertTrue(plans.waitForExistence(timeout: 5))
+        plans.tap()
+        XCTAssertTrue(app.navigationBars["Training Plans"].waitForExistence(timeout: 5))
     }
 }
