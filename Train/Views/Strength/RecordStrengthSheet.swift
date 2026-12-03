@@ -42,6 +42,8 @@ struct RecordStrengthSheet: View {
     @State private var lastDone: [String: Date] = [:]
     /// Whether the lift's metric and prefill have been applied (once).
     @State private var didPrefill = false
+    /// A "Track by" choice made in this sheet, saved to the lift on Save.
+    @State private var metricOverride: LiftMetric?
 
     /// Creates the sheet. The lift's metric and the prefill from its last
     /// session are resolved on appear.
@@ -82,6 +84,7 @@ struct RecordStrengthSheet: View {
                     }
                 }
                 Section {
+                    trackByPicker
                     StrengthValueEditor(draft: $draft, identifierPrefix: "recordStrength")
                     if draft.metric.usesMeasurement {
                         Picker("Measurement", selection: $draft.measurement) {
@@ -96,7 +99,7 @@ struct RecordStrengthSheet: View {
                 } footer: {
                     Text(footerText)
                 }
-                if let target, let goal = weekTarget(metric: draft.metric, for: target) {
+                if metricOverride == nil, let target, let goal = weekTarget(metric: draft.metric, for: target) {
                     Section {
                         LabeledContent(isLightWeek ? "Light-week target" : "Target",
                                        value: draft.metric.formatted(goal, metric: useMetricUnits))
@@ -132,6 +135,25 @@ struct RecordStrengthSheet: View {
                 }
             }
         }
+    }
+
+    /// "Track by": how this lift is recorded from now on, e.g. a dumbbell
+    /// move the athlete does bodyweight switches to Reps. Applied to the
+    /// lift on save; past records keep their own metric.
+    private var trackByPicker: some View {
+        Picker("Track by", selection: Binding(
+            get: { draft.metric },
+            set: { metric in
+                guard metric != draft.metric, let target else { return }
+                metricOverride = metric
+                select(target, keepOverride: true)
+            }
+        )) {
+            ForEach(LiftMetric.allCases) { metric in
+                Label(metric.displayName, systemImage: metric.systemImage).tag(metric)
+            }
+        }
+        .accessibilityIdentifier("recordStrength.trackBy")
     }
 
     /// Explains the optional number and, where relevant, the measurement.
@@ -181,11 +203,17 @@ struct RecordStrengthSheet: View {
     }
 
     /// Switches the lift being recorded and re-prefills from its history
-    /// (or the card's target), keeping the chosen date.
-    private func select(_ newTarget: LiftTarget) {
+    /// (or the card's target), keeping the chosen date. A new lift drops
+    /// any "Track by" choice made for the previous one.
+    private func select(_ newTarget: LiftTarget, keepOverride: Bool = false) {
         target = newTarget
-        let metric = StrengthPrefill.resolve(for: newTarget, in: modelContext).metric
-        let resolved = StrengthPrefill.resolve(for: newTarget, in: modelContext, slotTarget: weekTarget(metric: metric, for: newTarget))
+        if !keepOverride { metricOverride = nil }
+        let saved = StrengthPrefill.resolve(for: newTarget, in: modelContext).metric
+        let metric = metricOverride ?? saved
+        // The card's target is in the lift's saved metric; it only applies
+        // while the athlete keeps tracking that way.
+        let slotTarget = metric == saved ? weekTarget(metric: metric, for: newTarget) : nil
+        let resolved = StrengthPrefill.resolve(for: newTarget, in: modelContext, slotTarget: slotTarget, metricOverride: metricOverride)
         draft = StrengthRecordDraft(
             metric: resolved.metric,
             prefill: resolved.prefill,
@@ -199,6 +227,7 @@ struct RecordStrengthSheet: View {
     private func save() {
         let recordTarget = target ?? LiftTarget(slot: slot)
         let lift = StrengthLiftRegistry.findOrCreate(for: recordTarget, metric: draft.metric, in: modelContext)
+        StrengthLiftRegistry.setMetric(draft.metric, for: lift, in: modelContext)
         guard let record = draft.makeRecord(
             liftKey: lift.liftKey,
             slotID: slot.id,

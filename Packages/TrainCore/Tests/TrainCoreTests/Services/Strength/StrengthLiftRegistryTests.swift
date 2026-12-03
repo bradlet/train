@@ -94,4 +94,37 @@ struct StrengthLiftRegistryTests {
         let readded = StrengthExercise(name: "Deadlift", libraryExerciseID: "deadlift", weekdayIndex: 3)
         #expect(StrengthLiftRegistry.records(forKey: readded.liftKey, in: records).count == 1)
     }
+
+    @Test func setMetricChangesTheLiftKeepsRecordsAndClearsTargets() throws {
+        let context = ModelContext(TrainSchema.makeInMemoryContainer())
+        let slot = StrengthExercise(name: "Single-Leg Calf Raise", libraryExerciseID: "single-leg-calf-raise")
+        slot.targetValue = 25
+        context.insert(slot)
+        let lift = StrengthLiftRegistry.findOrCreate(for: slot, metric: .weight, in: context)
+        lift.defaultMeasurement = .max
+        context.insert(StrengthRecord(liftKey: slot.liftKey, slotID: slot.id, value: 25, metric: .weight, measurement: .max))
+
+        StrengthLiftRegistry.setMetric(.reps, for: lift, in: context)
+        #expect(lift.primaryMetric == .reps)
+        #expect(lift.defaultMeasurement == .max, "reps still uses a measurement")
+        #expect(slot.targetValue == nil)
+        let changes = try context.fetch(FetchDescriptor<StrengthTargetChange>())
+        #expect(changes.count == 1)
+        let records = try context.fetch(FetchDescriptor<StrengthRecord>())
+        #expect(records.map(\.metric) == [.weight], "old records keep their metric")
+
+        StrengthLiftRegistry.setMetric(.time, for: lift, in: context)
+        #expect(lift.defaultMeasurement == nil, "time has no measurement")
+        #expect(try context.fetch(FetchDescriptor<StrengthTargetChange>()).count == 1, "no target left to clear")
+    }
+
+    @Test func setMetricToTheSameMetricIsANoOp() throws {
+        let context = ModelContext(TrainSchema.makeInMemoryContainer())
+        let slot = StrengthExercise(name: "Plank", libraryExerciseID: "plank")
+        slot.targetValue = 60
+        context.insert(slot)
+        let lift = StrengthLiftRegistry.findOrCreate(for: slot, metric: .time, in: context)
+        StrengthLiftRegistry.setMetric(.time, for: lift, in: context)
+        #expect(slot.targetValue == 60)
+    }
 }

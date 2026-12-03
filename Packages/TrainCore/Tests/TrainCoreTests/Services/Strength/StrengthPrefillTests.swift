@@ -78,4 +78,15 @@ struct StrengthPrefillTests {
         #expect(resolved.metric == .time)
         #expect(resolved.prefill.value == 90)
     }
+
+    @Test func resolveHonoursAnUnsavedTrackByOverride() {
+        let context = ModelContext(TrainSchema.makeInMemoryContainer())
+        let slot = StrengthExercise(name: "Single-Leg Calf Raise", libraryExerciseID: "single-leg-calf-raise")
+        context.insert(slot)
+        StrengthLiftRegistry.findOrCreate(for: slot, metric: .weight, in: context)
+        context.insert(StrengthRecord(liftKey: slot.liftKey, value: 25, metric: .weight, measurement: .average))
+        let resolved = StrengthPrefill.resolve(for: LiftTarget(slot: slot), in: context, metricOverride: .reps)
+        #expect(resolved.metric == .reps)
+        #expect(resolved.prefill.value == nil, "weight records never prefill reps")
+    }
 }

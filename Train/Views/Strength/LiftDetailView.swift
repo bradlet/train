@@ -62,13 +62,22 @@ struct LiftDetailView: View {
             }
             if let lift = StrengthLiftRegistry.lift(forKey: liftKey, in: lifts) {
                 Section {
+                    Picker("Track by", selection: Binding(
+                        get: { lift.primaryMetric },
+                        set: { StrengthLiftRegistry.setMetric($0, for: lift, in: modelContext) }
+                    )) {
+                        ForEach(LiftMetric.allCases) { metric in
+                            Label(metric.displayName, systemImage: metric.systemImage).tag(metric)
+                        }
+                    }
+                    .accessibilityIdentifier("liftDetail.trackBy")
                     Toggle("Counts toward training", isOn: Binding(
                         get: { lift.countsTowardTraining },
                         set: { lift.countsTowardTraining = $0 }
                     ))
                     .accessibilityIdentifier("liftDetail.countsTowardTraining")
                 } footer: {
-                    Text("Turn off for mobility or rehab work: it's still tracked, but left out of your weekly strength totals.")
+                    Text("Track by sets what you record from now on — say, reps for a move you do bodyweight. Past sessions keep their numbers. Turn off Counts toward training for mobility or rehab work: it's still tracked, but left out of your weekly strength totals.")
                 }
             }
             Section("Sessions") {

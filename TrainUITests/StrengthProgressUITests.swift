@@ -88,4 +88,30 @@ final class StrengthProgressUITests: XCTestCase {
         history.tap()
         XCTAssertTrue(app.staticTexts["liftDetail.best"].waitForExistence(timeout: 5))
     }
+
+    /// "Track by" switches a weight lift to reps: the record is reps, and
+    /// the lift's detail reads in reps from then on.
+    @MainActor
+    func testTrackByRecordsAWeightLiftAsReps() {
+        let app = launchOnStrength()
+        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Test Lift 1'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        card.tap()
+        let trackBy = app.buttons["recordStrength.trackBy"]
+        XCTAssertTrue(trackBy.waitForExistence(timeout: 5))
+        trackBy.tap()
+        app.buttons["Reps"].tap()
+        let field = app.textFields["recordStrength.valueField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, "Reps", "135 lb never prefills reps")
+        field.tap()
+        field.typeText("15")
+        app.buttons["recordStrength.save"].tap()
+
+        openProgress(app)
+        app.buttons["strengthProgress.lift.Test Lift 1"].tap()
+        let latest = app.staticTexts["liftDetail.latest"]
+        XCTAssertTrue(latest.waitForExistence(timeout: 5))
+        XCTAssertEqual(latest.label, "15 reps")
+    }
 }

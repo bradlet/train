@@ -85,6 +85,27 @@ public enum StrengthLiftRegistry {
         return lift
     }
 
+    /// Changes what a lift is tracked by ("Track by"), e.g. a dumbbell calf
+    /// raise the athlete does bodyweight becomes a reps lift. Past records
+    /// keep the metric they were logged in, so history is never
+    /// reinterpreted. A remembered measurement is dropped when the new metric
+    /// has none, and every card's target for the lift is cleared through
+    /// `StrengthTargetEditor` — a 135 lb target means nothing as reps.
+    /// - Parameters:
+    ///   - metric: The new primary metric.
+    ///   - lift: The lift to change.
+    ///   - context: The context holding the lift's board cards.
+    ///   - now: When it changed (stamps the target changelog).
+    public static func setMetric(_ metric: LiftMetric, for lift: StrengthLift, in context: ModelContext, now: Date = Date()) {
+        guard lift.primaryMetric != metric else { return }
+        lift.primaryMetric = metric
+        if !metric.usesMeasurement { lift.defaultMeasurement = nil }
+        let cards = (try? context.fetch(FetchDescriptor<StrengthExercise>())) ?? []
+        for card in cards where card.liftKey == lift.liftKey && card.targetValue != nil {
+            StrengthTargetEditor.setTarget(nil, on: card, metric: metric, in: context, now: now)
+        }
+    }
+
     /// Remembers a just-saved record's measurement as its lift's default,
     /// so the next session prefills it. Only a weight or reps record with a
     /// value counts: a "done" record says nothing about the measurement.

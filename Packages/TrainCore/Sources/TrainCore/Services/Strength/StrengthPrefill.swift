@@ -63,16 +63,19 @@ public struct StrengthPrefill: Equatable {
     ///   - target: The lift being recorded.
     ///   - context: The context to fetch from.
     ///   - slotTarget: The card's target this week, if any (#20).
+    ///   - metricOverride: A "Track by" choice not yet saved to the lift;
+    ///     wins over the lift's own metric.
     public static func resolve(
         for target: LiftTarget,
         in context: ModelContext,
-        slotTarget: Double? = nil
+        slotTarget: Double? = nil,
+        metricOverride: LiftMetric? = nil
     ) -> (metric: LiftMetric, prefill: StrengthPrefill) {
         let key = target.liftKey
         let lifts = (try? context.fetch(FetchDescriptor<StrengthLift>(predicate: #Predicate { $0.liftKey == key }))) ?? []
         let records = (try? context.fetch(FetchDescriptor<StrengthRecord>(predicate: #Predicate { $0.liftKey == key }))) ?? []
         let lift = StrengthLiftRegistry.lift(forKey: key, in: lifts)
-        let metric = lift?.primaryMetric ?? target.defaultMetric
+        let metric = metricOverride ?? lift?.primaryMetric ?? target.defaultMetric
         return (metric, make(metric: metric, lift: lift, records: records, target: slotTarget))
     }
 
