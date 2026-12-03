@@ -262,5 +262,28 @@ The library row and the plan page show this line under the tagline, so the athle
 ### Library and preview
 A **Plans** item in Cardio → Plan and Strength → Plan opens one shared library, filtered to that discipline plus hybrids; Home's hybrid week shows the active plan's header. A plan's page is its promo (who it's for, prerequisites, volume by phase, sources) plus a **preview over the athlete's calendar**: the weekly calendar with the plan's sessions as dashed ghost cards beside existing ones, and neutral conflict / placement markers (never pressure colours). The preview and Apply share one materializer, so they can't drift.
 
+### Custom plans and schedule backups (2026-12-03)
+Built-in presets are **immutable**: bundled JSON that nothing writes. The athlete's own plans are `CustomPlan` rows. Each holds a `PlanPreset` snapshot with a `custom-<uuid>` id, so applying, previewing and the "Active" badge work exactly as for a preset. `CustomPlanStore` is their only write path.
+- **Duplicate** (any plan's page) copies it into a custom plan and opens the **lightweight editor** (`CustomPlanEditorView` over the pure `CustomPlanDraft`): name, length (or repeating), each week's cardio sessions, and the strength week (lifts or groups from the library, sets × reps). It doesn't author phases, progression or light weeks. A duplicate keeps its own until its length changes, which resets the phases to one block.
+- Custom items may carry what the bundled catalog can't supply: `name`, `muscleGroup` and `metric` for the athlete's own lifts, and `target`, which is the athlete's own week-0 number (presets still never invent weights). `PresetValidator(mode: .custom)` checks structure only, and hallmarks aren't enforced: the athlete decides.
+- Custom plans and backups are listed under **My Plans** at the top of the library.
+
+**Apply replaces, within the plan's span, after backing up.** Cardio plans affect only cardio, strength plans only strength, and hybrids both:
+
+```mermaid
+flowchart TD
+    A[Apply / Restore] --> B{"ScheduleReplacement.make<br/>anything replaced, or a plan to stop?"}
+    B -- no --> E[Apply the plan]
+    B -- yes --> C["Confirm: what's replaced +<br/>“Schedule backup Dec 3, 2026”"]
+    C -- Back Up & Apply --> D["ScheduleSwap.clear:<br/>stop running plans in those tracks<br/>(their later sessions stay, unlinked)<br/>→ save backup → remove replaced"]
+    D --> E
+    E --> F[Undo: undoApply + restore the backup]
+```
+
+- **Cardio:** every unrecorded session from the plan's first day to its last (a steady plan: its materialised horizon), the athlete's own or another plan's.
+- **Strength:** every active board card, except the athlete's own cards the plan takes over (same lift or group, same day). Offloaded cards stay.
+- **Never touched:** recorded sessions and strength records.
+- The backup is a custom plan of kind `backup`, anchored to its original first week. Its page offers **Restore Schedule**, which puts the sessions and cards back as the athlete's own (unlinked, with their targets) through the same confirm-and-back-up flow. Restoring can be undone the same way.
+
 ### Sources
 Endurance presets build on the principles of *Daniels' Running Formula*, *Advanced Marathoning* (Pfitzinger & Douglas), *80/20 Running* (Fitzgerald) and *Hansons Marathon Method* — original plans, never copies of their tables. The research dump with source links lives in `docs/research/`.

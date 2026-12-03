@@ -176,6 +176,7 @@ A cardio header **without** a `date` column is read positionally in the order ab
 | `counts_toward_training` | `true`/`false`, the lift's opt-out (applied only to a lift the import creates) | `true` |
 | `lift_id` | the lift key: a library ID or `name:<name>` | from `lift` |
 | `id` | dedupe anchor | none (no dedupe) |
+| `sets` | sets performed, for a reps lift ("3 × 12": `value` is the 12) | none |
 
 ## Connections dashboard (#23)
 
