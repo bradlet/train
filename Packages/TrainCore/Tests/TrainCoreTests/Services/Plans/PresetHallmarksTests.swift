@@ -12,8 +12,8 @@ import Testing
 
 struct PresetHallmarksTests {
 
-    /// A 6-week novice race plan: three runs a week, sound by construction.
-    private func plan(weeks volumes: [Double], longShare: Double = 0.4, level: PlanLevel = .novice, keys: Int = 1) -> PlanPreset {
+    /// A 6-week foundational race plan: three runs a week, sound by construction.
+    private func plan(weeks volumes: [Double], longShare: Double = 0.4, level: PlanLevel = .foundational, keys: Int = 1) -> PlanPreset {
         var preset = PlanFixtures.race
         preset.level = level
         preset.unit = "mi"
@@ -45,13 +45,13 @@ struct PresetHallmarksTests {
     @Test func h1CatchesBigJumpsButNotReturnsFromACutback() {
         #expect(rules(plan(weeks: [10, 13, 12, 10, 12, 7])).contains("H1"), "30% jump")
         #expect(!rules(plan(weeks: [10, 12, 9, 12, 12, 7])).contains("H1"), "back to 12 after a 9 is no jump")
-        #expect(!rules(plan(weeks: [10, 12.4, 12, 10, 12, 7], level: .advanced)).contains("H1"), "24% is fine for advanced")
+        #expect(!rules(plan(weeks: [10, 12.4, 12, 10, 12, 7], level: .challenging)).contains("H1"), "24% is fine for a challenging plan")
     }
 
     @Test func h2RequiresCutbacksAndH3LighterLightWeeks() {
         var preset = plan(weeks: [10, 11, 12, 12, 12, 7])
         preset.lightWeeks = []
-        #expect(rules(preset).contains("H2"), "five building weeks for a novice")
+        #expect(rules(preset).contains("H2"), "five building weeks in a foundational plan")
         preset.lightWeeks = [4]
         #expect(rules(preset).contains("H3"), "a light week as big as the week before")
         preset.cardio?.weeks[3].sessions[0].distance = 2
@@ -70,14 +70,14 @@ struct PresetHallmarksTests {
 
     @Test func h5LongRunShareIsPerLevel() {
         #expect(!rules(plan(weeks: [10, 11, 12, 10, 12, 7], longShare: 0.5)).contains("H5"))
-        #expect(rules(plan(weeks: [10, 11, 12, 10, 12, 7], longShare: 0.5, level: .advanced)).contains("H5"))
+        #expect(rules(plan(weeks: [10, 11, 12, 10, 12, 7], longShare: 0.5, level: .challenging)).contains("H5"))
     }
 
     @Test func h6LimitsKeySessions() {
         #expect(rules(plan(weeks: [10, 11, 12, 10, 12, 7], keys: 2)).isEmpty || !rules(plan(weeks: [10, 11, 12, 10, 12, 7], keys: 2)).contains("H6"))
         var allKey = plan(weeks: [10, 11, 12, 10, 12, 7], keys: 2)
         allKey.cardio?.weeks[0].sessions[0].key = true
-        #expect(rules(allKey).contains("H6"), "three key sessions for a novice, and no easy run")
+        #expect(rules(allKey).contains("H6"), "three key sessions in a foundational plan, and no easy run")
     }
 
     @Test func strengthHallmarks() {

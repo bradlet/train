@@ -14,7 +14,7 @@ struct PlanPresetTests {
 
     @Test func fixturesDecodeAndAnswerQuestions() {
         let race = PlanFixtures.race
-        #expect(race.level == .novice && race.anchor == .race && !race.isSteady)
+        #expect(race.level == .foundational && race.anchor == .race && !race.isSteady)
         #expect(race.phase(forWeek: 0)?.name == .build)
         #expect(race.phase(forWeek: 2)?.name == .taper)
         #expect(race.isLightWeek(1) && !race.isLightWeek(0))
@@ -31,15 +31,15 @@ struct PlanPresetTests {
     }
 
     @Test func levelsOrder() {
-        #expect(PlanLevel.novice < .intermediate && PlanLevel.intermediate < .advanced)
-        #expect(PlanLevel.advanced.displayName == "Advanced")
+        #expect(PlanLevel.foundational < .building && PlanLevel.building < .challenging)
+        #expect(PlanLevel.challenging.displayName == "Challenging")
     }
 
     @Test func catalogSortsAndFilters() {
         let presets = PlanCatalog.sorted([PlanFixtures.hybrid, PlanFixtures.race])
         #expect(presets.map(\.id) == ["fixture-race", "fixture-hybrid"], "endurance before hybrid")
         #expect(PlanCatalog.filter(presets, categories: [.hybrid], level: nil).map(\.id) == ["fixture-hybrid"])
-        #expect(PlanCatalog.filter(presets, categories: [], level: .novice).map(\.id) == ["fixture-race"])
+        #expect(PlanCatalog.filter(presets, categories: [], level: .foundational).map(\.id) == ["fixture-race"])
         #expect(PlanCatalog.categories(for: .cardio) == [.endurance, .hybrid])
         #expect(PlanCatalog.categories(for: .strength) == [.strength, .hybrid])
         #expect(PlanCatalog.preset(id: "fixture-hybrid", in: presets)?.name == "Fixture Hybrid")
@@ -103,5 +103,27 @@ struct PlanPresetTests {
             let problems = PresetValidator.problems(preset, libraryIDs: PlanFixtures.libraryIDs, groupIDs: PlanFixtures.groupIDs)
             #expect(problems.isEmpty, "\(preset.id): \(problems)")
         }
+    }
+
+    @Test func legacyLevelsDecodeAsTheNewNames() throws {
+        let decode = { (raw: String) in try JSONDecoder().decode(PlanLevel.self, from: Data("\"\(raw)\"".utf8)) }
+        #expect(try decode("novice") == .foundational)
+        #expect(try decode("intermediate") == .building)
+        #expect(try decode("advanced") == .challenging)
+        #expect(try decode("Building") == .building)
+        #expect(throws: DecodingError.self) { try decode("elite") }
+        #expect(try String(decoding: JSONEncoder().encode(PlanLevel.challenging), as: UTF8.self) == "\"challenging\"")
+    }
+
+    @Test func levelsDescribeThePlan() {
+        for level in PlanLevel.allCases { #expect(!level.summary.isEmpty) }
+        #expect(PlanLevel.foundational.displayName == "Foundational")
+    }
+
+    @Test func aSnapshotAppliedBeforeTheRenameStillDecodes() throws {
+        let legacy = PlanFixtures.raceJSON.replacingOccurrences(of: "\"level\":\"foundational\"", with: "\"level\":\"novice\"")
+        #expect(legacy.contains("\"novice\""))
+        let preset = try JSONDecoder().decode(PlanPreset.self, from: Data(legacy.utf8))
+        #expect(preset.level == .foundational)
     }
 }

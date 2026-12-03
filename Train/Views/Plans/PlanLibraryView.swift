@@ -92,12 +92,12 @@ struct PlanLibraryView: View {
                 }
             }
             Picker("Level", selection: $level) {
-                Text("Any level").tag(PlanLevel?.none)
+                Text("Any").tag(PlanLevel?.none)
                 ForEach(PlanLevel.allCases) { Text($0.displayName).tag(PlanLevel?.some($0)) }
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier("plans.levelFilter")
-            Text("Each plan is written for one level. Pick the one that matches where you are now.")
+            Text("Levels describe how demanding a plan is, not how experienced you are. Plenty of seasoned athletes pick a Foundational plan to fit a busy life.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

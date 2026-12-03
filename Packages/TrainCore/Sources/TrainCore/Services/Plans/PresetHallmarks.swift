@@ -35,15 +35,15 @@ public enum PresetHallmarks {
 
     /// H1: largest week-over-week volume increase vs the higher of the previous two weeks.
     public static func maxRamp(_ level: PlanLevel) -> Double {
-        level == .novice ? 0.20 : 0.25
+        level == .foundational ? 0.20 : 0.25
     }
 
     /// H2: most consecutive building weeks before a light week or the taper.
     public static func maxBuildRun(_ level: PlanLevel) -> Int {
         switch level {
-        case .novice: return 3
-        case .intermediate: return 4
-        case .advanced: return 5
+        case .foundational: return 3
+        case .building: return 4
+        case .challenging: return 5
         }
     }
 
@@ -56,15 +56,15 @@ public enum PresetHallmarks {
     /// H5: the long run's largest share of its week's distance.
     public static func maxLongRunShare(_ level: PlanLevel) -> Double {
         switch level {
-        case .novice: return 0.50
-        case .intermediate: return 0.35
-        case .advanced: return 0.30
+        case .foundational: return 0.50
+        case .building: return 0.35
+        case .challenging: return 0.30
         }
     }
 
     /// H6: most ⚡ key sessions in a week.
     public static func maxKeySessions(_ level: PlanLevel) -> Int {
-        level == .novice ? 2 : 3
+        level == .foundational ? 2 : 3
     }
 
     /// H9: fewest lift days a week in a plan with strength.

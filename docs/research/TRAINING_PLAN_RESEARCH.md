@@ -76,7 +76,7 @@ Hansons calls its key days "something of substance" (speed, strength and tempo).
 
 ### 1.6 Cutback weeks
 - Periodic lighter weeks every 3–4 weeks are standard practice in the books' plans. The evidence for them is **coaching consensus**, not trials. Strength coaches describe the same idea as a "deload" (§2.5).
-- **For Train:** programs carry `lightWeeks`. The lint requires one at least every 3 (novice), 4 (intermediate) or 5 (advanced) weeks of building, and a light week has to be lighter than the week before.
+- **For Train:** programs carry `lightWeeks`. The lint requires one at least every 3 (foundational), 4 (building) or 5 (challenging) weeks of building, and a light week has to be lighter than the week before.
 
 ### 1.7 Taper
 - The best-supported taper lasts **two weeks** and cuts volume **41–60 %**, reduced progressively, **without lowering intensity or frequency** ([Bosquet et al. 2007, meta-analysis](https://pubmed.ncbi.nlm.nih.gov/17762369/)).
@@ -180,11 +180,11 @@ flowchart TB
 
 ## 4. Hallmarks → lint rules
 
-`PresetHallmarks` (`Train/Services/Plans/PresetHallmarks.swift`) runs these rules over every bundled preset in the unit tests. Thresholds are **per level**, because presets are never scaled.
+`PresetHallmarks` (`Packages/TrainCore/Sources/TrainCore/Services/Plans/PresetHallmarks.swift`) runs these rules over every bundled preset in the unit tests. Thresholds are **per level**, because presets are never scaled. Train names its levels foundational · building · challenging, which map onto the literature's novice · intermediate · advanced.
 
 **Weekly volume** = distance in miles + time-only minutes ÷ 10 (a nominal 10 min/mi, used only for the lint).
 
-| ID | Rule | Novice | Intermediate | Advanced | Basis |
+| ID | Rule | Foundational | Building | Challenging | Basis |
 |---|---|---|---|---|---|
 | H1 | Week-over-week volume increase vs the higher of the previous two weeks | ≤ 20 % | ≤ 25 % | ≤ 25 % | §1.3 ([Nielsen](https://vbn.aau.dk/da/publications/excessive-progression-in-weekly-running-distance-and-risk-of-runn), [Buist](https://research.rug.nl/en/publications/no-effect-of-a-graded-training-program-on-the-number-of-running-r/)) |
 | H2 | Most consecutive building weeks before a light week or the taper (programs) | 3 | 4 | 5 | §1.6, §2.5 ([Bell](https://pmc.ncbi.nlm.nih.gov/articles/PMC10511399/)) |
@@ -202,32 +202,32 @@ flowchart TB
 ```mermaid
 flowchart TB
     subgraph Endurance
-      E1["First 5K · novice · 8 wk"]
-      E2["10K Builder · intermediate · 10 wk"]
-      E3["First Half · novice · 12 wk"]
-      E4["Half Marathon PR · intermediate · 12 wk"]
-      E5["First Marathon · novice · 18 wk"]
-      E6["Marathon Performance · advanced · 18 wk"]
-      E7["Aerobic Base · intermediate · steady"]
+      E1["First 5K · foundational · 8 wk"]
+      E2["10K Builder · building · 10 wk"]
+      E3["First Half · foundational · 12 wk"]
+      E4["Half Marathon PR · building · 12 wk"]
+      E5["First Marathon · foundational · 18 wk"]
+      E6["Marathon Performance · challenging · 18 wk"]
+      E7["Aerobic Base · building · steady"]
     end
     subgraph Strength
-      S1["Strength Foundations · novice · 8 wk"]
-      S2["Upper/Lower Hypertrophy · intermediate · 8 wk"]
-      S3["Strength Block · intermediate · 6 wk"]
-      S4["Power & Olympic Lift Primer · intermediate · 8 wk"]
-      S5["Minimum Effective Dose · novice · steady"]
+      S1["Strength Foundations · foundational · 8 wk"]
+      S2["Upper/Lower Hypertrophy · building · 8 wk"]
+      S3["Strength Block · building · 6 wk"]
+      S4["Power & Olympic Lift Primer · building · 8 wk"]
+      S5["Minimum Effective Dose · foundational · steady"]
     end
     subgraph Hybrid
-      H1["Runner's Strength 2× · novice · steady, attachable"]
-      H2["Half Marathon + Strength · intermediate · 12 wk"]
-      H3["Marathon + Strength Maintenance · intermediate · 18 wk"]
-      H4["Base Season Hybrid · intermediate · steady"]
-      H5["10K + Hypertrophy · intermediate · 10 wk"]
+      H1["Runner's Strength 2× · foundational · steady, attachable"]
+      H2["Half Marathon + Strength · building · 12 wk"]
+      H3["Marathon + Strength Maintenance · building · 18 wk"]
+      H4["Base Season Hybrid · building · steady"]
+      H5["10K + Hypertrophy · building · 10 wk"]
     end
 ```
 
 How the evidence lands in the presets:
-- **Endurance presets** are mostly easy running with one or two ⚡ sessions a week (§1.2), plus strides and cutback weeks (§1.6). The long run grows within the level's share (§1.4), and each plan ends in a taper sized to its distance (§1.7). Novice plans come from the Hansons "Just Finish" spirit and Daniels' early phases. Intermediate and advanced plans add Pfitzinger-style medium-long runs and threshold mesocycles. **No schedule is copied from a book.**
+- **Endurance presets** are mostly easy running with one or two ⚡ sessions a week (§1.2), plus strides and cutback weeks (§1.6). The long run grows within the level's share (§1.4), and each plan ends in a taper sized to its distance (§1.7). Foundational plans come from the Hansons "Just Finish" spirit and Daniels' early phases. Building and challenging plans add Pfitzinger-style medium-long runs and threshold mesocycles. **No schedule is copied from a book.**
 - **Strength presets:**
   - Novices progress linearly with full-body sessions (§2.1).
   - Intermediates use weekly steps or waves with a 3:1 or 4:1 deload rhythm (§2.1, §2.5).

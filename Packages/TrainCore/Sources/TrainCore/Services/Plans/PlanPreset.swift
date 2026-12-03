@@ -31,18 +31,53 @@ public enum PlanCategory: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-/// The experience level a preset targets. Never scaled across levels.
+/// How demanding a preset is — in the words the exercise library uses for
+/// movements (`ExerciseDifficulty`), so the label describes the plan, never
+/// ranks the athlete: a seasoned athlete short on time may well pick a
+/// foundational plan. Each preset is written for one level and never scaled.
 public enum PlanLevel: String, Codable, CaseIterable, Identifiable, Comparable {
-    case novice
-    case intermediate
-    case advanced
+    case foundational
+    case building
+    case challenging
 
     public var id: String { rawValue }
 
-    /// Display name, e.g. "Novice".
+    /// Display name, e.g. "Foundational".
     public var displayName: String { rawValue.capitalized }
 
-    /// Novice < intermediate < advanced.
+    /// One line on what the level means for the plan.
+    public var summary: String {
+        switch self {
+        case .foundational: "Simple structure and modest volume — easy to fit around a full life."
+        case .building: "More volume or structure, built on a steady habit."
+        case .challenging: "High volume and demanding sessions — worth working up to."
+        }
+    }
+
+    /// Reads a level, including the legacy novice / intermediate / advanced
+    /// that plans applied before the rename keep in their snapshot
+    /// (`TrainingPlan.specData`).
+    public init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        guard let level = Self(label: raw) else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Unknown plan level '\(raw)'"))
+        }
+        self = level
+    }
+
+    /// A level from a current or legacy label, in any case; `nil` when
+    /// unknown.
+    /// - Parameter label: The stored label.
+    public init?(label: String) {
+        switch label.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+        case "foundational", "novice", "beginner": self = .foundational
+        case "building", "intermediate": self = .building
+        case "challenging", "advanced": self = .challenging
+        default: return nil
+        }
+    }
+
+    /// Foundational < building < challenging.
     public static func < (lhs: PlanLevel, rhs: PlanLevel) -> Bool {
         allCases.firstIndex(of: lhs)! < allCases.firstIndex(of: rhs)!
     }

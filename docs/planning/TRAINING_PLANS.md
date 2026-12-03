@@ -214,7 +214,7 @@ stateDiagram-v2
 > Scope: #33 (program mode), #38 (plan library and calendar preview), #34 (hybrid), #10 (research + presets).
 
 ### Presets target one level, never scaled
-Every preset declares **one** `level` (novice · intermediate · advanced) and its **prerequisites**. Plans are not scaled to other levels: rules that hold at one level can't hold at another (an advanced marathon plan keeps the long run under ~25 % of weekly volume; a novice peaking at 35 mi/week still needs a 20-mile long run). Different levels are different presets. Apply-time parameters are only dates and an optional long-run weekday — never a volume scaler.
+Every preset declares **one** `level` (foundational · building · challenging) and its **prerequisites**. The level names mirror the exercise library's movement difficulty: they describe how demanding the *plan* is, never rank the athlete — a seasoned athlete short on time may well want a foundational plan. (The research literature, and plans applied before the rename, say novice · intermediate · advanced; `PlanLevel` still decodes those.) Plans are not scaled to other levels: rules that hold at one level can't hold at another (a challenging marathon plan keeps the long run under ~25 % of weekly volume; a foundational plan peaking at 35 mi/week still needs a 20-mile long run). Different levels are different presets. Apply-time parameters are only dates and an optional long-run weekday — never a volume scaler.
 
 ### The plan link and the uniform nudge
 Cardio plan sessions are ordinary `Exercise` rows with `planID`, `planWeekIndex` and `planDayOffset` (the day in the plan week as laid out). The plan stores `startDate` plus a list of **shifts** `(fromWeek, days)`.
