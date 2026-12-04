@@ -134,6 +134,22 @@ enum UITestFixtures {
         try? context.save()
     }
 
+    /// Launch argument (with `-uiTestSeed`) that defaults a race plan's race
+    /// day to `raceSoonWeeks` weeks out, so a plan page opens on a race too
+    /// soon for the whole plan (joining mid-plan) without driving a date picker.
+    static let raceSoonArgument = "-uiTestRaceSoon"
+
+    /// Weeks from today to the default race day under `raceSoonArgument`.
+    static let raceSoonWeeks = 6
+
+    /// The default race day a plan page should open on in a UI test, or
+    /// `nil` outside one.
+    static var raceSoonDate: Date? {
+        let arguments = CommandLine.arguments
+        guard arguments.contains("-uiTestSeed"), arguments.contains(raceSoonArgument) else { return nil }
+        return PlanCalendar.adding(days: 7 * raceSoonWeeks, to: Date())
+    }
+
     /// Launch argument (with `-uiTestSeed`) that starts the Minimum
     /// Effective Dose strength plan this week, with its Trap Bar Deadlift
     /// card on today's lane, for plan-card UI tests (#33).

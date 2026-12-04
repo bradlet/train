@@ -16,9 +16,10 @@ final class TrainingPlansUITests: XCTestCase {
     }
 
     @MainActor
-    private func launch() -> XCUIApplication {
+    private func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments.append("-uiTestSeed")
+        app.launchArguments += extra
         app.launch()
         return app
     }
@@ -36,6 +37,38 @@ final class TrainingPlansUITests: XCTestCase {
         for _ in 0..<8 where !card.waitForExistence(timeout: 1) { app.swipeUp() }
         XCTAssertTrue(card.exists, "the library lists \(id)")
         card.tap()
+    }
+
+    /// "Race prep" narrows the library to badged race plans; a marathon
+    /// whose race is only six weeks away joins mid-plan, says so, and
+    /// applies from the join week.
+    @MainActor
+    func testATooSoonMarathonJoinsMidPlan() {
+        let app = launch(["-uiTestRaceSoon"])
+        app.tabBars.buttons["Cardio"].tap()
+        let plans = app.buttons["cardio.plans"]
+        XCTAssertTrue(plans.waitForExistence(timeout: 5))
+        plans.tap()
+        let racePrep = app.buttons["plans.filter.race"]
+        XCTAssertTrue(racePrep.waitForExistence(timeout: 5), "the library offers a Race prep filter")
+        racePrep.tap()
+        XCTAssertFalse(app.buttons["plans.card.aerobic-base"].waitForExistence(timeout: 1), "ongoing plans are filtered out")
+        XCTAssertTrue(app.descendants(matching: .any)["plans.eventBadge"].firstMatch.waitForExistence(timeout: 5), "race plans carry an event badge")
+
+        let card = app.buttons["plans.card.marathon-builder"]
+        for _ in 0..<8 where !card.waitForExistence(timeout: 1) { app.swipeUp() }
+        card.tap()
+        let note = app.descendants(matching: .any)["plans.joinNote"].firstMatch
+        for _ in 0..<8 where !note.exists { app.swipeUp() }
+        XCTAssertTrue(note.exists, "a too-soon race explains where the plan joins")
+        XCTAssertTrue(note.label.contains("you'll join at week"), note.label)
+
+        app.buttons["plans.apply"].tap()
+        let confirm = app.buttons["plans.confirmApply"].firstMatch
+        if confirm.waitForExistence(timeout: 2) { confirm.tap() }
+        let applied = app.staticTexts["plans.applied"]
+        XCTAssertTrue(applied.waitForExistence(timeout: 5))
+        XCTAssertTrue(applied.label.contains("You join at week"), applied.label)
     }
 
     /// A plan's page shows its promo and the plan's sessions as ghosts over the calendar.

@@ -539,7 +539,7 @@ struct PlanDetailView: View {
         let nextWeek = PlanCalendar.adding(days: 7, to: Date().startOfWeek(firstWeekday: weekStartDay))
         // A backup goes back where it was.
         startDate = isBackup ? customPlan?.anchorDate ?? nextWeek : nextWeek
-        raceDate = PlanCalendar.adding(days: 7 * max(1, preset.lengthWeeks) - 1, to: nextWeek)
+        raceDate = UITestFixtures.raceSoonDate ?? PlanCalendar.adding(days: 7 * max(1, preset.lengthWeeks) - 1, to: nextWeek)
     }
 
     private func dayName(offset: Int) -> String {
