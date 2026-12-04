@@ -29,6 +29,15 @@ struct BundledPlanCatalogTests {
         #expect(PlanCatalog.bundled.filter { !$0.isEventPlan }.allSatisfy { $0.event == nil })
     }
 
+    @Test func marathonsComeInEveryLevelForRunnersAndHybridAthletes() {
+        let marathons = PlanCatalog.bundled.filter { $0.event == .marathon }
+        for level in PlanLevel.allCases {
+            for category in [PlanCategory.endurance, .hybrid] {
+                #expect(marathons.contains { $0.level == level && $0.category == category }, "\(level) \(category) marathon")
+            }
+        }
+    }
+
     @Test func everyPresetHasPromoCopyAndSources() {
         for preset in PlanCatalog.bundled {
             #expect(!preset.goodFit.isEmpty && !preset.notFor.isEmpty, "\(preset.id)")

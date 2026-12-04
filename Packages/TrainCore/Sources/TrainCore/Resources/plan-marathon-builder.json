@@ -1,0 +1,747 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "id": "marathon-builder",
+  "name": "Marathon Builder",
+  "persona": "Runners with a marathon or two behind them who want a stronger, faster one, and have five days a week to run.",
+  "disciplines": [
+    "cardio"
+  ],
+  "level": "building",
+  "prerequisites": [
+    "Running 5 days a week, about 30 miles",
+    "A long run of 10 miles",
+    "A finished half marathon or marathon"
+  ],
+  "tagline": "Step up from finishing to racing your marathon.",
+  "summary": "Five runs a week building from about 30 to 55 miles. One threshold session and one long run carry the work; the long run adds goal-pace miles every other week through build and peak. A light week every fourth week, and a three-week taper.",
+  "goodFit": [
+    "You've finished a marathon and want to run it better",
+    "You can run five days most weeks"
+  ],
+  "notFor": [
+    "Your first marathon: try First Marathon",
+    "You already run 50+ miles a week: try Marathon Performance"
+  ],
+  "research": [
+    "docs/research/TRAINING_PLAN_RESEARCH.md#14-the-long-run-and-its-share-of-the-week",
+    "docs/research/TRAINING_PLAN_RESEARCH.md#17-taper"
+  ],
+  "sources": [
+    {
+      "title": "Advanced Marathoning (Pfitzinger & Douglas)",
+      "url": "https://us.humankinetics.com/products/advanced-marathoning-3rd-edition"
+    },
+    {
+      "title": "Hansons Marathon Method (Humphrey, Hanson & Hanson)",
+      "url": "https://www.barnesandnoble.com/w/hansons-marathon-method-luke-humphrey/1122001544"
+    },
+    {
+      "title": "Bosquet et al. 2007 — tapering meta-analysis",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/17762369/"
+    }
+  ],
+  "cardio": {
+    "weeks": [
+      {
+        "week": 1,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 5.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "distance": 5.5,
+            "key": true,
+            "notes": "Easy 2 mi, 2.5 mi at steady threshold effort, easy to finish"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 3.5,
+            "notes": "Very easy, short"
+          },
+          {
+            "day": 5,
+            "type": "Run",
+            "distance": 6.0,
+            "notes": "Steady, comfortable aerobic running"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 10.0,
+            "key": true,
+            "notes": "Easy, conversational. Practise fuel and drinks"
+          }
+        ]
+      },
+      {
+        "week": 2,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 5.5,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "distance": 6.0,
+            "key": true,
+            "notes": "Easy 2 mi, 3 mi at steady threshold effort, easy to finish"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 4.0,
+            "notes": "Very easy, short"
+          },
+          {
+            "day": 5,
+            "type": "Run",
+            "distance": 6.5,
+            "notes": "Steady, comfortable aerobic running"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 10.5,
+            "key": true,
+            "notes": "Easy, conversational. Practise fuel and drinks"
+          }
+        ]
+      },
+      {
+        "week": 3,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 6.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "distance": 6.5,
+            "key": true,
+            "notes": "Easy 2 mi, 3.5 mi at steady threshold effort, easy to finish"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 4.0,
+            "notes": "Very easy, short"
+          },
+          {
+            "day": 5,
+            "type": "Run",
+            "distance": 7.0,
+            "notes": "Steady, comfortable aerobic running"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 11.5,
+            "key": true,
+            "notes": "Easy, conversational. Practise fuel and drinks"
+          }
+        ]
+      },
+      {
+        "week": 4,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 5.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "distance": 5.0,
+            "key": true,
+            "notes": "Easy 2 mi, 2 mi at steady threshold effort, easy to finish"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 3.5,
+            "notes": "Very easy, short"
+          },
+          {
+            "day": 5,
+            "type": "Run",
+            "distance": 5.5,
+            "notes": "Steady, comfortable aerobic running"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 9.0,
+            "key": true,
+            "notes": "Easy, conversational. Practise fuel and drinks"
+          }
+        ]
+      },
+      {
+        "week": 5,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 6.5,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "distance": 6.5,
+            "key": true,
+            "notes": "Easy 2 mi, 3.5 mi at threshold effort, easy to finish"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 4.5,
+            "notes": "Very easy, short"
+          },
+          {
+            "day": 5,
+            "type": "Run",
+            "distance": 7.5,
+            "notes": "Steady, comfortable aerobic running"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 12.0,
+            "key": true,
+            "notes": "Easy, conversational"
+          }
+        ]
+      },
+      {
+        "week": 6,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 7.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "distance": 7.0,
+            "key": true,
+            "notes": "Easy 2 mi, 4 mi at threshold effort, easy to finish"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 5.0,
+            "notes": "Very easy, short"
+          },
+          {
+            "day": 5,
+            "type": "Run",
+            "distance": 8.0,
+            "notes": "Steady, comfortable aerobic running"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 13.0,
+            "key": true,
+            "notes": "Easy, with the last 4 mi at goal marathon pace"
+          }
+        ]
+      },
+      {
+        "week": 7,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 8.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "distance": 7.5,
+            "key": true,
+            "notes": "Easy 2 mi, 4.5 mi at threshold effort, easy to finish"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 5.0,
+            "notes": "Very easy, short"
+          },
+          {
+            "day": 5,
+            "type": "Run",
+            "distance": 8.5,
+            "notes": "Steady, comfortable aerobic running"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 14.0,
+            "key": true,
+            "notes": "Easy, conversational"
+          }
+        ]
+      },
+      {
+        "week": 8,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 6.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "distance": 6.5,
+            "key": true,
+            "notes": "Easy 2 mi, 3.5 mi at threshold effort, easy to finish"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 4.0,
+            "notes": "Very easy, short"
+          },
+          {
+            "day": 5,
+            "type": "Run",
+            "distance": 7.0,
+            "notes": "Steady, comfortable aerobic running"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 11.5,
+            "key": true,
+            "notes": "Easy, conversational"
+          }
+        ]
+      },
+      {
+        "week": 9,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 8.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "distance": 8.0,
+            "key": true,
+            "notes": "Easy 2 mi, 5 mi at threshold effort, easy to finish"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 5.0,
+            "notes": "Very easy, short"
+          },
+          {
+            "day": 5,
+            "type": "Run",
+            "distance": 9.0,
+            "notes": "Steady, comfortable aerobic running"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 15.0,
+            "key": true,
+            "notes": "Easy, conversational"
+          }
+        ]
+      },
+      {
+        "week": 10,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 8.5,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "distance": 8.5,
+            "key": true,
+            "notes": "Easy 2 mi, 5.5 mi at threshold effort, easy to finish"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 5.5,
+            "notes": "Very easy, short"
+          },
+          {
+            "day": 5,
+            "type": "Run",
+            "distance": 9.5,
+            "notes": "Steady, comfortable aerobic running"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 16.0,
+            "key": true,
+            "notes": "Easy, with the last 4 mi at goal marathon pace"
+          }
+        ]
+      },
+      {
+        "week": 11,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 9.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "distance": 9.0,
+            "key": true,
+            "notes": "Easy 2 mi, 6 mi at threshold effort, easy to finish"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 6.0,
+            "notes": "Very easy, short"
+          },
+          {
+            "day": 5,
+            "type": "Run",
+            "distance": 10.0,
+            "notes": "Steady, comfortable aerobic running"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 17.0,
+            "key": true,
+            "notes": "Easy, conversational"
+          }
+        ]
+      },
+      {
+        "week": 12,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 7.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "distance": 7.5,
+            "key": true,
+            "notes": "Easy 2 mi, 4.5 mi at threshold effort, easy to finish"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 5.0,
+            "notes": "Very easy, short"
+          },
+          {
+            "day": 5,
+            "type": "Run",
+            "distance": 8.0,
+            "notes": "Steady, comfortable aerobic running"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 13.5,
+            "key": true,
+            "notes": "Easy, conversational"
+          }
+        ]
+      },
+      {
+        "week": 13,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 9.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "distance": 9.5,
+            "key": true,
+            "notes": "Easy 2 mi, 6.5 mi at threshold effort, easy to finish"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 6.0,
+            "notes": "Very easy, short"
+          },
+          {
+            "day": 5,
+            "type": "Run",
+            "distance": 10.5,
+            "notes": "Steady, comfortable aerobic running"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 17.0,
+            "key": true,
+            "notes": "Easy, conversational"
+          }
+        ]
+      },
+      {
+        "week": 14,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 9.5,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "distance": 9.5,
+            "key": true,
+            "notes": "Easy 2 mi, 6.5 mi at threshold effort, easy to finish"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 6.0,
+            "notes": "Very easy, short"
+          },
+          {
+            "day": 5,
+            "type": "Run",
+            "distance": 11.0,
+            "notes": "Steady, comfortable aerobic running"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 18.0,
+            "key": true,
+            "notes": "Easy, with the last 6 mi at goal marathon pace"
+          }
+        ]
+      },
+      {
+        "week": 15,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 9.5,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "distance": 10.0,
+            "key": true,
+            "notes": "Easy 2 mi, 7 mi at threshold effort, easy to finish"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 6.5,
+            "notes": "Very easy, short"
+          },
+          {
+            "day": 5,
+            "type": "Run",
+            "distance": 11.0,
+            "notes": "Steady, comfortable aerobic running"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 18.0,
+            "key": true,
+            "notes": "Easy, conversational"
+          }
+        ]
+      },
+      {
+        "week": 16,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 7.0,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "distance": 7.5,
+            "key": true,
+            "notes": "Easy 2 mi, 4.5 mi at threshold effort, easy to finish"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 5.0,
+            "notes": "Very easy, short"
+          },
+          {
+            "day": 5,
+            "type": "Run",
+            "distance": 8.5,
+            "notes": "Steady, comfortable aerobic running"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 14.0,
+            "key": true,
+            "notes": "Easy, with the last 6 mi at goal marathon pace"
+          }
+        ]
+      },
+      {
+        "week": 17,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 5.5,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "distance": 5.5,
+            "key": true,
+            "notes": "Easy 2 mi, 2.5 mi at threshold effort, easy to finish"
+          },
+          {
+            "day": 3,
+            "type": "Recovery Run",
+            "distance": 4.0,
+            "notes": "Very easy, short"
+          },
+          {
+            "day": 5,
+            "type": "Run",
+            "distance": 6.0,
+            "notes": "Steady, comfortable aerobic running"
+          },
+          {
+            "day": 6,
+            "type": "Long Run",
+            "distance": 10.0,
+            "key": true,
+            "notes": "Easy, conversational"
+          }
+        ]
+      },
+      {
+        "week": 18,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 4,
+            "notes": "Easy, conversational"
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "distance": 5,
+            "key": true,
+            "notes": "Easy 2 mi, 2 mi at goal marathon pace, easy to finish"
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, with a few relaxed strides"
+          },
+          {
+            "day": 6,
+            "type": "Race",
+            "distance": 26.2,
+            "key": true,
+            "notes": "Race day. Start at goal pace, not faster"
+          }
+        ]
+      }
+    ]
+  },
+  "anchor": "race",
+  "event": "marathon",
+  "lengthWeeks": 18,
+  "unit": "mi",
+  "phases": [
+    {
+      "name": "base",
+      "weeks": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "build",
+      "weeks": [
+        5,
+        12
+      ]
+    },
+    {
+      "name": "peak",
+      "weeks": [
+        13,
+        15
+      ]
+    },
+    {
+      "name": "taper",
+      "weeks": [
+        16,
+        18
+      ]
+    }
+  ],
+  "lightWeeks": [
+    4,
+    8,
+    12
+  ]
+}

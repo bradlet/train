@@ -207,8 +207,9 @@ flowchart TB
       E3["First Half · foundational · 12 wk"]
       E4["Half Marathon PR · building · 12 wk"]
       E5["First Marathon · foundational · 18 wk"]
-      E6["Marathon Performance · challenging · 18 wk"]
-      E7["Aerobic Base · building · steady"]
+      E6["Marathon Builder · building · 18 wk"]
+      E7["Marathon Performance · challenging · 18 wk"]
+      E8["Aerobic Base · building · steady"]
     end
     subgraph Strength
       S1["Strength Foundations · foundational · 8 wk"]
@@ -220,9 +221,11 @@ flowchart TB
     subgraph Hybrid
       H1["Runner's Strength 2× · foundational · steady, attachable"]
       H2["Half Marathon + Strength · building · 12 wk"]
-      H3["Marathon + Strength Maintenance · building · 18 wk"]
-      H4["Base Season Hybrid · building · steady"]
-      H5["10K + Hypertrophy · building · 10 wk"]
+      H3["First Marathon + Strength · foundational · 18 wk"]
+      H4["Marathon + Strength Maintenance · building · 18 wk"]
+      H5["Marathon Performance + Strength · challenging · 18 wk"]
+      H6["Base Season Hybrid · building · steady"]
+      H7["10K + Hypertrophy · building · 10 wk"]
     end
 ```
 
