@@ -143,18 +143,13 @@ struct ExerciseCardView: View {
         }
     }
 
-    /// The main card content (icon, name, metadata, record button). Completed
-    /// exercises render a diagonal split background: the left half is green
-    /// when the plan was met, or a dulled, hatched green when partway, and shows
-    /// the completed distance; the right half
-    /// keeps the type tint and shows the planned distance.
+    /// The main card content (icon, name, metadata, record button). A
+    /// recorded exercise reads like a done strength card: a filled green ✓
+    /// and the completed distance in green, with the planned distance as a
+    /// plain trailing label. Falling short of plan gets no special styling.
     private var cardContent: some View {
         // Read once — `exercise.workout` decodes `workoutData` on each access.
         let workout = hasRecordedWorkout ? exercise.workout : nil
-        let performance = PlanPerformance.classify(
-            completedMiles: workout?.distanceMiles,
-            plannedMiles: exercise.distanceMiles
-        )
         return HStack(spacing: 8) {
             Image(systemName: exercise.type.systemImage)
                 .foregroundStyle(exercise.type.color)
@@ -164,8 +159,13 @@ struct ExerciseCardView: View {
                     .font(.caption.bold())
                     .lineLimit(1)
                 HStack(spacing: 4) {
-                    Text((workout?.distanceMiles ?? exercise.distanceMiles)
-                        .formattedDistance(metric: useMetricUnits))
+                    if let workout {
+                        Text(workout.distanceMiles.formattedDistance(metric: useMetricUnits))
+                            .bold()
+                            .foregroundStyle(.green)
+                    } else {
+                        Text(exercise.distanceMiles.formattedDistance(metric: useMetricUnits))
+                    }
                     Text("·")
                     Text(exercise.durationSeconds.formattedDuration)
                 }
@@ -191,6 +191,10 @@ struct ExerciseCardView: View {
             }
             if let workout {
                 plannedDistanceLabel(completedMiles: workout.distanceMiles)
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+                    .font(.callout)
+                    .accessibilityLabel("Recorded")
             } else {
                 Button { onRecord() } label: {
                     Image(systemName: "checkmark.circle")
@@ -201,28 +205,10 @@ struct ExerciseCardView: View {
             }
         }
         .padding(8)
-        .background {
-            if let performance {
-                ZStack {
-                    Rectangle()
-                        .fill(exercise.type.color.opacity(0.1))
-                    DiagonalSplitShape()
-                        .fill(performance.color.opacity(0.28))
-                    if performance.completion.showsHatch {
-                        HatchFill()
-                            .stroke(performance.color.opacity(0.35), lineWidth: 1)
-                            .clipShape(DiagonalSplitShape())
-                    }
-                    DiagonalDividerShape()
-                        .stroke(performance.color.opacity(0.8), lineWidth: 1.5)
-                }
-            } else {
-                exercise.type.color.opacity(0.1)
-            }
-        }
+        .background(exercise.type.color.opacity(0.1))
     }
 
-    /// Trailing "plan" label shown in the right half of a completed card.
+    /// Trailing "plan" label shown on a completed card, before its ✓.
     private func plannedDistanceLabel(completedMiles: Double) -> some View {
         VStack(alignment: .trailing, spacing: 0) {
             Text("PLAN")
@@ -281,7 +267,7 @@ struct ExerciseCardView: View {
         distanceMiles: 3.0,
         date: Date()
     )
-    // Completed cards in each performance state: below (yellow), at (green), above (gold).
+    // Completed cards below, at and above plan all read the same: a green ✓.
     let completedDistances: [(String, Double)] = [
         ("Below Plan Run", 2.2),
         ("At Plan Run", 3.0),

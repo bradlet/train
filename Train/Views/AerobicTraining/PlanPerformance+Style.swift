@@ -2,8 +2,8 @@
 //  PlanPerformance+Style.swift
 //  Train
 //
-//  How a classified workout looks: green when done, dulled and hatched
-//  green when partway (`CompletionStyle`). The classification itself lives
+//  How a classified workout looks: green when done, dulled green when
+//  partway (`CompletionStyle`). The classification itself lives
 //  in TrainCore's PlanPerformance.
 //
 
@@ -17,7 +17,7 @@ extension PlanPerformance {
         self == .belowPlan ? .partial : .complete
     }
 
-    /// Tint for the completed (left) half of the split card. Never a warning
-    /// colour: done is green, partway is a dulled green.
+    /// Tint for the editor's plan-vs-completed hint. Never a warning colour:
+    /// done is green, partway is a dulled green.
     var color: Color { completion.color }
 }

@@ -119,11 +119,11 @@ final class AerobicTrainingUITests: XCTestCase {
     }
 
     @MainActor
-    func testCompletedExerciseShowsPlannedDistanceSplit() {
+    func testCompletedExerciseShowsPlannedDistance() {
         let app = launchApp()
 
-        // Seeded recorded workouts show the completed/planned diagonal split
-        // with a trailing PLAN label. The swimlane's accessibilityIdentifier
+        // Seeded recorded workouts show their completed distance with a
+        // trailing PLAN label and a green ✓. The swimlane's accessibilityIdentifier
         // overrides descendants' identifiers, so match on the label.
         let planLabel = app.otherElements.matching(
             NSPredicate(format: "label BEGINSWITH 'Completed' AND label CONTAINS 'of planned'")

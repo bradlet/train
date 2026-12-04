@@ -1695,12 +1695,6 @@ struct CompletionStyleTests {
         #expect(CompletionStyle.complete.color == .green)
         #expect(CompletionStyle.partial.color == .partialGreen)
     }
-
-    @Test func hatchFillCoversTheRectWithEvenlySpacedLines() {
-        let path = HatchFill(spacing: 5).path(in: CGRect(x: 0, y: 0, width: 40, height: 10))
-        #expect(!path.isEmpty)
-        #expect(HatchFill(spacing: 0).path(in: CGRect(x: 0, y: 0, width: 40, height: 10)).isEmpty)
-    }
 }
 
 // MARK: - Coach Proposal Applier Tests
