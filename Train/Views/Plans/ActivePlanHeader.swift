@@ -50,7 +50,8 @@ struct ActivePlanHeader: View {
                     segments: state.segments,
                     lengthWeeks: state.lengthWeeks,
                     currentWeek: state.currentWeek,
-                    lightWeeks: Set((plan.preset?.lightWeeks ?? []).map { $0 - 1 })
+                    lightWeeks: Set((plan.preset?.lightWeeks ?? []).map { $0 - 1 }),
+                    skippedBefore: plan.joinedWeek
                 )
             }
         }

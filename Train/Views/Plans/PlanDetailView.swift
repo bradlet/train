@@ -8,6 +8,11 @@
 //  sessions and lifts beside the plan's dashed ghosts, with neutral notes
 //  where they meet — and Apply, with Undo.
 //
+//  A race plan counts back from race day. When the race is closer than the
+//  plan is long, the athlete joins mid-plan: the page says where, what is
+//  skipped and what the joined week asks for, and nothing is laid before
+//  today.
+//
 //  Applying replaces the schedule in the plan's tracks within its span.
 //  When that would replace anything (or stop a running plan) the athlete
 //  confirms first, and what's replaced is saved as a "Schedule backup"
@@ -77,7 +82,10 @@ struct PlanDetailView: View {
             startDate: startDate,
             raceDate: preset.anchor == .race ? raceDate : nil,
             longRunWeekday: preset.anchor == .race ? nil : longRunWeekday,
-            firstWeekday: weekStartDay
+            firstWeekday: weekStartDay,
+            // A backup goes back exactly where it was; a plan starts today
+            // at the earliest.
+            now: isBackup ? nil : Date()
         )
     }
 
@@ -294,8 +302,14 @@ struct PlanDetailView: View {
             if parent != nil {
                 EmptyView()
             } else if preset.anchor == .race {
-                DatePicker("Race day", selection: $raceDate, in: Date()..., displayedComponents: .date)
+                DatePicker("\(preset.event?.displayName ?? "Race") day", selection: $raceDate, in: Date()..., displayedComponents: .date)
                     .accessibilityIdentifier("plans.raceDate")
+                if let join = PlanJoin.make(preset: preset, layout: layout) {
+                    Label(PlanCopy.joinNote(join, metric: useMetricUnits), systemImage: "info.circle")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("plans.joinNote")
+                }
             } else {
                 DatePicker("Start week of", selection: $startDate, displayedComponents: .date)
                     .accessibilityIdentifier("plans.startDate")
@@ -357,18 +371,23 @@ struct PlanDetailView: View {
     }
 
     private func summaryLine(_ layout: PlanLayout, busyDays: Int) -> String {
-        let end = preset.isSteady ? "and repeats" : "to \(Self.dayFormatter.string(from: PlanCalendar.adding(days: 7 * layout.lengthWeeks - 1, to: layout.startDate)))"
-        var line = "Runs from \(Self.dayFormatter.string(from: layout.startDate)) \(end)."
+        let last = PlanCalendar.adding(days: 7 * layout.lengthWeeks - 1, to: layout.startDate)
+        let end = preset.isSteady ? "and repeats" : "to \(Self.dayFormatter.string(from: last))"
+        var line = layout.firstWeek > 0 && !preset.isSteady
+            ? "Joins at week \(layout.firstWeek + 1) of \(layout.lengthWeeks) on \(Self.dayFormatter.string(from: layout.joinDate)) and runs \(end)."
+            : "Runs from \(Self.dayFormatter.string(from: layout.startDate)) \(end)."
         if busyDays > 0 { line += " \(busyDays) plan day\(busyDays == 1 ? "" : "s") already hold one of your sessions." }
         return line
     }
 
     private func weekLabel(index: Int, weeks: [Date], layout: PlanLayout) -> String {
         guard !weeks.isEmpty else { return "" }
-        let phase = preset.phase(forWeek: index).map { " · \($0.name.displayName)" } ?? ""
-        let light = preset.isLightWeek(index) && !preset.isSteady ? " · light" : ""
+        // The preview pages from the week the athlete joins at.
+        let week = index + layout.firstWeek
+        let phase = preset.phase(forWeek: week).map { " · \($0.name.displayName)" } ?? ""
+        let light = preset.isLightWeek(week) && !preset.isSteady ? " · light" : ""
         return preset.isSteady ? "Week of \(Self.dayFormatter.string(from: weeks[index]))"
-            : "Week \(index + 1) of \(layout.lengthWeeks)\(phase)\(light)"
+            : "Week \(week + 1) of \(layout.lengthWeeks)\(phase)\(light)"
     }
 
     // MARK: Apply
@@ -460,9 +479,9 @@ struct PlanDetailView: View {
             let outcome: PlanApplyOutcome
             if let parent {
                 outcome = try PlanApplier.attach(preset, to: parent, firstWeekday: weekStartDay, strategy: keyDayStrategy,
-                                                 pinned: pinnedWeekdays, in: modelContext)
+                                                 pinned: pinnedWeekdays, in: modelContext, useMetricUnits: useMetricUnits)
             } else {
-                outcome = try PlanApplier.apply(preset, parameters: parameters, in: modelContext)
+                outcome = try PlanApplier.apply(preset, parameters: parameters, in: modelContext, useMetricUnits: useMetricUnits)
             }
             withAnimation { backup = made; applied = outcome }
         } catch {
@@ -504,6 +523,9 @@ struct PlanDetailView: View {
         let lifts = outcome.cardsAdded.count + outcome.cardsAdopted.count
         if lifts > 0 { parts.append("\(lifts) lift\(lifts == 1 ? "" : "s")") }
         var text = "\(preset.name) is on your calendar" + (parts.isEmpty ? "." : ": \(parts.joined(separator: " and ")).")
+        if outcome.plan.joinedWeek > 0 && !outcome.plan.isSteady {
+            text += " You join at week \(outcome.plan.joinedWeek + 1) of \(outcome.plan.lengthWeeks)."
+        }
         if !outcome.cardsSkipped.isEmpty { text += " \(outcome.cardsSkipped.count) already on your board." }
         if let backup { text += " Your previous schedule is saved as \u{201C}\(backup.name)\u{201D}." }
         return text
