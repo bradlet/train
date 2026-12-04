@@ -68,5 +68,12 @@ struct PlanPreviewTests {
     @Test func libraryCopy() {
         #expect(PlanCopy.facts(PlanFixtures.race) == "3 weeks · 3 cardio a week")
         #expect(PlanCopy.facts(PlanFixtures.hybrid) == "Ongoing · 2 cardio + 2 lift days a week")
+        #expect(PlanCopy.eventBadge(PlanFixtures.race) == "10K")
+        #expect(PlanCopy.eventBadge(PlanFixtures.hybrid) == nil)
+        var half = PlanFixtures.race
+        half.event = .halfMarathon
+        #expect(PlanCopy.eventBadge(half) == "Half")
+        half.event = nil
+        #expect(PlanCopy.eventBadge(half) == "Race")
     }
 }

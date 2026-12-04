@@ -19,4 +19,11 @@ public enum PlanCopy {
         if shape.strengthDays > 0 { parts.append("\(shape.strengthDays) lift day\(shape.strengthDays == 1 ? "" : "s")") }
         return parts.isEmpty ? length : "\(length) · \(parts.joined(separator: " + ")) a week"
     }
+
+    /// A race plan's badge, e.g. "Marathon", "Half"; "Race" for a race
+    /// plan with no named event; `nil` for a plan that isn't race prep.
+    public static func eventBadge(_ preset: PlanPreset) -> String? {
+        guard preset.isEventPlan else { return nil }
+        return preset.event?.shortName ?? "Race"
+    }
 }

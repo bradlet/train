@@ -4,7 +4,8 @@
 //
 //  The training-plan library (#38): the athlete's own plans and schedule
 //  backups (My Plans) above every bundled preset, filtered by category
-//  (Endurance · Strength · Hybrid) and level. Opened from Cardio →
+//  (Endurance · Strength · Hybrid), race prep and level; race plans carry
+//  an event badge ("Marathon"). Opened from Cardio →
 //  Plan and Strength → Plan (each pre-filtered to its discipline plus
 //  hybrids) and from Home. Owns its queries so a plan's preview sees the
 //  athlete's live calendar and board.
@@ -28,6 +29,8 @@ struct PlanLibraryView: View {
 
     @State private var categories: Set<PlanCategory> = []
     @State private var level: PlanLevel?
+    /// Show only race-prep plans.
+    @State private var raceOnly = false
     @State private var path: [String] = []
 
     /// The presets shown (bundled, unless a test passes its own).
@@ -41,7 +44,7 @@ struct PlanLibraryView: View {
                         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 }
                 myPlans
-                let shown = PlanCatalog.filter(presets, categories: categories, level: level)
+                let shown = PlanCatalog.filter(presets, categories: categories, level: level, raceOnly: raceOnly)
                 if shown.isEmpty {
                     ContentUnavailableView("No plans match", systemImage: "list.bullet.clipboard",
                                            description: Text("Try another category or level."))
@@ -105,7 +108,9 @@ struct PlanLibraryView: View {
         VStack(alignment: .leading, spacing: 8) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    chip("All", selected: categories.isEmpty) { categories = [] }
+                    chip("All", selected: categories.isEmpty && !raceOnly) { categories = []; raceOnly = false }
+                    chip("Race prep", systemImage: "flag.checkered", selected: raceOnly) { raceOnly.toggle() }
+                        .accessibilityIdentifier("plans.filter.race")
                     ForEach(PlanCategory.allCases) { category in
                         chip(category.displayName, selected: categories.contains(category)) { toggle(category) }
                             .accessibilityIdentifier("plans.filter.\(category.rawValue)")
@@ -131,12 +136,13 @@ struct PlanLibraryView: View {
     }
 
     /// The athlete's own plans, then backups (newest first), narrowed by
-    /// category but not level — a backup has no level to speak of.
+    /// category and race prep but not level — a backup has no level to
+    /// speak of.
     @ViewBuilder
     private var myPlans: some View {
         let shown = CustomPlanStore.ordered(customPlans).filter { plan in
             guard let preset = plan.preset else { return false }
-            return categories.isEmpty || categories.contains(preset.category)
+            return (categories.isEmpty || categories.contains(preset.category)) && (!raceOnly || preset.isEventPlan)
         }
         if !shown.isEmpty {
             Section("My Plans") {
@@ -155,9 +161,15 @@ struct PlanLibraryView: View {
         }
     }
 
-    private func chip(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+    private func chip(_ title: String, systemImage: String? = nil, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title)
+            Group {
+                if let systemImage {
+                    Label(title, systemImage: systemImage)
+                } else {
+                    Text(title)
+                }
+            }
                 .font(.subheadline.weight(selected ? .semibold : .regular))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
@@ -212,7 +224,7 @@ private struct PlanRow: View {
     }
 }
 
-/// Level · length · sessions per week.
+/// Level, race badge · length · sessions per week.
 struct PlanFacts: View {
     let preset: PlanPreset
     /// Shown in place of the level ("Custom", "Backup").
@@ -224,6 +236,13 @@ struct PlanFacts: View {
                 .font(.caption.bold())
                 .padding(.horizontal, 6).padding(.vertical, 2)
                 .background(.tint.opacity(0.12), in: Capsule())
+            if let event = PlanCopy.eventBadge(preset) {
+                Label(event, systemImage: "flag.checkered")
+                    .font(.caption.bold())
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(.secondary.opacity(0.12), in: Capsule())
+                    .accessibilityIdentifier("plans.eventBadge")
+            }
             Text(PlanCopy.facts(preset))
                 .font(.caption)
                 .foregroundStyle(.secondary)
