@@ -35,8 +35,9 @@ public struct ScheduleReplacement {
     /// Works out what a plan would replace.
     ///
     /// - Cardio (a cardio or hybrid plan): every unrecorded session from the
-    ///   plan's first day through its last (a steady plan: its materialised
-    ///   horizon), whether the athlete's own or another plan's.
+    ///   day the athlete joins the plan (`PlanLayout.joinDate`) through its
+    ///   last (a steady plan: its materialised horizon), whether the
+    ///   athlete's own or another plan's.
     /// - Strength (a strength or hybrid plan): every active card on the
     ///   board — except the athlete's own cards the plan will take over
     ///   (same lift or group on the same day), which keep their history.
@@ -56,8 +57,10 @@ public struct ScheduleReplacement {
         stoppingPlanIDs: Set<UUID> = []
     ) -> ScheduleReplacement {
         let weeks = layout.lengthWeeks > 0 ? layout.lengthWeeks : PlanMaterializer.steadyHorizonWeeks
-        let start = layout.startDate.startOfDay
-        let end = PlanCalendar.adding(days: 7 * weeks, to: start)
+        // A plan joined mid-way (a too-soon race) takes over only from the
+        // day it joins: the past is never replaced.
+        let start = layout.joinDate
+        let end = PlanCalendar.adding(days: 7 * weeks, to: layout.startDate.startOfDay)
         let replacedSessions = disciplines.contains(.cardio)
             ? sessions.filter { !$0.isCompleted && $0.date >= start && $0.date < end }.sorted { $0.date < $1.date }
             : []

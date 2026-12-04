@@ -70,11 +70,14 @@ public enum PlanApplier {
     ///   - parameters: The athlete's answers.
     ///   - context: The context to write to.
     ///   - now: Today, for a steady plan's horizon.
+    ///   - useMetricUnits: Whether the athlete uses kg (the progression step
+    ///     used to start a joined plan's targets on the athlete's last value).
     public static func apply(
         _ preset: PlanPreset,
         parameters: PlanParameters,
         in context: ModelContext,
-        now: Date = Date()
+        now: Date = Date(),
+        useMetricUnits: Bool = false
     ) throws -> PlanApplyOutcome {
         if preset.anchor == .race, parameters.raceDate == nil { throw PlanApplyError.missingRaceDate }
         let live = livePlans(in: context)
@@ -95,7 +98,8 @@ public enum PlanApplier {
             specData: try? JSONEncoder().encode(preset)
         )
         plan.rotation = layout.rotation
-        return write(plan, layout: layout, preset: preset, in: context, now: now)
+        plan.joinedWeek = layout.firstWeek
+        return write(plan, layout: layout, preset: preset, in: context, now: now, useMetricUnits: useMetricUnits)
     }
 
     /// Bundled movement groups by id.
@@ -114,6 +118,7 @@ public enum PlanApplier {
     ///   - pinned: Weekdays whose lanes must stay put.
     ///   - context: The context to write to.
     ///   - now: Today.
+    ///   - useMetricUnits: Whether the athlete uses kg.
     public static func attach(
         _ preset: PlanPreset,
         to parent: TrainingPlan,
@@ -121,7 +126,8 @@ public enum PlanApplier {
         strategy: KeyDayStrategy,
         pinned: Set<Int>,
         in context: ModelContext,
-        now: Date = Date()
+        now: Date = Date(),
+        useMetricUnits: Bool = false
     ) throws -> PlanApplyOutcome {
         if let busy = activePlan(for: .strength, in: livePlans(in: context)) {
             throw PlanApplyError.trackBusy(.strength, planName: busy.name)
@@ -140,11 +146,14 @@ public enum PlanApplier {
         )
         plan.parentPlanID = parent.id
         plan.shifts = parent.shifts
-        return write(plan, layout: attached.layout, preset: attached.preset, in: context, now: now)
+        // Strength joins the running plan where it is now: the weeks before
+        // had no lifts to miss, and targets start on this week.
+        plan.joinedWeek = max(parent.joinedWeek, parent.calendar.weekIndex(containing: now) ?? 0)
+        return write(plan, layout: attached.layout, preset: attached.preset, in: context, now: now, useMetricUnits: useMetricUnits)
     }
 
     /// Inserts a plan with its sessions and cards.
-    private static func write(_ plan: TrainingPlan, layout: PlanLayout, preset: PlanPreset, in context: ModelContext, now: Date) -> PlanApplyOutcome {
+    private static func write(_ plan: TrainingPlan, layout: PlanLayout, preset: PlanPreset, in context: ModelContext, now: Date, useMetricUnits: Bool) -> PlanApplyOutcome {
         context.insert(plan)
 
         let sessions = preset.isSteady
@@ -191,7 +200,7 @@ public enum PlanApplier {
             guard let proposed = byID[card.planItemID ?? ""], let target = proposed.target else { continue }
             StrengthTargetEditor.setTarget(target, on: card, metric: proposed.metric, in: context, now: now)
         }
-        seedTargets(inserted.inserted, in: context, now: now)
+        seedTargets(inserted.inserted, preset: preset, week: plan.joinedWeek, useMetricUnits: useMetricUnits, in: context, now: now)
         return PlanApplyOutcome(
             plan: plan,
             sessionsAdded: sessions.count,
@@ -214,14 +223,32 @@ public enum PlanApplier {
         }
     }
 
-    /// Starts each new single-lift plan card's target (its week-0 target)
-    /// on the athlete's own last value. Presets never invent weights: a
-    /// lift with no history stays trend-only until its first record.
-    public static func seedTargets(_ cards: [StrengthExercise], in context: ModelContext, now: Date) {
+    /// Starts each new single-lift plan card's target so the week the
+    /// athlete joins at asks for their own last value (week 0 for a plan
+    /// started from the top; later when a too-soon race joins mid-plan).
+    /// Presets never invent weights: a lift with no history stays
+    /// trend-only until its first record.
+    /// - Parameters:
+    ///   - cards: The plan's new cards.
+    ///   - preset: The applied preset, for each item's progression.
+    ///   - week: The plan week the athlete joins at.
+    ///   - useMetricUnits: Whether the athlete uses kg.
+    ///   - context: The context to write to.
+    ///   - now: When the target is set.
+    public static func seedTargets(
+        _ cards: [StrengthExercise],
+        preset: PlanPreset,
+        week: Int = 0,
+        useMetricUnits: Bool = false,
+        in context: ModelContext,
+        now: Date
+    ) {
         for card in cards where !card.isGroup && card.targetValue == nil {
             let resolved = StrengthPrefill.resolve(for: card, in: context)
             guard let value = resolved.prefill.value else { continue }
-            StrengthTargetEditor.setTarget(value, on: card, metric: resolved.metric, in: context, now: now)
+            let base = StrengthPlanWeek.baseTarget(asking: value, for: card, preset: preset, week: week,
+                                                   metric: resolved.metric, useMetricUnits: useMetricUnits)
+            StrengthTargetEditor.setTarget(base, on: card, metric: resolved.metric, in: context, now: now)
         }
     }
 

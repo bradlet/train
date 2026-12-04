@@ -55,10 +55,11 @@ public enum PlanPreview {
     /// Note for a day where the plan adds cardio beside the athlete's own.
     public static let alreadyBusy = "You already have a session this day"
 
-    /// The plan's week starts to page through (a steady plan: its horizon).
+    /// The plan's week starts to page through, from the week the athlete
+    /// joins at (a steady plan: its horizon).
     public static func weekStarts(_ layout: PlanLayout) -> [Date] {
         let count = layout.lengthWeeks > 0 ? layout.lengthWeeks : PlanMaterializer.steadyHorizonWeeks
-        return (0..<count).map { PlanCalendar.adding(days: 7 * $0, to: layout.startDate) }
+        return (min(layout.firstWeek, count)..<count).map { PlanCalendar.adding(days: 7 * $0, to: layout.startDate) }
     }
 
     /// Previews one week of a plan over the athlete's calendar and board.

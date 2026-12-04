@@ -46,6 +46,10 @@ public final class TrainingPlan {
     /// lands on race day or the long run on the chosen weekday. Topping up
     /// a steady plan reuses it.
     public var rotation: Int = 0
+    /// The plan week the athlete joined at (0-based). Above 0 when a race
+    /// was closer than the plan is long: earlier weeks were skipped, never
+    /// laid down, and are never reported as missed.
+    public var joinedWeek: Int = 0
     /// Raw `PlanStatus`. Access through `status`.
     private var statusRaw: String = PlanStatus.active.rawValue
     /// Comma-joined raw `PlanDiscipline`s. Access through `disciplines`.

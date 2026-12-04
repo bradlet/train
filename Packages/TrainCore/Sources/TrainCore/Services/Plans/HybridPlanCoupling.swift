@@ -94,7 +94,8 @@ public enum HybridPlanCoupling {
             lengthWeeks: parent.lengthWeeks,
             rotation: 0,
             sessions: [],
-            cards: arranged(cards, cardio: classes, strategy: strategy, pinned: pinned, groups: groups, library: library)
+            cards: arranged(cards, cardio: classes, strategy: strategy, pinned: pinned, groups: groups, library: library),
+            firstWeek: parent.joinedWeek
         )
         return (merged, layout)
     }

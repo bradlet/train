@@ -234,6 +234,32 @@ public struct StrengthPlanWeek: Equatable {
         }
     }
 
+    /// The week-0 target that makes plan week `week` ask for `value`
+    /// (before any light-week trim): `value` less the progression earned
+    /// by then, never below zero. Joining a plan mid-way and replacing a
+    /// lift both start the athlete on their own last value this way.
+    /// - Parameters:
+    ///   - value: What the week should ask for, in the lift's internal unit.
+    ///   - card: The plan card.
+    ///   - preset: The applied preset.
+    ///   - week: 0-based plan week.
+    ///   - metric: The lift's metric.
+    ///   - useMetricUnits: Whether the athlete uses kg.
+    /// - Returns: The base, or `value` unchanged for a card the preset doesn't list.
+    public static func baseTarget(
+        asking value: Double,
+        for card: StrengthExercise,
+        preset: PlanPreset,
+        week: Int,
+        metric: LiftMetric,
+        useMetricUnits: Bool
+    ) -> Double {
+        guard let item = preset.strength?.base.first(where: { $0.id == card.planItemID }) else { return value }
+        let lowerBody = PlacementRules.isLowerBody(card, groups: [:], library: MuscleBalance.bundledLibraryByID)
+        let step = StrengthTargets.step(metric: metric, lowerBody: lowerBody, useMetricUnits: useMetricUnits)
+        return max(0, value - progressionOffset(item: item, preset: preset, week: week, step: step))
+    }
+
     /// How many weeks before `week` count toward progression: full-rule,
     /// non-light weeks.
     public static func progressedWeeks(before week: Int, in preset: PlanPreset) -> Int {

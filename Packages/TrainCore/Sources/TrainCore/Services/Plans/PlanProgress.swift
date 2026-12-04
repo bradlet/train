@@ -166,6 +166,8 @@ public enum MissedWeekDetector {
     ///   - sessions: The plan's cardio sessions.
     ///   - cards: The plan's board cards.
     ///   - records: Strength records (any).
+    ///   - firstWeek: The week the athlete joined at (`TrainingPlan.joinedWeek`);
+    ///     weeks before it were skipped, never missed.
     ///   - now: The current moment.
     public static func check(
         planID: UUID,
@@ -174,9 +176,10 @@ public enum MissedWeekDetector {
         sessions: [Exercise],
         cards: [StrengthExercise],
         records: [StrengthRecord],
+        firstWeek: Int = 0,
         now: Date
     ) -> MissedPlanWeek? {
-        guard let week = previousWeek(calendar: calendar, now: now) else { return nil }
+        guard let week = previousWeek(calendar: calendar, now: now), week >= firstWeek else { return nil }
         let weekSessions = sessions.filter { $0.planID == planID && $0.planWeekIndex == week }
         var planned = weekSessions.count
         var done = weekSessions.filter(\.isCompleted).count

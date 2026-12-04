@@ -124,7 +124,7 @@ struct HomeView: View {
                 planID: planID, calendar: plan.calendar, preset: plan.preset,
                 sessions: allExercises.filter { $0.planID == planID },
                 cards: allStrengthExercises.filter { $0.planID == planID },
-                records: allStrengthRecords, now: Date()
+                records: allStrengthRecords, firstWeek: plan.joinedWeek, now: Date()
             ), !MissedWeekDetector.isDismissed(missed, in: handledMissedWeeksRaw) else { continue }
             return (plan, missed)
         }

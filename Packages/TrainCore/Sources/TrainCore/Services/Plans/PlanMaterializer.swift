@@ -7,6 +7,11 @@
 //  cards. Pure. The calendar preview and Apply both use this one output, so
 //  what the athlete previews is exactly what gets applied.
 //
+//  A fixed plan never lays a session before today. When a race is closer
+//  than the plan is long, its first week falls in the past, so the athlete
+//  joins mid-plan: the weeks stay numbered from the race (`firstWeek`), and
+//  only today onwards is laid down.
+//
 
 import Foundation
 
@@ -22,6 +27,10 @@ public struct PlanParameters: Equatable {
     public var longRunWeekday: Int?
     /// The athlete's week start (1=Sunday … 7=Saturday).
     public var firstWeekday: Int
+    /// Today, when nothing may be laid before it (preview and Apply), so a
+    /// too-soon race joins mid-plan. `nil` lays out every week, as a backup
+    /// restore or a test pinned to fixed dates does.
+    public var now: Date?
 
     /// Creates a value from each stored property (the memberwise initializer,
     /// made public for the app).
@@ -29,12 +38,14 @@ public struct PlanParameters: Equatable {
         startDate: Date,
         raceDate: Date? = nil,
         longRunWeekday: Int? = nil,
-        firstWeekday: Int
+        firstWeekday: Int,
+        now: Date? = nil
     ) {
         self.startDate = startDate
         self.raceDate = raceDate
         self.longRunWeekday = longRunWeekday
         self.firstWeekday = firstWeekday
+        self.now = now
     }
 }
 
@@ -137,6 +148,12 @@ public struct PlanLayout: Equatable {
     public let rotation: Int
     public let sessions: [ProposedSession]
     public let cards: [ProposedCard]
+    /// The plan week the athlete joins at (0-based): 0 unless the plan's
+    /// first week has already passed, as when a race is too soon.
+    public let firstWeek: Int
+    /// The first day anything is laid on (today when applying), or `nil`
+    /// when every week is laid out.
+    public let earliestDate: Date?
 
     /// Creates a value from each stored property (the memberwise initializer,
     /// made public for the app).
@@ -145,13 +162,25 @@ public struct PlanLayout: Equatable {
         lengthWeeks: Int,
         rotation: Int,
         sessions: [ProposedSession],
-        cards: [ProposedCard]
+        cards: [ProposedCard],
+        firstWeek: Int = 0,
+        earliestDate: Date? = nil
     ) {
         self.startDate = startDate
         self.lengthWeeks = lengthWeeks
         self.rotation = rotation
         self.sessions = sessions
         self.cards = cards
+        self.firstWeek = firstWeek
+        self.earliestDate = earliestDate
+    }
+
+    /// The first day of the part of the plan the athlete takes on: the
+    /// joined week's start, or today when that's later.
+    public var joinDate: Date {
+        let joinedWeekStart = PlanCalendar.adding(days: 7 * firstWeek, to: startDate)
+        guard let earliestDate else { return joinedWeekStart }
+        return max(joinedWeekStart, earliestDate.startOfDay)
     }
 }
 
@@ -167,7 +196,7 @@ public enum PlanMaterializer {
     ///   - library: Library entries by id, for card names and metrics.
     ///   - groups: Movement groups by id, for group card names.
     ///   - weeks: Plan weeks to materialise; defaults to the whole plan (or
-    ///     the steady horizon).
+    ///     the steady horizon) from the week the athlete joins at.
     public static func layout(
         _ preset: PlanPreset,
         parameters: PlanParameters,
@@ -178,14 +207,36 @@ public enum PlanMaterializer {
         let rotation = rotation(for: preset, parameters: parameters)
         let start = startDate(for: preset, parameters: parameters)
         let calendar = PlanCalendar(startDate: start, lengthWeeks: preset.lengthWeeks)
-        let range = weeks ?? 0..<(preset.isSteady ? steadyHorizonWeeks : preset.lengthWeeks)
+        let first = firstWeek(preset, calendar: calendar, now: parameters.now)
+        let range = weeks ?? first..<(preset.isSteady ? steadyHorizonWeeks : preset.lengthWeeks)
+        let today = parameters.now?.startOfDay
+        let laid = sessions(preset, weeks: range, rotation: rotation, calendar: calendar)
+            .filter { session in today.map { session.date >= $0 } ?? true }
         return PlanLayout(
             startDate: start,
             lengthWeeks: preset.lengthWeeks,
             rotation: rotation,
-            sessions: sessions(preset, weeks: range, rotation: rotation, calendar: calendar),
-            cards: cards(preset, rotation: rotation, firstWeekday: parameters.firstWeekday, library: library, groups: groups)
+            sessions: laid,
+            cards: cards(preset, rotation: rotation, firstWeekday: parameters.firstWeekday, library: library, groups: groups),
+            firstWeek: first,
+            earliestDate: today
         )
+    }
+
+    /// The plan week the athlete joins at: the week containing `now` when
+    /// the plan's first week has already begun, else 0. A steady plan
+    /// always starts at 0; a plan already over joins past its last week.
+    /// - Parameters:
+    ///   - preset: The preset.
+    ///   - calendar: The plan's calendar.
+    ///   - now: Today, or `nil` to lay out every week.
+    public static func firstWeek(_ preset: PlanPreset, calendar: PlanCalendar, now: Date?) -> Int {
+        guard let now, !preset.isSteady else { return 0 }
+        switch calendar.position(of: now) {
+        case .before, .gap: return 0
+        case .week(let week): return week
+        case .after: return preset.lengthWeeks
+        }
     }
 
     /// The dated sessions of some plan weeks on an existing plan calendar

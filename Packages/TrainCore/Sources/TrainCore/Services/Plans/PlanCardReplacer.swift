@@ -119,15 +119,14 @@ public enum PlanCardReplacer {
     ) {
         let resolved = StrengthPrefill.resolve(for: card, in: context)
         guard !card.isGroup, let value = resolved.prefill.value,
-              let item = planWeek.preset.strength?.base.first(where: { $0.id == card.planItemID })
+              planWeek.preset.strength?.base.contains(where: { $0.id == card.planItemID }) == true
         else {
             StrengthTargetEditor.setTarget(nil, on: card, metric: resolved.metric, in: context, now: now)
             return
         }
-        let lowerBody = PlacementRules.isLowerBody(card, groups: [:], library: MuscleBalance.bundledLibraryByID)
-        let step = StrengthTargets.step(metric: resolved.metric, lowerBody: lowerBody, useMetricUnits: useMetricUnits)
-        let offset = StrengthPlanWeek.progressionOffset(item: item, preset: planWeek.preset, week: planWeek.week, step: step)
-        StrengthTargetEditor.setTarget(max(0, value - offset), on: card, metric: resolved.metric, in: context, now: now)
+        let base = StrengthPlanWeek.baseTarget(asking: value, for: card, preset: planWeek.preset, week: planWeek.week,
+                                               metric: resolved.metric, useMetricUnits: useMetricUnits)
+        StrengthTargetEditor.setTarget(base, on: card, metric: resolved.metric, in: context, now: now)
     }
 
     /// One-week target overrides from this week on were in the old lift's

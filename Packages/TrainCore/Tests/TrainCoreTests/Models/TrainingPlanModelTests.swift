@@ -88,4 +88,15 @@ struct TrainingPlanModelTests {
         #expect(try fresh.fetch(FetchDescriptor<StrengthExercise>()).first?.planItemID == "sq")
         #expect(try fresh.fetch(FetchDescriptor<StrengthRecord>()).first?.planWeekIndex == 4)
     }
+
+    @Test func joinedWeekDefaultsToZeroAndPersists() throws {
+        let context = ModelContext(TrainSchema.makeInMemoryContainer())
+        let plan = TrainingPlan(name: "Marathon", startDate: start, lengthWeeks: 18, disciplines: [.cardio])
+        #expect(plan.joinedWeek == 0)
+        plan.joinedWeek = 7
+        context.insert(plan)
+        try context.save()
+        let fetched = try #require(try context.fetch(FetchDescriptor<TrainingPlan>()).first)
+        #expect(fetched.joinedWeek == 7)
+    }
 }

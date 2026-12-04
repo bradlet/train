@@ -26,4 +26,44 @@ public enum PlanCopy {
         guard preset.isEventPlan else { return nil }
         return preset.event?.shortName ?? "Race"
     }
+
+    /// The plan page's note for a plan joined mid-way: where the athlete
+    /// joins, what is skipped, and what the joined week asks for. Plain
+    /// information, never a warning.
+    /// e.g. "With 11 weeks to go, you'll join at week 8 of 18 (Build),
+    /// skipping 7 weeks of base and build. That week asks for about 28 mi
+    /// with a long run of 13 mi, so it's worth being close to that already."
+    /// - Parameters:
+    ///   - join: The join.
+    ///   - metric: Whether to show kilometres.
+    public static func joinNote(_ join: PlanJoin, metric: Bool) -> String {
+        let phase = join.joinedPhase.map { " (\($0.displayName))" } ?? ""
+        let skippedPhases = join.skippedPhases.map(\.rawValue)
+        let what = skippedPhases.isEmpty ? "" : " of " + listed(skippedPhases)
+        var note = "With \(weeks(join.weeksLeft)) to go, you'll join at week \(join.firstWeek + 1) of \(join.lengthWeeks)\(phase), "
+            + "skipping \(weeks(join.skippedWeeks))\(what)."
+        if join.joinedWeekMiles > 0 {
+            let unit = metric ? "km" : "mi"
+            let scale = metric ? 1.609344 : 1
+            note += " That week asks for about \(Int((join.joinedWeekMiles * scale).rounded())) \(unit)"
+            if let long = join.joinedLongRunMiles {
+                note += " with a long run of \(Int((long * scale).rounded())) \(unit)"
+            }
+            note += ", so it's worth being close to that already."
+        } else if join.joinedWeekMinutes > 0 {
+            note += " That week asks for about \(Int(join.joinedWeekMinutes.rounded())) minutes, so it's worth being close to that already."
+        }
+        return note
+    }
+
+    /// "1 week", "7 weeks".
+    private static func weeks(_ count: Int) -> String {
+        "\(count) week\(count == 1 ? "" : "s")"
+    }
+
+    /// "base", "base and build", "base, build and peak".
+    private static func listed(_ items: [String]) -> String {
+        guard items.count > 1 else { return items.first ?? "" }
+        return items.dropLast().joined(separator: ", ") + " and " + items.last!
+    }
 }
