@@ -280,10 +280,39 @@ flowchart TD
     E --> F[Undo: undoApply + restore the backup]
 ```
 
-- **Cardio:** every unrecorded session from the plan's first day to its last (a steady plan: its materialised horizon), the athlete's own or another plan's.
+- **Cardio:** every unrecorded session from the day the athlete joins the plan (its first day, or today for a plan joined mid-way) to its last (a steady plan: its materialised horizon), the athlete's own or another plan's.
 - **Strength:** every active board card, except the athlete's own cards the plan takes over (same lift or group, same day). Offloaded cards stay.
 - **Never touched:** recorded sessions and strength records.
 - The backup is a custom plan of kind `backup`, anchored to its original first week. Its page offers **Restore Schedule**, which puts the sessions and cards back as the athlete's own (unlinked, with their targets) through the same confirm-and-back-up flow. Restoring can be undone the same way.
+
+### Event plans (2026-12-04)
+A race-anchored preset (`anchor: race`) is **race prep**, and names its race in `event` (`PlanEvent`: `5k` · `10k` · `half-marathon` · `marathon`). `PresetValidator` requires the event on bundled race plans, refuses it on start-anchored ones, and checks that the final week's race matches its distance. A custom race plan may leave it out and reads as "Race". In the library, race plans carry a flag badge naming the event (`PlanCopy.eventBadge`), and a **Race prep** chip narrows the list, My Plans included. A plan's page names the date picker for its event ("Marathon day").
+
+There is a cardio marathon and a hybrid marathon at every level:
+
+| Level | Cardio | Hybrid |
+|---|---|---|
+| Foundational | First Marathon | First Marathon + Strength |
+| Building | Marathon Builder | Marathon + Strength Maintenance |
+| Challenging | Marathon Performance | Marathon Performance + Strength |
+
+**A too-soon race joins mid-plan.** The athlete picks race day and the plan counts back from it. When the race is closer than the plan is long, the plan's first week is already past. The athlete then joins at the week the race date implies, and the weeks keep their numbers ("Week 11 of 18 · Peak"). Nothing is ever laid before today.
+
+```mermaid
+flowchart LR
+    R[Race day] --> S["startDate = race week − (length − 1) weeks<br/>(PlanMaterializer.startDate)"]
+    S --> Q{"startDate before this week?"}
+    Q -- no --> F["firstWeek = 0: the whole plan"]
+    Q -- yes --> J["firstWeek = the week containing today<br/>(PlanMaterializer.firstWeek)"]
+    J --> L["Sessions from today on only<br/>(PlanLayout.earliestDate)"]
+    L --> A["Apply: TrainingPlan.joinedWeek = firstWeek"]
+```
+
+- **The page says where you join** (`PlanJoin`, `PlanCopy.joinNote`): which week, how many weeks of which phases are skipped, and what the joined week asks for ("about 28 mi with a long run of 13 mi"). It's information, not a warning, and never in pressure colours. The preview pages from the join week.
+- **Skipped weeks are never missed.** `MissedWeekDetector.check(firstWeek:)` ignores weeks before `joinedWeek`, and the header's phase timeline greys them out.
+- **The past is never replaced.** `ScheduleReplacement` starts its span at `PlanLayout.joinDate`.
+- **Strength starts on the athlete's own last value.** `PlanApplier.seedTargets` rebases each card's week-0 target so the joined week asks for the last value (`StrengthPlanWeek.baseTarget`, the same rule Replace Lift uses). Attaching strength to a running cardio plan joins at that plan's current week in the same way.
+- `PlanParameters.now` is `nil` for a backup restore, which goes back exactly where it was.
 
 ### Sources
 Endurance presets build on the principles of *Daniels' Running Formula*, *Advanced Marathoning* (Pfitzinger & Douglas), *80/20 Running* (Fitzgerald) and *Hansons Marathon Method* — original plans, never copies of their tables. The research dump with source links lives in `docs/research/`.
