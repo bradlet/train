@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": 1,
+  "version": 2,
   "id": "marathon-strength-maintenance",
   "name": "Marathon + Strength Maintenance",
   "persona": "Marathoners chasing a time who lift only to stay durable. Running comes first, at all costs.",
@@ -46,6 +46,7 @@
     }
   ],
   "anchor": "race",
+  "event": "marathon",
   "lengthWeeks": 18,
   "unit": "mi",
   "phases": [

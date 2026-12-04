@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": 1,
+  "version": 2,
   "id": "first-half-marathon",
   "name": "First Half Marathon",
   "persona": "Regular runners stepping up to their first half marathon who want to finish comfortably, without speedwork.",
@@ -40,6 +40,7 @@
     }
   ],
   "anchor": "race",
+  "event": "half-marathon",
   "lengthWeeks": 12,
   "unit": "mi",
   "phases": [

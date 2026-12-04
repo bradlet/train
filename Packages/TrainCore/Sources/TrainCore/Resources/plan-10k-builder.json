@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": 1,
+  "version": 2,
   "id": "10k-builder",
   "name": "10K Builder",
   "persona": "Runners who already race and want a faster 10K, and will do three hard sessions a week to get it.",
@@ -41,6 +41,7 @@
     }
   ],
   "anchor": "race",
+  "event": "10k",
   "lengthWeeks": 10,
   "unit": "mi",
   "phases": [

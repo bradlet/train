@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": 1,
+  "version": 2,
   "id": "first-marathon",
   "name": "First Marathon",
   "persona": "First-time marathoners who want to reach the finish strong. Finishing matters more than the clock.",
@@ -41,6 +41,7 @@
     }
   ],
   "anchor": "race",
+  "event": "marathon",
   "lengthWeeks": 18,
   "unit": "mi",
   "phases": [

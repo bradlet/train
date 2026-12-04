@@ -22,6 +22,13 @@ struct BundledPlanCatalogTests {
         #expect(Set(presets.map(\.id)).count == presets.count, "ids are unique")
     }
 
+    @Test func everyRacePlanNamesItsEvent() {
+        let racePlans = PlanCatalog.bundled.filter(\.isEventPlan)
+        #expect(racePlans.count >= 9)
+        for preset in racePlans { #expect(preset.event != nil, "\(preset.id)") }
+        #expect(PlanCatalog.bundled.filter { !$0.isEventPlan }.allSatisfy { $0.event == nil })
+    }
+
     @Test func everyPresetHasPromoCopyAndSources() {
         for preset in PlanCatalog.bundled {
             #expect(!preset.goodFit.isEmpty && !preset.notFor.isEmpty, "\(preset.id)")

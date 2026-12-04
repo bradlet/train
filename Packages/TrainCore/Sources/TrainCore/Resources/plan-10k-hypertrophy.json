@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": 1,
+  "version": 2,
   "id": "10k-hypertrophy",
   "name": "10K + Hypertrophy",
   "persona": "Lifters who want a balanced week that still puts muscle gain first, with a 10K as the running goal.",
@@ -41,6 +41,7 @@
     }
   ],
   "anchor": "race",
+  "event": "10k",
   "lengthWeeks": 10,
   "unit": "mi",
   "phases": [

@@ -15,7 +15,7 @@ enum PlanFixtures {
     static let raceJSON = """
     {"schemaVersion":1,"id":"fixture-race","version":1,"name":"Fixture 10K","persona":"Novice runners racing a first 10K.",
      "disciplines":["cardio"],"level":"foundational","prerequisites":["Running 3 days a week"],
-     "tagline":"t","summary":"s","goodFit":["a"],"notFor":["b"],"anchor":"race","lengthWeeks":3,"unit":"km",
+     "tagline":"t","summary":"s","goodFit":["a"],"notFor":["b"],"anchor":"race","event":"10k","lengthWeeks":3,"unit":"km",
      "phases":[{"name":"build","weeks":[1,2]},{"name":"taper","weeks":[3,3]}],"lightWeeks":[2],
      "cardio":{"weeks":[
        {"week":1,"sessions":[{"day":1,"type":"Easy Run","distance":5},{"day":3,"type":"Tempo Run","duration":30,"key":true,"notes":"20 min steady"},{"day":6,"type":"Long Run","distance":10,"key":true}]},

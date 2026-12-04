@@ -91,6 +91,47 @@ public enum PlanAnchor: String, Codable {
     case race
 }
 
+/// The race a race-anchored preset builds to. A plain raw-value enum so
+/// it decodes from preset JSON and snapshots alike.
+public enum PlanEvent: String, Codable, CaseIterable, Identifiable, Comparable {
+    case fiveK = "5k"
+    case tenK = "10k"
+    case halfMarathon = "half-marathon"
+    case marathon
+
+    public var id: String { rawValue }
+
+    /// Display name, e.g. "Half Marathon".
+    public var displayName: String {
+        switch self {
+        case .fiveK: "5K"
+        case .tenK: "10K"
+        case .halfMarathon: "Half Marathon"
+        case .marathon: "Marathon"
+        }
+    }
+
+    /// Short name for badges, e.g. "Half".
+    public var shortName: String {
+        self == .halfMarathon ? "Half" : displayName
+    }
+
+    /// The race's distance in miles.
+    public var raceMiles: Double {
+        switch self {
+        case .fiveK: 5 / 1.609344
+        case .tenK: 10 / 1.609344
+        case .halfMarathon: 21.0975 / 1.609344
+        case .marathon: 42.195 / 1.609344
+        }
+    }
+
+    /// Shorter races sort first.
+    public static func < (lhs: PlanEvent, rhs: PlanEvent) -> Bool {
+        lhs.raceMiles < rhs.raceMiles
+    }
+}
+
 /// A named stretch of a program.
 public enum PlanPhaseName: String, Codable, CaseIterable {
     case base
@@ -366,6 +407,9 @@ public struct PlanPreset: Codable, Equatable, Identifiable {
     public var research: [String]?
     public var sources: [PlanSource]?
     public var anchor: PlanAnchor
+    /// The race a race-anchored preset builds to. Required on bundled race
+    /// presets; a custom race plan may leave it out (it reads as "Race").
+    public var event: PlanEvent?
     /// Number of weeks, or 0 for a steady plan that repeats.
     public var lengthWeeks: Int
     /// Distance unit of cardio sessions: "mi" or "km".
@@ -385,6 +429,15 @@ public struct PlanPreset: Codable, Equatable, Identifiable {
 
     /// Whether this is the athlete's own plan rather than a bundled preset.
     public var isCustom: Bool { id.hasPrefix(Self.customIDPrefix) }
+
+    /// Whether the plan prepares for a race on a date the athlete picks.
+    public var isEventPlan: Bool { anchor == .race }
+
+    /// The event's name for badges ("Marathon"), "Race" for a race plan
+    /// with no named event, or `nil` for a plan that isn't race prep.
+    public var eventLabel: String? {
+        event?.displayName ?? (isEventPlan ? "Race" : nil)
+    }
 
     /// The discipline mix: both disciplines are hybrid.
     public var category: PlanCategory {
@@ -466,6 +519,7 @@ public struct PlanPreset: Codable, Equatable, Identifiable {
         research: [String]? = nil,
         sources: [PlanSource]? = nil,
         anchor: PlanAnchor,
+        event: PlanEvent? = nil,
         lengthWeeks: Int,
         unit: String? = nil,
         phases: [PlanPhase],
@@ -488,6 +542,7 @@ public struct PlanPreset: Codable, Equatable, Identifiable {
         self.research = research
         self.sources = sources
         self.anchor = anchor
+        self.event = event
         self.lengthWeeks = lengthWeeks
         self.unit = unit
         self.phases = phases

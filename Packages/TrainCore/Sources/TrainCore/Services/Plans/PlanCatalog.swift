@@ -48,9 +48,11 @@ public enum PlanCatalog {
     ///   - presets: All presets.
     ///   - categories: Categories to show; empty shows all.
     ///   - level: A level to show, or `nil` for all.
-    public static func filter(_ presets: [PlanPreset], categories: Set<PlanCategory>, level: PlanLevel?) -> [PlanPreset] {
+    ///   - raceOnly: Show only race-prep plans (`isEventPlan`).
+    public static func filter(_ presets: [PlanPreset], categories: Set<PlanCategory>, level: PlanLevel?, raceOnly: Bool = false) -> [PlanPreset] {
         presets.filter {
             (categories.isEmpty || categories.contains($0.category)) && (level == nil || $0.level == level)
+                && (!raceOnly || $0.isEventPlan)
         }
     }
 
@@ -106,11 +108,33 @@ public enum PresetValidator {
         if preset.disciplines.contains(.strength) != (preset.strength != nil) { problems.append("strength track doesn't match disciplines") }
         if let unit = preset.unit, unit != "mi", unit != "km" { problems.append("unknown unit \(unit)") }
         if preset.anchor == .race && preset.isSteady { problems.append("a steady plan can't be race-anchored") }
+        problems += eventProblems(preset, mode: mode)
 
         problems += phaseProblems(preset)
         problems += cardioProblems(preset)
         problems += strengthProblems(preset, libraryIDs: libraryIDs, groupIDs: groupIDs, mode: mode)
         return problems
+    }
+
+    /// How far a race session's distance may sit from its event's.
+    static let eventDistanceTolerance = 0.02
+
+    /// A bundled race plan names its event; an event needs a race anchor;
+    /// the final week's race is the event's distance.
+    private static func eventProblems(_ preset: PlanPreset, mode: Mode) -> [String] {
+        guard let event = preset.event else {
+            return mode == .bundled && preset.isEventPlan ? ["a race plan needs an event"] : []
+        }
+        guard preset.isEventPlan else { return ["an event needs a race anchor"] }
+        guard !preset.isSteady, preset.cardio != nil else { return [] }
+        let race = preset.cardioSessions(forWeek: preset.lengthWeeks - 1).last { $0.type == ExerciseType.race.rawValue }
+        guard let miles = race?.distance.map({ $0 * preset.milesPerUnit }) else {
+            return ["the final week has no \(event.displayName) race"]
+        }
+        if abs(miles - event.raceMiles) / event.raceMiles > eventDistanceTolerance {
+            return ["the race is \(miles) mi, not a \(event.displayName)"]
+        }
+        return []
     }
 
     private static func phaseProblems(_ preset: PlanPreset) -> [String] {

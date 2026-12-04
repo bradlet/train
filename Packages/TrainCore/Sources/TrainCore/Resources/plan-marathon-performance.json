@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": 1,
+  "version": 2,
   "id": "marathon-performance",
   "name": "Marathon Performance",
   "persona": "Seasoned high-mileage marathoners racing for a time. Running is the only priority.",
@@ -46,6 +46,7 @@
     }
   ],
   "anchor": "race",
+  "event": "marathon",
   "lengthWeeks": 18,
   "unit": "mi",
   "phases": [

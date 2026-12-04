@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": 1,
+  "version": 2,
   "id": "first-5k",
   "name": "First 5K",
   "persona": "New and returning runners who want to finish a 5K, not chase a time.",
@@ -40,6 +40,7 @@
     }
   ],
   "anchor": "race",
+  "event": "5k",
   "lengthWeeks": 8,
   "unit": "mi",
   "phases": [

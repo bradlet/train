@@ -126,4 +126,63 @@ struct PlanPresetTests {
         let preset = try JSONDecoder().decode(PlanPreset.self, from: Data(legacy.utf8))
         #expect(preset.level == .foundational)
     }
+
+    // MARK: Events
+
+    @Test func eventsDecodeLabelAndOrderByDistance() throws {
+        let decode = { (raw: String) in try JSONDecoder().decode(PlanEvent.self, from: Data("\"\(raw)\"".utf8)) }
+        #expect(try decode("5k") == .fiveK)
+        #expect(try decode("half-marathon") == .halfMarathon)
+        #expect(try decode("marathon") == .marathon)
+        #expect(PlanEvent.halfMarathon.displayName == "Half Marathon")
+        #expect(PlanEvent.halfMarathon.shortName == "Half")
+        #expect(PlanEvent.tenK.shortName == "10K")
+        #expect(PlanEvent.allCases.sorted() == [.fiveK, .tenK, .halfMarathon, .marathon])
+        #expect(abs(PlanEvent.marathon.raceMiles - 26.219) < 0.01)
+    }
+
+    @Test func eventLabelNamesRacePlansOnly() {
+        #expect(PlanFixtures.race.eventLabel == "10K")
+        #expect(PlanFixtures.race.isEventPlan)
+        var unnamed = PlanFixtures.race
+        unnamed.event = nil
+        #expect(unnamed.eventLabel == "Race", "a custom race plan still reads as race prep")
+        #expect(PlanFixtures.hybrid.eventLabel == nil)
+        #expect(!PlanFixtures.hybrid.isEventPlan)
+    }
+
+    @Test func aSnapshotWithoutAnEventStillDecodes() throws {
+        let legacy = PlanFixtures.raceJSON.replacingOccurrences(of: "\"event\":\"10k\",", with: "")
+        #expect(!legacy.contains("event"))
+        let preset = try JSONDecoder().decode(PlanPreset.self, from: Data(legacy.utf8))
+        #expect(preset.event == nil)
+        #expect(preset.isEventPlan)
+    }
+
+    @Test func validatorChecksEvents() {
+        var unnamed = PlanFixtures.race
+        unnamed.event = nil
+        #expect(PresetValidator.problems(unnamed, libraryIDs: [], groupIDs: []).contains("a race plan needs an event"))
+        #expect(!PresetValidator.problems(unnamed, libraryIDs: [], groupIDs: [], mode: .custom).contains("a race plan needs an event"),
+                "the athlete's own race plan may leave it out")
+
+        var wrongDistance = PlanFixtures.race
+        wrongDistance.event = .halfMarathon
+        #expect(PresetValidator.problems(wrongDistance, libraryIDs: [], groupIDs: []).contains { $0.contains("not a Half Marathon") })
+
+        var noRace = PlanFixtures.race
+        noRace.cardio?.weeks[2].sessions.removeLast()
+        #expect(PresetValidator.problems(noRace, libraryIDs: [], groupIDs: []).contains("the final week has no 10K race"))
+
+        var steadyEvent = PlanFixtures.hybrid
+        steadyEvent.event = .fiveK
+        #expect(PresetValidator.problems(steadyEvent, libraryIDs: PlanFixtures.libraryIDs, groupIDs: PlanFixtures.groupIDs).contains("an event needs a race anchor"))
+    }
+
+    @Test func filterCanShowRacePrepOnly() {
+        let presets = [PlanFixtures.race, PlanFixtures.hybrid]
+        #expect(PlanCatalog.filter(presets, categories: [], level: nil, raceOnly: true).map(\.id) == ["fixture-race"])
+        #expect(PlanCatalog.filter(presets, categories: [], level: nil).count == 2)
+        #expect(PlanCatalog.filter(presets, categories: [.hybrid], level: nil, raceOnly: true).isEmpty)
+    }
 }

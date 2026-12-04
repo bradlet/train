@@ -46,6 +46,7 @@ struct CustomPlanDraftTests {
         #expect(draft.isRepeating && draft.weekCount == 1)
         preset = draft.makePreset()
         #expect(preset.anchor == .start && preset.phases == [PlanPhase(name: .steady, weeks: [1, 1])])
+        #expect(preset.event == nil, "a repeating plan is no longer race prep")
         draft.setLength(99)
         #expect(draft.lengthWeeks == CustomPlanDraft.maxWeeks)
     }

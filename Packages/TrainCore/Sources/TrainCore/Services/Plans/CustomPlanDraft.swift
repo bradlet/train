@@ -159,7 +159,10 @@ public struct CustomPlanDraft: Equatable {
             preset.lightWeeks = isRepeating ? nil : source.lightWeeks?.filter { $0 <= lengthWeeks }
         }
         // Only a fixed plan can count back from a race.
-        if isRepeating { preset.anchor = .start }
+        if isRepeating {
+            preset.anchor = .start
+            preset.event = nil
+        }
         return preset
     }
 
