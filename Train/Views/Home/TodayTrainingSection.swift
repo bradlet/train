@@ -28,6 +28,8 @@ struct TodayTrainingSection: View {
     var showsStackCue = false
     /// Each group card's member (#24).
     var groupAssignments: [UUID: GroupAssignment] = [:]
+    /// The athlete's lifts, for each row's metric.
+    var strengthLifts: [StrengthLift] = []
     /// Called to record (or re-open) an aerobic exercise.
     let onRecordAerobic: (Exercise) -> Void
     /// Called to edit an aerobic exercise's plan or recorded data.
@@ -83,7 +85,8 @@ struct TodayTrainingSection: View {
                                 exercise: exercise,
                                 latestRecord: latestStrengthRecords[liftKey(for: exercise)],
                                 weekRecord: weekStrengthRecords[exercise.id],
-                                memberName: groupAssignments[exercise.id]?.member.name
+                                memberName: groupAssignments[exercise.id]?.member.name,
+                                metric: metric(for: exercise)
                             ) {
                                 onRecordStrength(exercise)
                             }
@@ -102,6 +105,12 @@ struct TodayTrainingSection: View {
 
     /// The lift a row's value comes from: a group card's member, else the
     /// card's own lift.
+    /// What a row records in (a group card's up-next member).
+    private func metric(for exercise: StrengthExercise) -> LiftMetric {
+        let members = groupAssignments[exercise.id].map { [exercise.id: $0.member] } ?? [:]
+        return StrengthLiftRegistry.cardMetrics([exercise], members: members, lifts: strengthLifts)[exercise.id] ?? .weight
+    }
+
     private func liftKey(for exercise: StrengthExercise) -> String {
         groupAssignments[exercise.id]?.member.liftKey ?? exercise.liftKey
     }
@@ -149,7 +158,8 @@ struct TodayTrainingSection: View {
                     exercise: exercise,
                     latestRecord: latestStrengthRecords[liftKey(for: exercise)],
                     carryoverDay: Calendar.current.shortWeekdaySymbols[exercise.weekdayIndex],
-                    memberName: groupAssignments[exercise.id]?.member.name
+                    memberName: groupAssignments[exercise.id]?.member.name,
+                    metric: metric(for: exercise)
                 ) {
                     onRecordStrength(exercise)
                 }

@@ -246,6 +246,7 @@ struct HomeView: View {
                             now: Date(),
                             firstWeekday: weekStartDay
                         ),
+                        strengthLifts: allLifts,
                         onRecordAerobic: { recordingExercise = $0 },
                         onEditAerobic: { exercise in
                             // Matches the Training tab: a recorded exercise opens

@@ -122,12 +122,27 @@ struct PlanWeekPrescriptionTests {
         let planned = week.prescription(for: card, metric: .weight, useMetricUnits: false)
         #expect(planned?.reps == 3 && planned?.target == 220, "lower body steps 10 lb")
         #expect(card.weekSummary(week) == "3×3")
+        #expect(card.weekSummary(week, metric: .reps) == "3×3")
+        #expect(card.weekSummary(week, metric: .time) == nil, "a time lift plans a target, not sets × reps")
         let record = StrengthRecord(liftKey: "back-squat")
         week.stamp(record, slot: card)
         #expect(record.planID == planID && record.planWeekIndex == 2)
         let other = StrengthRecord(liftKey: "x")
         week.stamp(other, slot: StrengthExercise(name: "Curl"))
         #expect(other.planID == nil)
+    }
+
+    @Test func weekSummaryHidesSetsAndRepsForTimeAndDistanceLifts() {
+        let card = StrengthExercise(name: "Plank", libraryExerciseID: "plank", plannedSets: 3, plannedReps: 8)
+        #expect(card.weekSummary(nil) == "3×8")
+        #expect(card.weekSummary(nil, metric: .reps) == "3×8")
+        #expect(card.weekSummary(nil, metric: .time) == nil)
+        #expect(card.weekSummary(nil, metric: .distance) == nil)
+        let planID = UUID()
+        let week = StrengthPlanWeek(planID: planID, preset: program, week: 2, lengthWeeks: 8, overrides: ["sq#2": PlanOverrideValues(skipped: true)])
+        card.planID = planID
+        card.planItemID = "sq"
+        #expect(card.weekSummary(week, metric: .time) == "Off this week", "a rest week still shows")
     }
 
     @Test func weekTargetsAndCardTargetsFollowTheProgram() {

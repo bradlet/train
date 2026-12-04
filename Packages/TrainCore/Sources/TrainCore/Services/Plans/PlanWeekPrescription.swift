@@ -262,12 +262,17 @@ extension StrengthPlanWeek {
 extension StrengthExercise {
     /// The card's plan badge this week: the plan's computed sets × reps for
     /// a plan card ("Off this week" when it rests), else its own plan.
-    /// - Parameter planWeek: The active strength plan's week, if any.
-    public func weekSummary(_ planWeek: StrengthPlanWeek?) -> String? {
+    /// A lift tracked by time or distance never shows sets × reps (its
+    /// target pill is its plan), so it gets only "Off this week".
+    /// - Parameters:
+    ///   - planWeek: The active strength plan's week, if any.
+    ///   - metric: What the card records (a group card's up-next member).
+    public func weekSummary(_ planWeek: StrengthPlanWeek?, metric: LiftMetric = .weight) -> String? {
+        let usesSetsAndReps = StrengthPlanDraft.usesSetsAndReps(metric)
         guard let planned = planWeek?.prescription(for: self, metric: .weight, lowerBody: false, useMetricUnits: false) else {
-            return plannedSummary
+            return usesSetsAndReps ? plannedSummary : nil
         }
         if planned.skipped { return "Off this week" }
-        return planned.summary
+        return usesSetsAndReps ? planned.summary : nil
     }
 }

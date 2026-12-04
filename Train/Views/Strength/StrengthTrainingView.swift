@@ -72,6 +72,7 @@ struct StrengthTrainingView: View {
         let cardio = PlacementRules.cardioClasses(cardioExercises, weekContaining: Date(), firstWeekday: weekStartDay)
         let conflicts = visibleConflicts(groups: groups, cardio: cardio)
         let targets = cardTargets(groups: groups)
+        let metrics = StrengthLiftRegistry.cardMetrics(allExercises, members: assignments.mapValues(\.member), lifts: lifts)
         VStack(spacing: 0) {
             if let plan = PlanApplier.activePlan(for: .strength, in: plans) {
                 ActivePlanHeader(
@@ -102,6 +103,7 @@ struct StrengthTrainingView: View {
                         latestRecords: latestRecords,
                         weekRecords: weekRecords,
                         assignments: assignments,
+                        metrics: metrics,
                         conflict: conflicts[dayIndex],
                         onArrange: { showArrange = true },
                         onDismissConflict: {

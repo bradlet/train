@@ -40,6 +40,8 @@ struct StrengthExerciseCard: View {
     var weekRecord: StrengthRecord? = nil
     /// For a group card (#24): the member it offers (or recorded this week).
     var assignment: GroupAssignment? = nil
+    /// What the card records in; time and distance show no sets × reps.
+    var metric: LiftMetric = .weight
     /// Opens the group editor ("Edit Group" on a group card, "Make This a
     /// Group" on a single-lift card); `nil` hides the item.
     var onGroup: (() -> Void)? = nil
@@ -68,7 +70,7 @@ struct StrengthExerciseCard: View {
     @Environment(\.strengthPlanWeek) private var planWeek
 
     /// The plan badge: this week's computed sets × reps for a plan card (#33).
-    private var weekSummary: String? { exercise.weekSummary(planWeek) }
+    private var weekSummary: String? { exercise.weekSummary(planWeek, metric: metric) }
     @State private var showDeleteConfirmation = false
     @State private var showPlanEditor = false
 

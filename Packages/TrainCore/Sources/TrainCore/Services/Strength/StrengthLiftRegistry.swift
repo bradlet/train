@@ -30,6 +30,29 @@ public enum StrengthLiftRegistry {
         lift(forKey: slot.liftKey, in: lifts)?.primaryMetric ?? .weight
     }
 
+    /// What each card records in, for its plan badge: a group card's
+    /// up-next member (its lift's metric, else the member's own), else the
+    /// card's lift (weight when no lift exists yet).
+    /// - Parameters:
+    ///   - cards: The board cards.
+    ///   - members: Each group card's up-next member, by card id.
+    ///   - lifts: Candidate lifts.
+    public static func cardMetrics(
+        _ cards: [StrengthExercise],
+        members: [UUID: GroupMember],
+        lifts: [StrengthLift]
+    ) -> [UUID: LiftMetric] {
+        var result: [UUID: LiftMetric] = [:]
+        for card in cards {
+            if let member = members[card.id] {
+                result[card.id] = lift(forKey: member.liftKey, in: lifts)?.primaryMetric ?? member.primaryMetric
+            } else {
+                result[card.id] = metric(for: card, in: lifts)
+            }
+        }
+        return result
+    }
+
     /// The metric to record a slot in, fetched from a context — includes
     /// lifts inserted but not yet saved, so a card added a moment ago
     /// resolves to the metric its lift was just created with.

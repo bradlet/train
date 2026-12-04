@@ -25,6 +25,9 @@ struct StrengthDayColumn: View {
     var weekRecords: [UUID: StrengthRecord] = [:]
     /// Each group card's member (#24, `GroupRotation.assignments`).
     var assignments: [UUID: GroupAssignment] = [:]
+    /// What each card records in (`StrengthLiftRegistry.cardMetrics`), so
+    /// time and distance cards don't show sets × reps.
+    var metrics: [UUID: LiftMetric] = [:]
     /// Opens the group editor for a card.
     /// This lane's placement conflict, if any (#25).
     var conflict: String? = nil
@@ -193,6 +196,7 @@ struct StrengthDayColumn: View {
                         latestRecord: latestRecords[assignments[exercise.id]?.member.liftKey ?? exercise.liftKey],
                         weekRecord: weekRecords[exercise.id],
                         assignment: assignments[exercise.id],
+                        metric: metrics[exercise.id] ?? .weight,
                         onGroup: onGroup.map { handler in { handler(exercise) } },
                         onHistory: onHistory.map { handler in { handler(exercise) } },
                         onDuplicate: onDuplicate.map { handler in { day in handler(exercise, day) } },

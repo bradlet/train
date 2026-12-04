@@ -27,6 +27,21 @@ struct StrengthLiftRegistryTests {
         #expect(StrengthLiftRegistry.metric(for: slot, in: [lift]) == .time)
     }
 
+    @Test func cardMetricsFollowTheLiftOrTheGroupsUpNextMember() {
+        let plank = StrengthExercise(name: "Plank", libraryExerciseID: "plank")
+        let squat = StrengthExercise(name: "Back Squat", libraryExerciseID: "back-squat")
+        let group = StrengthExercise(name: "Core")
+        let member = GroupMember(libraryID: "dead-bug", name: "Dead Bug", muscleGroup: .core, primaryMetric: .reps)
+        let lifts = [StrengthLift(liftKey: "plank", name: "Plank", primaryMetric: .time)]
+        let metrics = StrengthLiftRegistry.cardMetrics([plank, squat, group], members: [group.id: member], lifts: lifts)
+        #expect(metrics[plank.id] == .time)
+        #expect(metrics[squat.id] == .weight, "no lift yet")
+        #expect(metrics[group.id] == .reps, "the member's own metric without a lift row")
+        let edited = StrengthLift(liftKey: member.liftKey, name: "Dead Bug", primaryMetric: .time)
+        #expect(StrengthLiftRegistry.cardMetrics([group], members: [group.id: member], lifts: [edited])[group.id] == .time)
+        #expect(StrengthLiftRegistry.cardMetrics([], members: [:], lifts: lifts).isEmpty)
+    }
+
     @Test func findOrCreateIsIdempotentAndKeepsTheExistingMetric() throws {
         let context = ModelContext(TrainSchema.makeInMemoryContainer())
         let slot = StrengthExercise(name: "Plank", libraryExerciseID: "plank", muscleGroup: .core)

@@ -24,6 +24,8 @@ struct HomeStrengthRow: View {
     var carryoverDay: String? = nil
     /// For a group card (#24): the member it offers or recorded this week.
     var memberName: String? = nil
+    /// What the row records in; time and distance show no sets × reps.
+    var metric: LiftMetric = .weight
     /// Called when the row is tapped to record a session.
     let onRecord: () -> Void
 
@@ -62,7 +64,7 @@ struct HomeStrengthRow: View {
                             Text("•")
                         }
                         Text(exercise.muscleGroup.rawValue)
-                        if let plan = exercise.weekSummary(planWeek) {
+                        if let plan = exercise.weekSummary(planWeek, metric: metric) {
                             Text("•")
                             Text(plan)
                         }
