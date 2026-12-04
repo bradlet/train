@@ -350,7 +350,8 @@ struct PlanDetailView: View {
             .background(.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
             legend
         }
-        .onChange(of: layout.startDate, initial: true) { _, start in previewMonth = start }
+        // Open on the month the athlete joins in (a too-soon race starts mid-plan).
+        .onChange(of: layout.joinDate, initial: true) { _, start in previewMonth = start }
     }
 
     private var legend: some View {

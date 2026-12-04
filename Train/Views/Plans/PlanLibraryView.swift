@@ -238,7 +238,10 @@ struct PlanFacts: View {
                 .background(.tint.opacity(0.12), in: Capsule())
             if let event = PlanCopy.eventBadge(preset) {
                 Label(event, systemImage: "flag.checkered")
+                    .labelStyle(.titleAndIcon)
                     .font(.caption.bold())
+                    .lineLimit(1)
+                    .fixedSize()
                     .padding(.horizontal, 6).padding(.vertical, 2)
                     .background(.secondary.opacity(0.12), in: Capsule())
                     .accessibilityIdentifier("plans.eventBadge")
