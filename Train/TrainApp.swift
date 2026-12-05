@@ -62,7 +62,7 @@ struct TrainApp: App {
     init() {
         let isUITest = CommandLine.arguments.contains("-uiTestSeed")
         let health = LiveHealthKitImportService()
-        healthKitImport = health
+        healthKitImport = isUITest ? UITestFixtures.healthImportService : health
         // UI tests never touch HealthKit or post notifications.
         let watcher: HealthWorkoutWatcher
         if isUITest {

@@ -75,7 +75,10 @@ struct ContentView: View {
             start: configurations.first?.lightWeekStart, now: Date(), firstWeekday: weekStartDay
         ) || strengthPlanWeek?.isLightWeek == true)
         .environment(\.strengthPlanWeek, strengthPlanWeek)
-        .onAppear { ensureConfigurationExists() }
+        .onAppear {
+            ensureConfigurationExists()
+            UITestFixtures.routeHealthNotificationIfRequested()
+        }
     }
 
     /// Creates the singleton AppConfiguration if it doesn't exist yet.
