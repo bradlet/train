@@ -24,6 +24,12 @@ struct ContentView: View {
     /// widget or Siri opens the coach, since Home owns the chat.
     @State private var planRouter = PlanRouter()
 
+    /// Carries a tapped new-workout notification (#37) to the import sheet.
+    /// The sheet is presented here, inside every injected environment value;
+    /// presented from `TrainApp` it sat outside them and fell back to the
+    /// stub import service and default preferences.
+    @State private var healthImportRouter = HealthImportRouter.shared
+
     /// Reactively reads the metric preference without fetching in body.
     private var useMetric: Bool { configurations.first?.useMetricUnits ?? false }
 
@@ -55,6 +61,9 @@ struct ContentView: View {
         }
         .sheet(item: $planRouter.library) { request in
             PlanLibraryView(request: request)
+        }
+        .sheet(item: $healthImportRouter.pending) { request in
+            ImportHealthKitSheet(preselected: request.workoutIDs)
         }
         .environment(\.planRouter, planRouter)
         .environment(\.useMetricUnits, useMetric)

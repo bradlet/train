@@ -32,9 +32,8 @@ struct TrainApp: App {
     private let healthKitImport: HealthKitImportService
 
     /// Notifies about new Apple Health workouts, Garmin's included (#37).
+    /// A tapped notification opens the import sheet from `ContentView`.
     @State private var healthWatcher: HealthWorkoutWatcher
-    /// Carries a tapped new-workout notification to the import sheet.
-    @State private var healthImportRouter = HealthImportRouter.shared
 
     /// The Google Sheets target. When the GoogleSignIn SPM package is not
     /// installed, the live API is a throwing stub and connecting surfaces
@@ -131,9 +130,6 @@ struct TrainApp: App {
                     // Restore each target's state (Sheets silently restores
                     // a cached Google session) and start syncing on saves.
                     await syncEngine.attach(modelContainer: sharedModelContainer)
-                }
-                .sheet(item: $healthImportRouter.pending) { request in
-                    ImportHealthKitSheet(preselected: request.workoutIDs)
                 }
                 .onOpenURL { url in
                     // The widget's `com.bradlet.train://coach…` links open
