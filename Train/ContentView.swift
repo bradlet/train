@@ -22,7 +22,7 @@ struct ContentView: View {
     /// The selected tab, owned by the plan router so Home's week strip can
     /// open a day in Cardio or Strength (#19). Switches to Home when the
     /// widget or Siri opens the coach, since Home owns the chat.
-    @State private var planRouter = PlanRouter()
+    @State private var planRouter = PlanRouter.shared
 
     /// Carries a tapped new-workout notification (#37) to the import sheet.
     /// The sheet is presented here, inside every injected environment value;
@@ -78,6 +78,7 @@ struct ContentView: View {
         .onAppear {
             ensureConfigurationExists()
             UITestFixtures.routeHealthNotificationIfRequested()
+            UITestFixtures.openPlanFileIfRequested()
         }
     }
 

@@ -17,8 +17,8 @@
 //  When that would replace anything (or stop a running plan) the athlete
 //  confirms first, and what's replaced is saved as a "Schedule backup"
 //  custom plan; Undo restores it. A backup's own page restores it instead
-//  of applying it. Built-ins can be duplicated; the athlete's own plans
-//  can be edited and deleted.
+//  of applying it. Every plan can be shared as a `.trainplan` file and
+//  duplicated; the athlete's own plans can be edited and deleted.
 //
 
 import SwiftUI
@@ -135,12 +135,17 @@ struct PlanDetailView: View {
     /// Whether this page is a schedule backup (restored, not applied).
     private var isBackup: Bool { customPlan?.isBackup ?? false }
 
-    /// Duplicate for every plan; Edit and Delete for the athlete's own.
-    /// Built-ins are never edited in place.
+    /// Share and Duplicate for every plan; Edit and Delete for the
+    /// athlete's own. Built-ins are never edited in place.
     @ToolbarContentBuilder
     private var planMenu: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
             Menu {
+                ShareLink(item: SharedPlanFile(file: PlanFile.make(preset, in: modelContext)),
+                          preview: SharePreview(preset.name)) {
+                    Label("Share Plan File", systemImage: "square.and.arrow.up")
+                }
+                .accessibilityIdentifier("plans.share")
                 Button {
                     editing = CustomPlanStore.duplicate(preset, in: modelContext)
                 } label: {

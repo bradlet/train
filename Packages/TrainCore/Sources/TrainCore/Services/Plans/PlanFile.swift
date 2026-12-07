@@ -193,6 +193,22 @@ public struct PlanFile: Codable, Equatable {
         return PlanFileImport(file: file, notes: notes)
     }
 
+    /// Reads and checks the plan file at a URL — one picked in Files
+    /// (security-scoped) or handed to the app by AirDrop or Messages.
+    /// - Parameter url: The file's location.
+    public static func read(from url: URL) throws -> PlanFileImport {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        if let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > maxBytes { throw PlanFileError.tooLarge }
+        guard let data = try? Data(contentsOf: url) else { throw PlanFileError.unreadable }
+        return try decode(data)
+    }
+
+    /// Whether a URL names a plan file, by its extension.
+    public static func isPlanFile(_ url: URL) -> Bool {
+        url.isFileURL && url.pathExtension.lowercased() == fileExtension
+    }
+
     /// Throws `tooMany` when the file holds more than a plan can.
     private func checkCaps() throws {
         let weeks = plan.cardio?.weeks ?? []

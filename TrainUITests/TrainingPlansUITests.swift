@@ -221,4 +221,60 @@ final class TrainingPlansUITests: XCTestCase {
         plans.tap()
         XCTAssertTrue(app.navigationBars["Training Plans"].waitForExistence(timeout: 5))
     }
+
+    /// Opening a shared `.trainplan` file previews it; Add puts it in My
+    /// Plans without touching the schedule, and it applies (and undoes)
+    /// like any plan. Its page offers the file back for sharing.
+    @MainActor
+    func testOpenASharedPlanFileAddApplyAndUndo() {
+        let app = launch(["-uiTestOpenPlanFile"])
+        let name = app.staticTexts["plans.import.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5), "an opened plan file shows its import preview")
+        XCTAssertEqual(name.label, "Shared 5K")
+        app.buttons["plans.import.add"].tap()
+
+        XCTAssertTrue(app.navigationBars["Shared 5K"].waitForExistence(timeout: 5), "Add opens the imported plan's page")
+        app.buttons["plans.menu"].tap()
+        XCTAssertTrue(app.buttons["plans.share"].waitForExistence(timeout: 2), "every plan can be shared as a file")
+        // Dismiss the menu without choosing, by tapping the page beside it.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
+
+        let apply = app.buttons["plans.apply"]
+        XCTAssertTrue(apply.waitForExistence(timeout: 5))
+        apply.tap()
+        let confirm = app.buttons["plans.confirmApply"].firstMatch
+        if confirm.waitForExistence(timeout: 2) { confirm.tap() }
+        XCTAssertTrue(app.staticTexts["plans.applied"].waitForExistence(timeout: 5))
+        app.buttons["plans.undo"].tap()
+        XCTAssertTrue(apply.waitForExistence(timeout: 5), "Undo takes the plan back off the schedule")
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        let mine = app.buttons["plans.card.custom.Shared 5K"]
+        XCTAssertTrue(mine.waitForExistence(timeout: 5), "the shared plan is in My Plans")
+    }
+
+    /// Share My Schedule saves the board as one of the athlete's plans and
+    /// offers the file to share.
+    @MainActor
+    func testShareMyScheduleSavesASnapshotPlan() {
+        let app = launch()
+        app.tabBars.buttons["Cardio"].tap()
+        let plans = app.buttons["cardio.plans"]
+        XCTAssertTrue(plans.waitForExistence(timeout: 5))
+        plans.tap()
+        app.buttons["plans.transferMenu"].tap()
+        app.buttons["plans.shareSchedule"].tap()
+        let save = app.buttons["plans.shareSchedule.save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        save.tap()
+
+        let saved = app.descendants(matching: .any)["plans.shareSchedule.saved"].firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout: 5), "the schedule is saved as a plan")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'My schedule'")).firstMatch.exists,
+                      "named after the day it was saved")
+        XCTAssertTrue(app.buttons["plans.shareSchedule.share"].exists, "and offered as a file to share")
+        app.buttons["plans.shareSchedule.done"].tap()
+        XCTAssertTrue(app.navigationBars.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'My schedule'")).firstMatch
+            .waitForExistence(timeout: 5), "Done opens the saved plan's page")
+    }
 }

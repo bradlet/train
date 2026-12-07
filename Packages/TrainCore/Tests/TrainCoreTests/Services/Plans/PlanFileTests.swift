@@ -105,4 +105,20 @@ struct PlanFileTests {
         preset.name = "  "
         #expect(PlanFile(exportedAt: now, plan: preset).suggestedFileName == "Plan.trainplan")
     }
+
+    @Test func readsAFileFromDiskAndRecognisesPlanURLs() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = PlanFile(exportedAt: now, plan: PlanFixtures.hybrid)
+        let url = dir.appendingPathComponent(file.suggestedFileName)
+        try file.encoded().write(to: url)
+        #expect(try PlanFile.read(from: url).file == file)
+        #expect(throws: PlanFileError.unreadable) { try PlanFile.read(from: dir.appendingPathComponent("missing.trainplan")) }
+
+        #expect(PlanFile.isPlanFile(url))
+        #expect(PlanFile.isPlanFile(URL(fileURLWithPath: "/tmp/A.TRAINPLAN")))
+        #expect(!PlanFile.isPlanFile(URL(fileURLWithPath: "/tmp/a.json")))
+        #expect(!PlanFile.isPlanFile(URL(string: "com.bradlet.train://coach/voice")!))
+    }
 }

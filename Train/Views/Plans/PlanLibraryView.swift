@@ -8,11 +8,14 @@
 //  an event badge ("Marathon"). Opened from Cardio →
 //  Plan and Strength → Plan (each pre-filtered to its discipline plus
 //  hybrids) and from Home. Owns its queries so a plan's preview sees the
-//  athlete's live calendar and board.
+//  athlete's live calendar and board. Its share menu imports a `.trainplan`
+//  file (also how a file opened from Files or AirDrop arrives) and shares a
+//  stretch of the athlete's schedule as one.
 //
 
 import SwiftUI
 import SwiftData
+import UniformTypeIdentifiers
 
 struct PlanLibraryView: View {
     let request: PlanLibraryRequest
@@ -26,6 +29,10 @@ struct PlanLibraryView: View {
     @Environment(\.modelContext) private var modelContext
     /// A plan just created with +, opened in the editor.
     @State private var creating: CustomPlan?
+    /// A plan file being previewed for import.
+    @State private var importing: PlanFileURL?
+    @State private var pickingFile = false
+    @State private var sharingSchedule = false
 
     @State private var categories: Set<PlanCategory> = []
     @State private var level: PlanLevel?
@@ -78,9 +85,33 @@ struct PlanLibraryView: View {
                     }
                     .accessibilityIdentifier("plans.new")
                 }
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        Button { pickingFile = true } label: {
+                            Label("Import Plan…", systemImage: "square.and.arrow.down")
+                        }
+                        .accessibilityIdentifier("plans.import")
+                        Button { sharingSchedule = true } label: {
+                            Label("Share My Schedule…", systemImage: "square.and.arrow.up")
+                        }
+                        .accessibilityIdentifier("plans.shareSchedule")
+                    } label: {
+                        Label("Share and Import", systemImage: "arrow.up.arrow.down.circle")
+                    }
+                    .accessibilityIdentifier("plans.transferMenu")
+                }
             }
             .sheet(item: $creating) { plan in
                 CustomPlanEditorView(plan: plan)
+            }
+            .sheet(item: $importing) { file in
+                PlanImportSheet(url: file.url) { plan in open(plan) }
+            }
+            .sheet(isPresented: $sharingSchedule) {
+                ShareScheduleSheet { plan in open(plan) }
+            }
+            .fileImporter(isPresented: $pickingFile, allowedContentTypes: [.trainPlan, .json]) { result in
+                if case .success(let url) = result { importing = PlanFileURL(url: url) }
             }
             .navigationDestination(for: String.self) { id in
                 let custom = CustomPlanStore.plan(forPresetID: id, in: customPlans)
@@ -101,7 +132,13 @@ struct PlanLibraryView: View {
         .onAppear {
             categories = request.categories
             if let id = request.presetID, path.isEmpty { path = [id] }
+            if let url = request.importURL { importing = PlanFileURL(url: url) }
         }
+    }
+
+    /// Shows one of the athlete's plans (just imported or snapshotted).
+    private func open(_ plan: CustomPlan) {
+        path = [plan.presetID]
     }
 
     private var filters: some View {

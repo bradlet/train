@@ -138,6 +138,12 @@ struct TrainApp: App {
                         coachLauncher.route(entry)
                         return
                     }
+                    // A shared `.trainplan` file (Files, AirDrop, Messages)
+                    // opens its import preview in the plan library.
+                    if PlanFile.isPlanFile(url) {
+                        PlanRouter.shared.openPlanFile(url)
+                        return
+                    }
                     #if canImport(GoogleSignIn)
                     // OAuth redirect callback. The reversed-client-ID URL
                     // scheme registered in Info.plist routes here after

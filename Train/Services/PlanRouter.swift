@@ -6,6 +6,7 @@
 //  week strip's run cell opens Cardio → Plan on that week, a lift cell opens
 //  Strength → Plan on that weekday. App-scope observable state (not a
 //  ViewModel), injected through the environment like `CoachLaunchRouter`.
+//  It also opens the plan library on a shared `.trainplan` file.
 //
 
 import SwiftUI
@@ -14,6 +15,10 @@ import SwiftUI
 @MainActor
 @Observable
 final class PlanRouter {
+    /// The app's router: `ContentView` owns it as state and `TrainApp`'s
+    /// URL handler reaches it for incoming plan files.
+    static let shared = PlanRouter()
+
     /// The selected tab.
     var tab: AppTab = .home
     /// A day for Cardio → Plan to show, consumed once it has.
@@ -30,6 +35,13 @@ final class PlanRouter {
             categories: discipline.map(PlanCatalog.categories(for:)) ?? [],
             presetID: presetID
         )
+    }
+
+    /// Opens the plan library on a shared `.trainplan` file's import
+    /// preview (from Files, AirDrop or Messages). Importing never applies.
+    func openPlanFile(_ url: URL) {
+        tab = .home
+        library = PlanLibraryRequest(categories: [], presetID: nil, importURL: url)
     }
 
     /// Opens Cardio → Plan on the week containing `day`.
@@ -52,10 +64,12 @@ struct PlanLibraryRequest: Identifiable, Equatable {
     let categories: Set<PlanCategory>
     /// A plan to open straight away.
     let presetID: String?
+    /// A plan file to preview for import straight away.
+    var importURL: URL? = nil
 }
 
 private struct PlanRouterKey: EnvironmentKey {
-    @MainActor static let defaultValue = PlanRouter()
+    @MainActor static let defaultValue = PlanRouter.shared
 }
 
 extension EnvironmentValues {
