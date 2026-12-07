@@ -2,7 +2,8 @@
 //  LightWeekEnvironment.swift
 //  Train
 //
-//  Environment key for whether this is a light week (#20). The logic lives in TrainCore's StrengthTargets.
+//  Environment key for whether the active strength plan makes this week
+//  light (`StrengthPlanWeek.isLightWeek`): one fewer set, same targets.
 //
 
 import SwiftUI
@@ -14,7 +15,7 @@ private struct LightWeekKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// Whether this week is a light week (#20), from `AppConfiguration`.
+    /// Whether the active strength plan makes this week light.
     var isLightWeek: Bool {
         get { self[LightWeekKey.self] }
         set { self[LightWeekKey.self] = newValue }

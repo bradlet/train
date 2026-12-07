@@ -171,11 +171,14 @@ struct PlanWeekPrescriptionTests {
         card.planID = planID
         card.planItemID = "sq"
         card.targetValue = 200
-        #expect(StrengthTargets.weekTarget(for: card, metric: .weight, isLightWeek: false, useMetricUnits: false, planWeek: week) == 220)
-        #expect(StrengthTargets.weekTarget(for: card, metric: .weight, isLightWeek: true, useMetricUnits: false, planWeek: week) == 195, "a manual light week still scales")
-        #expect(StrengthTargets.weekTarget(for: card, metric: .weight, isLightWeek: false, useMetricUnits: false) == 200, "without the plan: the base")
-        let shown = StrengthTargets.cardTarget(card, lift: nil, records: [], changes: [], lowerBody: true, isLightWeek: false, useMetricUnits: false, now: Date(), planWeek: week)
-        #expect(shown?.value == 220 && shown?.nudge == nil)
+        #expect(StrengthTargets.weekTarget(for: card, metric: .weight, useMetricUnits: false, planWeek: week) == 220)
+        #expect(StrengthTargets.weekTarget(for: card, metric: .weight, useMetricUnits: false) == 200, "without the plan: the base")
+        let shown = StrengthTargets.cardTarget(card, lift: nil, records: [], changes: [], lowerBody: true, useMetricUnits: false, now: Date(), planWeek: week)
+        #expect(shown?.value == 220 && shown?.nudge == nil && shown?.isLight == false)
+        let lightWeek = StrengthPlanWeek(planID: planID, preset: program, week: 3, lengthWeeks: 8)
+        let light = StrengthTargets.cardTarget(card, lift: nil, records: [], changes: [], lowerBody: true, useMetricUnits: false, now: Date(), planWeek: lightWeek)
+        #expect(light?.isLight == true && light?.value == 230, "a plan light week flags the card and keeps its target")
+        #expect(card.weekSummary(lightWeek) == "2×5 · −1 set")
     }
 
     @Test func applySeedsTargetsFromTheAthletesRecords() throws {

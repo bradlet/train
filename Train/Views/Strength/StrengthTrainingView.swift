@@ -181,12 +181,6 @@ struct StrengthTrainingView: View {
                         Label("Movement Groups", systemImage: "arrow.triangle.2.circlepath")
                     }
                     .accessibilityIdentifier("strength.movementGroups")
-                    Button {
-                        toggleLightWeek()
-                    } label: {
-                        Label(isLightWeek ? "End Light Week" : "Take a Light Week", systemImage: "leaf")
-                    }
-                    .accessibilityIdentifier("strength.lightWeek")
                 } label: {
                     Label("More", systemImage: "ellipsis.circle")
                 }
@@ -300,7 +294,7 @@ struct StrengthTrainingView: View {
         return StrengthDayColumn.AsPlannedAction(
             title: isToday ? "Done as planned" : "Done as planned · \(Calendar.current.shortWeekdaySymbols[dayIndex])",
             log: {
-                guard let result = PlannedDayLogger.log(lane, on: date, in: modelContext, firstWeekday: weekStartDay, isLightWeek: isLightWeek, useMetricUnits: useMetricUnits, planWeek: planWeek) else { return }
+                guard let result = PlannedDayLogger.log(lane, on: date, in: modelContext, firstWeekday: weekStartDay, isLight: isLightWeek, useMetricUnits: useMetricUnits, planWeek: planWeek) else { return }
                 plannedLog = result
                 if !result.newBests.isEmpty { newBest = NewBestAnnouncement(liftNames: result.newBests) }
             },
@@ -437,16 +431,10 @@ struct StrengthTrainingView: View {
             let lower = PlacementRules.isLowerBody(card, groups: groups, library: MuscleBalance.bundledLibraryByID)
             result[card.id] = StrengthTargets.cardTarget(
                 card, lift: lift, records: allRecords, changes: targetChanges, lowerBody: lower,
-                isLightWeek: isLightWeek, useMetricUnits: useMetricUnits, now: Date(), planWeek: planWeek
+                useMetricUnits: useMetricUnits, now: Date(), planWeek: planWeek
             )
         }
         return result
-    }
-
-    /// Starts or ends this week's one-off light week.
-    private func toggleLightWeek() {
-        guard let config = configurations.first else { return }
-        config.lightWeekStart = isLightWeek ? nil : Date().startOfWeek(firstWeekday: weekStartDay)
     }
 
     // MARK: - Placement (#25)

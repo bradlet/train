@@ -139,8 +139,6 @@ struct HomeView: View {
                 PlanShifter.nudge(plan, fromWeek: missed.week, byDays: 7, in: modelContext)
             case .carryOn:
                 break
-            case .makeLight:
-                AppConfiguration.current(in: modelContext).lightWeekStart = Date().startOfWeek(firstWeekday: weekStartDay)
             }
             handledMissedWeeksRaw = MissedWeekDetector.dismiss(missed, in: handledMissedWeeksRaw)
         }
@@ -583,7 +581,7 @@ struct HomeView: View {
 
     /// One tap: logs today's unrecorded lifts as planned (strength only).
     private func logTodayAsPlanned() {
-        guard let result = PlannedDayLogger.log(todayStrength, on: Date(), in: modelContext, firstWeekday: weekStartDay, isLightWeek: isLightWeek, useMetricUnits: useMetricUnits, planWeek: planWeek) else { return }
+        guard let result = PlannedDayLogger.log(todayStrength, on: Date(), in: modelContext, firstWeekday: weekStartDay, isLight: isLightWeek, useMetricUnits: useMetricUnits, planWeek: planWeek) else { return }
         plannedLog = result
         if !result.newBests.isEmpty { newBest = NewBestAnnouncement(liftNames: result.newBests) }
     }

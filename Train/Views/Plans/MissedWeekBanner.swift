@@ -3,8 +3,8 @@
 //  Train
 //
 //  One dismissible Home banner when a plan week went mostly undone (#33):
-//  repeat the week (the rest of the plan moves a week later), carry on, or
-//  make this week light. Worded gently and never in pressure colours.
+//  repeat the week (the rest of the plan moves a week later) or carry on.
+//  Worded gently and never in pressure colours.
 //
 
 import SwiftUI
@@ -47,7 +47,6 @@ struct MissedWeekBanner: View {
         switch choice {
         case .repeatWeek: return "Repeat It"
         case .carryOn: return "Carry On"
-        case .makeLight: return "Make This Week Light"
         }
     }
 }

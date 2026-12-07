@@ -56,40 +56,27 @@ struct StrengthTargetsTests {
         #expect(StrengthTargets.nudge(target: 185, records: mixed, since: nil, step: 5, snoozedUntil: nil, now: now) == .up(190))
     }
 
-    @Test func lightTargetsScaleAndRoundDownToTheStepper() {
-        #expect(StrengthTargets.lightTarget(185, metric: .weight, useMetricUnits: false) == 165, "166.5 → 165")
-        #expect(StrengthTargets.lightTarget(10, metric: .reps, useMetricUnits: false) == 9)
-        #expect(StrengthTargets.lightTarget(4, metric: .weight, useMetricUnits: false) == 5, "never below one increment")
-    }
-
-    @Test func aLightWeekLastsItsWeekOnly() {
-        let thursday = Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 26, hour: 12))!
-        let start = thursday.startOfWeek(firstWeekday: 2)
-        #expect(StrengthTargets.isLightWeek(start: start, now: thursday, firstWeekday: 2))
-        #expect(!StrengthTargets.isLightWeek(start: start, now: thursday.addingTimeInterval(7 * 86_400), firstWeekday: 2))
-        #expect(!StrengthTargets.isLightWeek(start: nil, now: thursday, firstWeekday: 2))
-    }
-
-    @Test func cardTargetsShowLightValuesWithoutNudges() {
+    @Test func cardTargetsCarryNudgesAndSkipGroups() {
         let card = StrengthExercise(name: "Bench", libraryExerciseID: "bench")
         card.targetValue = 185
         let lift = StrengthLift(liftKey: "bench", name: "Bench")
         lift.defaultMeasurement = .average
         let met = [record(190, daysAgo: 1), record(190, daysAgo: 2)]
-        let normal = StrengthTargets.cardTarget(card, lift: lift, records: met, changes: [], lowerBody: false, isLightWeek: false, useMetricUnits: false, now: now)
+        let normal = StrengthTargets.cardTarget(card, lift: lift, records: met, changes: [], lowerBody: false, useMetricUnits: false, now: now)
         #expect(normal == CardTarget(value: 185, metric: .weight, isLight: false, nudge: .up(190)))
-        let light = StrengthTargets.cardTarget(card, lift: lift, records: met, changes: [], lowerBody: false, isLightWeek: true, useMetricUnits: false, now: now)
-        #expect(light == CardTarget(value: 165, metric: .weight, isLight: true, nudge: nil))
+        let easy = met.map { record -> StrengthRecord in record.isLight = true; return record }
+        #expect(StrengthTargets.cardTarget(card, lift: lift, records: easy, changes: [], lowerBody: false, useMetricUnits: false, now: now)?.nudge == nil,
+                "light sessions never nudge")
         let group = StrengthExercise(name: "Press", groupID: "group-chest-press")
         group.targetValue = 100
-        #expect(StrengthTargets.cardTarget(group, lift: nil, records: [], changes: [], lowerBody: false, isLightWeek: false, useMetricUnits: false, now: now) == nil)
+        #expect(StrengthTargets.cardTarget(group, lift: nil, records: [], changes: [], lowerBody: false, useMetricUnits: false, now: now) == nil)
     }
 
     @Test func weekTargetsFeedPrefill() {
         let card = StrengthExercise(name: "Bench")
-        #expect(StrengthTargets.weekTarget(for: card, metric: .weight, isLightWeek: false, useMetricUnits: false) == nil)
+        #expect(StrengthTargets.weekTarget(for: card, metric: .weight, useMetricUnits: false) == nil)
         card.targetValue = 200
-        #expect(StrengthTargets.weekTarget(for: card, metric: .weight, isLightWeek: true, useMetricUnits: false) == 180)
+        #expect(StrengthTargets.weekTarget(for: card, metric: .weight, useMetricUnits: false) == 200)
         let prefill = StrengthPrefill.make(metric: .weight, lift: nil, records: [record(150, daysAgo: 1)], target: 200)
         #expect(prefill.value == 200, "the target wins over the last session")
     }
@@ -115,14 +102,14 @@ struct StrengthTargetsTests {
     @Test func newFieldsDefaultSafely() {
         #expect(StrengthExercise(name: "X").targetValue == nil)
         #expect(!StrengthRecord(liftKey: "k").isLight)
-        #expect(AppConfiguration().lightWeekStart == nil)
     }
 
     @Test func plannedLoggingUsesTheTargetAndTagsLight() {
         let card = StrengthExercise(name: "Bench", libraryExerciseID: "bench", weekdayIndex: 4)
         card.targetValue = 200
-        let made = PlannedDayLogger.records(for: [card], on: now, lifts: [], records: [record(150, daysAgo: 1)], isLightWeek: true)
-        #expect(made.first?.value == 180)
+        let made = PlannedDayLogger.records(for: [card], on: now, lifts: [], records: [record(150, daysAgo: 1)], isLight: true)
+        #expect(made.first?.value == 200, "a light session keeps the target")
         #expect(made.first?.isLight == true)
+        #expect(PlannedDayLogger.records(for: [card], on: now, lifts: [], records: [])[0].isLight == false)
     }
 }

@@ -199,7 +199,7 @@ struct RecordStrengthSheet: View {
     /// The card's target this week, for the card's own lift only (#20).
     private func weekTarget(metric: LiftMetric, for lift: LiftTarget) -> Double? {
         guard lift.liftKey == slot.liftKey else { return nil }
-        return StrengthTargets.weekTarget(for: slot, metric: metric, isLightWeek: isLightWeek, useMetricUnits: useMetricUnits, planWeek: planWeek)
+        return StrengthTargets.weekTarget(for: slot, metric: metric, useMetricUnits: useMetricUnits, planWeek: planWeek)
     }
 
     /// Switches the lift being recorded and re-prefills from its history

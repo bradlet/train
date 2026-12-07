@@ -75,7 +75,6 @@ public enum StrengthDayLog {
         useMetricUnits: Bool,
         date: Date,
         firstWeekday: Int = AppConfiguration.defaultWeekStartDay,
-        isLightWeek: Bool = false,
         planWeek: StrengthPlanWeek? = nil
     ) -> [StrengthDayLogRow] {
         let targets = StrengthSlotResolver.targets(for: slots, in: context, firstWeekday: firstWeekday)
@@ -83,7 +82,7 @@ public enum StrengthDayLog {
             let target = targets[slot.id] ?? LiftTarget(slot: slot)
             let metric = StrengthPrefill.resolve(for: target, in: context).metric
             let goal = target.liftKey == slot.liftKey
-                ? StrengthTargets.weekTarget(for: slot, metric: metric, isLightWeek: isLightWeek, useMetricUnits: useMetricUnits, planWeek: planWeek)
+                ? StrengthTargets.weekTarget(for: slot, metric: metric, useMetricUnits: useMetricUnits, planWeek: planWeek)
                 : nil
             let resolved = StrengthPrefill.resolve(for: target, in: context, slotTarget: goal, planned: PlannedVolume.of(slot, planWeek: planWeek))
             return StrengthDayLogRow(

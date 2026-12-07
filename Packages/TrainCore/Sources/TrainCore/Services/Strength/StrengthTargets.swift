@@ -2,20 +2,20 @@
 //  StrengthTargets.swift
 //  TrainCore
 //
-//  Steady-mode plans (#20): an optional target per card, gentle nudges, a
-//  changelog and a one-off light week. Nudges are suggestions only — the
-//  target changes when the athlete taps one. Defaults (decided in
+//  Steady-mode plans (#20): an optional target per card, gentle nudges and
+//  a changelog. Nudges are suggestions only — the target changes when the
+//  athlete taps one. Defaults (decided in
 //  TRAINING_PLANS §9):
 //
 //  - ↑ after the target is met 2 sessions in a row: +5 lb upper / +10 lb
 //    lower (2.5 / 5 kg), +1 rep, +15 s, or the distance stepper's increment.
 //  - A stall after 3 misses in a row offers one step down.
 //  - "Not yet" snoozes a nudge for 2 weeks.
-//  - A light week shows every target ×0.9, rounded down to the stepper
-//    increment, and reverts on its own when the week rolls over.
 //
 //  Only sessions since the target was last set count, so a new target never
-//  nudges off old history. Pure and unit-tested; `StrengthTargetEditor` is
+//  nudges off old history, and light sessions (the athlete's own, or a
+//  plan's light week) never count. A plan's light week cuts a set, never
+//  the target (`StrengthPlanWeek`). Pure and unit-tested; `StrengthTargetEditor` is
 //  the one write path.
 //
 
@@ -26,7 +26,7 @@ import SwiftData
 public enum TargetNudge: Equatable {
     /// Met twice in a row: try this next.
     case up(Double)
-    /// Missed three times in a row: drop to this (or take a light week).
+    /// Missed three times in a row: drop to this.
     case stall(Double)
 
     /// The suggested target.
@@ -39,11 +39,11 @@ public enum TargetNudge: Equatable {
 
 /// What a card shows about its target.
 public struct CardTarget: Equatable {
-    /// The target this week (scaled when light), in internal units.
+    /// The target this week, in internal units.
     public let value: Double
     /// The lift's metric.
     public let metric: LiftMetric
-    /// Whether this week is light.
+    /// Whether the plan makes this week light for the card.
     public let isLight: Bool
     /// A nudge to offer, if any (never in a light week).
     public let nudge: TargetNudge?
@@ -72,8 +72,6 @@ public enum StrengthTargets {
     public static let missesToStall = 3
     /// How long "Not yet" snoozes a nudge.
     public static let snoozeDays = 14
-    /// Light-week scale.
-    public static let lightScale = 0.9
 
     /// One nudge step in the metric's internal unit.
     /// - Parameters:
@@ -124,20 +122,6 @@ public enum StrengthTargets {
         return nil
     }
 
-    /// A light-week target: ×0.9, rounded down to the stepper increment in
-    /// display units, never below one increment.
-    public static func lightTarget(_ target: Double, metric: LiftMetric, useMetricUnits: Bool) -> Double {
-        let display = metric.displayValue(fromStored: target, metric: useMetricUnits)
-        let increment = metric.stepIncrement(metric: useMetricUnits)
-        let scaled = max((display * lightScale / increment).rounded(.down) * increment, increment)
-        return metric.storedValue(fromDisplay: scaled, metric: useMetricUnits)
-    }
-
-    /// Whether a light week is on: it started at the current week's start.
-    public static func isLightWeek(start: Date?, now: Date, firstWeekday: Int) -> Bool {
-        guard let start else { return false }
-        return start.startOfWeek(firstWeekday: firstWeekday) == now.startOfWeek(firstWeekday: firstWeekday)
-    }
 
     /// When a card's target was last set, from the changelog.
     public static func lastSet(_ changes: [StrengthTargetChange], slotID: UUID) -> Date? {
@@ -152,14 +136,13 @@ public enum StrengthTargets {
             .map { ($0.date, $0.value) }
     }
 
-    /// What a card shows: its (possibly light) target and any nudge.
+    /// What a card shows: its target this week and any nudge.
     /// - Parameters:
     ///   - card: The card (group cards carry no target).
     ///   - lift: The card's lift, for its metric and measurement.
     ///   - records: The lift's records.
     ///   - changes: The target changelog.
     ///   - lowerBody: Whether the lift loads the legs.
-    ///   - isLightWeek: Whether this week is light.
     ///   - useMetricUnits: Whether the athlete uses kg.
     ///   - now: The current moment.
     ///   - planWeek: The active strength plan's week, if any.
@@ -169,7 +152,6 @@ public enum StrengthTargets {
         records: [StrengthRecord],
         changes: [StrengthTargetChange],
         lowerBody: Bool,
-        isLightWeek: Bool,
         useMetricUnits: Bool,
         now: Date,
         planWeek: StrengthPlanWeek? = nil
@@ -180,12 +162,8 @@ public enum StrengthTargets {
         // computed week, and no nudges.
         if let planWeek, planWeek.isProgram,
            let planned = planWeek.prescription(for: card, metric: metric, lowerBody: lowerBody, useMetricUnits: useMetricUnits) {
-            guard let value = weekTarget(for: card, metric: metric, isLightWeek: isLightWeek, useMetricUnits: useMetricUnits, planWeek: planWeek) else { return nil }
-            return CardTarget(value: value, metric: metric, isLight: planned.isLight || isLightWeek, nudge: nil)
-        }
-        if isLightWeek {
-            return CardTarget(value: lightTarget(target, metric: metric, useMetricUnits: useMetricUnits),
-                              metric: metric, isLight: true, nudge: nil)
+            guard let value = planned.target else { return nil }
+            return CardTarget(value: value, metric: metric, isLight: planned.isLight, nudge: nil)
         }
         let measurement = lift?.defaultMeasurement ?? .starting
         let comparable = records.filter {
@@ -207,23 +185,20 @@ public enum StrengthTargets {
 // MARK: - This week's target
 
 extension StrengthTargets {
-    /// A card's target as recorded this week: its target, scaled when
-    /// light; `nil` for group cards and trend-only lifts.
+    /// A card's target as recorded this week: its target; `nil` for group
+    /// cards and trend-only lifts.
     /// A program plan card (#33) records against its computed week instead.
     public static func weekTarget(
         for card: StrengthExercise,
         metric: LiftMetric,
-        isLightWeek: Bool,
         useMetricUnits: Bool,
         planWeek: StrengthPlanWeek? = nil
     ) -> Double? {
         guard !card.isGroup else { return nil }
         if let planned = planWeek?.prescription(for: card, metric: metric, useMetricUnits: useMetricUnits) {
-            guard let target = planned.target else { return nil }
-            return isLightWeek && !planned.isLight ? lightTarget(target, metric: metric, useMetricUnits: useMetricUnits) : target
+            return planned.target
         }
-        guard let target = card.targetValue else { return nil }
-        return isLightWeek ? lightTarget(target, metric: metric, useMetricUnits: useMetricUnits) : target
+        return card.targetValue
     }
 }
 

@@ -139,8 +139,6 @@ public enum MissedWeekChoice: Equatable, CaseIterable {
     case repeatWeek
     /// Keep the dates.
     case carryOn
-    /// Make this week light.
-    case makeLight
 }
 
 public enum MissedWeekDetector {
@@ -198,7 +196,7 @@ public enum MissedWeekDetector {
     /// The banner's choices, default first: a race plan keeps its dates; a
     /// start-anchored plan repeats the week.
     public static func choices(raceAnchored: Bool) -> [MissedWeekChoice] {
-        raceAnchored ? [.carryOn, .repeatWeek, .makeLight] : [.repeatWeek, .carryOn, .makeLight]
+        raceAnchored ? [.carryOn, .repeatWeek] : [.repeatWeek, .carryOn]
     }
 
     /// Whether a banner was dismissed (tokens joined by newlines).

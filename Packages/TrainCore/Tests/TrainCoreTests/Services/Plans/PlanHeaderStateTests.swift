@@ -89,6 +89,7 @@ struct MissedWeekDetectorTests {
     @Test func raceAnchoredPlansDefaultToCarryingOn() {
         #expect(MissedWeekDetector.choices(raceAnchored: true).first == .carryOn)
         #expect(MissedWeekDetector.choices(raceAnchored: false).first == .repeatWeek)
+        #expect(MissedWeekDetector.choices(raceAnchored: true) == [.carryOn, .repeatWeek], "no manual light week")
     }
 }
 

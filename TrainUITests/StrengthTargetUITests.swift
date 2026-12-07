@@ -3,8 +3,8 @@
 //  TrainUITests
 //
 //  Functional UI tests for steady-mode targets (#20): set a target from a
-//  card's Edit Plan, see it on the card, record against it (the sheet starts
-//  on the target), and take a light week (targets drop to 90%).
+//  card's Edit Plan, see it on the card, and record against it (the sheet
+//  starts on the target).
 //
 
 import XCTest
@@ -16,7 +16,7 @@ final class StrengthTargetUITests: XCTestCase {
     }
 
     @MainActor
-    func testTargetPrefillsRecordingAndLightWeekScalesIt() {
+    func testTargetPrefillsRecording() {
         let app = XCUIApplication()
         app.launchArguments.append("-uiTestSeed")
         app.launch()
@@ -43,12 +43,5 @@ final class StrengthTargetUITests: XCTestCase {
         XCTAssertEqual(value.value as? String, "200", "recording starts on the target")
         XCTAssertTrue(app.descendants(matching: .any)["recordStrength.target"].firstMatch.exists)
         app.buttons["Cancel"].tap()
-
-        app.buttons["strength.moreMenu"].tap()
-        app.buttons["strength.lightWeek"].tap()
-        XCTAssertTrue(app.staticTexts["strength.lightWeekBanner"].waitForExistence(timeout: 5))
-        let light = NSPredicate(format: "label CONTAINS '180'")
-        expectation(for: light, evaluatedWith: badge)
-        waitForExpectations(timeout: 5)
     }
 }

@@ -109,7 +109,7 @@ struct LogStrengthDaySheet: View {
                 didLoad = true
                 let loaded = StrengthDayLog.rows(
                     for: slots, in: modelContext, useMetricUnits: useMetricUnits, date: date,
-                    firstWeekday: weekStartDay, isLightWeek: isLightWeek, planWeek: planWeek
+                    firstWeekday: weekStartDay, planWeek: planWeek
                 )
                 rows = startTicked ? StrengthDayLog.allTicked(loaded) : loaded
             }
