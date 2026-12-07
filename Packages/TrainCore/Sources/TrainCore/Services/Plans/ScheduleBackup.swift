@@ -59,23 +59,56 @@ public struct ScheduleReplacement {
         let weeks = layout.lengthWeeks > 0 ? layout.lengthWeeks : PlanMaterializer.steadyHorizonWeeks
         // A plan joined mid-way (a too-soon race) takes over only from the
         // day it joins: the past is never replaced.
-        let start = layout.joinDate
         let end = PlanCalendar.adding(days: 7 * weeks, to: layout.startDate.startOfDay)
-        let replacedSessions = disciplines.contains(.cardio)
-            ? sessions.filter { !$0.isCompleted && $0.date >= start && $0.date < end }.sorted { $0.date < $1.date }
-            : []
-        var replacedCards: [StrengthExercise] = []
-        if disciplines.contains(.strength) {
-            let kept = Set(layout.cards.map { laneKey(day: $0.weekdayIndex, key: planKey($0)) })
-            replacedCards = cards.filter { card in
-                guard !card.isOffloaded else { return false }
-                let own = card.planID == nil || stoppingPlanIDs.contains(card.planID!)
-                // An own card the plan takes over isn't replaced.
-                return !(own && kept.contains(laneKey(day: card.weekdayIndex, key: StrengthBoardCopier.planKey(card))))
-            }
-            .sorted { ($0.weekdayIndex, $0.sortOrder) < ($1.weekdayIndex, $1.sortOrder) }
+        let kept = Set(layout.cards.map { laneKey(day: $0.weekdayIndex, key: planKey($0)) })
+        return make(disciplines: disciplines, spanStart: layout.joinDate, spanEnd: end, sessions: sessions, cards: cards) { card in
+            let own = card.planID == nil || stoppingPlanIDs.contains(card.planID!)
+            // An own card the plan takes over isn't replaced.
+            return !(own && kept.contains(laneKey(day: card.weekdayIndex, key: StrengthBoardCopier.planKey(card))))
         }
-        return ScheduleReplacement(disciplines: disciplines, spanStart: start, spanEnd: end, sessions: replacedSessions, cards: replacedCards)
+    }
+
+    /// Selects the schedule over a span the athlete picks — what "Share my
+    /// schedule" snapshots: unrecorded cardio sessions from `spanStart`'s
+    /// day for `weeks` weeks, and every active board card. Nothing is
+    /// removed; this only chooses.
+    /// - Parameters:
+    ///   - disciplines: The tracks to include.
+    ///   - spanStart: The first day (any time of day).
+    ///   - weeks: How many weeks to include (at least one).
+    ///   - sessions: Every cardio session.
+    ///   - cards: Every board card.
+    public static func make(
+        disciplines: Set<PlanDiscipline>,
+        spanStart: Date,
+        weeks: Int,
+        sessions: [Exercise],
+        cards: [StrengthExercise]
+    ) -> ScheduleReplacement {
+        let start = spanStart.startOfDay
+        let end = PlanCalendar.adding(days: 7 * max(1, weeks), to: start)
+        return make(disciplines: disciplines, spanStart: start, spanEnd: end, sessions: sessions, cards: cards) { _ in true }
+    }
+
+    /// The selection both entry points share: unrecorded sessions in
+    /// `[spanStart, spanEnd)` and active cards `includeCard` accepts, each
+    /// only when its track is included.
+    private static func make(
+        disciplines: Set<PlanDiscipline>,
+        spanStart: Date,
+        spanEnd: Date,
+        sessions: [Exercise],
+        cards: [StrengthExercise],
+        includeCard: (StrengthExercise) -> Bool
+    ) -> ScheduleReplacement {
+        let selectedSessions = disciplines.contains(.cardio)
+            ? sessions.filter { !$0.isCompleted && $0.date >= spanStart && $0.date < spanEnd }.sorted { $0.date < $1.date }
+            : []
+        let selectedCards = disciplines.contains(.strength)
+            ? cards.filter { !$0.isOffloaded && includeCard($0) }
+                .sorted { ($0.weekdayIndex, $0.sortOrder) < ($1.weekdayIndex, $1.sortOrder) }
+            : []
+        return ScheduleReplacement(disciplines: disciplines, spanStart: spanStart, spanEnd: spanEnd, sessions: selectedSessions, cards: selectedCards)
     }
 
     /// The plan key a proposed card would have on the board.
@@ -120,7 +153,14 @@ public enum ScheduleBackup {
     ///   - date: The day the backup is made.
     ///   - existing: Names already in use.
     public static func name(on date: Date, existing: [String]) -> String {
-        let base = "Schedule backup \(dateFormatter.string(from: date))"
+        uniqueName("Schedule backup \(dateFormatter.string(from: date))", existing: existing)
+    }
+
+    /// `base`, or `base (2)`, `base (3)`… when that name is taken.
+    /// - Parameters:
+    ///   - base: The preferred name.
+    ///   - existing: Names already in use.
+    static func uniqueName(_ base: String, existing: [String]) -> String {
         let taken = Set(existing)
         guard taken.contains(base) else { return base }
         var index = 2
@@ -146,12 +186,16 @@ public enum ScheduleBackup {
     ///   - name: The backup's name.
     ///   - firstWeekday: The athlete's week start (1=Sunday … 7=Saturday).
     ///   - metric: A card's lift metric.
+    ///   - lengthWeeks: The cardio track's length when it should cover more
+    ///     weeks than its last session (a snapshot's trailing rest weeks);
+    ///     `nil` ends it on the last session's week.
     ///   - now: When the backup is made.
     public static func preset(
         from replacement: ScheduleReplacement,
         name: String,
         firstWeekday: Int,
         metric: (StrengthExercise) -> LiftMetric,
+        lengthWeeks requestedWeeks: Int? = nil,
         now: Date = Date()
     ) -> PlanPreset? {
         guard !replacement.isEmpty else { return nil }
@@ -173,7 +217,7 @@ public enum ScheduleBackup {
                     notes: session.notes.isEmpty ? nil : session.notes
                 ))
             }
-            lengthWeeks = (weeks.keys.max() ?? 0) + 1
+            lengthWeeks = max((weeks.keys.max() ?? 0) + 1, requestedWeeks ?? 0)
             cardio = PresetCardio(weeks: (0..<lengthWeeks).map { PresetCardioWeek(week: $0 + 1, sessions: weeks[$0] ?? []) })
         }
 
@@ -320,17 +364,99 @@ public enum ScheduleBackup {
     }
 
     /// "1 cardio session", "3 strength cards".
-    private static func count(_ n: Int, _ noun: String) -> String { "\(n) \(noun)\(n == 1 ? "" : "s")" }
+    static func count(_ n: Int, _ noun: String) -> String { "\(n) \(noun)\(n == 1 ? "" : "s")" }
 
     private static func mod7(_ value: Int) -> Int { ((value % 7) + 7) % 7 }
 
     /// Cached formatter for backup names, e.g. "Dec 3, 2026".
-    private static let dateFormatter: DateFormatter = {
+    static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "MMM d, yyyy"
         return f
     }()
+}
+
+// MARK: - Snapshotting a schedule
+
+/// "Share my schedule": the athlete's current schedule over a span they
+/// pick, saved as one of their own plans so it can be exported, shared,
+/// edited or applied like any other. Unlike a backup, nothing is removed.
+public enum ScheduleSnapshot {
+
+    /// "My schedule Dec 6, 2026", with " (2)"… when that name is taken.
+    /// - Parameters:
+    ///   - date: The day the snapshot is made.
+    ///   - existing: Names already in use.
+    public static func name(on date: Date, existing: [String]) -> String {
+        ScheduleBackup.uniqueName("My schedule \(ScheduleBackup.dateFormatter.string(from: date))", existing: existing)
+    }
+
+    /// The schedule over the span as a plan: the backup conversion, a
+    /// cardio track `weeks` long (trailing empty weeks stay as rest weeks)
+    /// and snapshot copy. `nil` when the span holds nothing.
+    /// - Parameters:
+    ///   - selection: What the span holds (`ScheduleReplacement.make(…weeks:…)`).
+    ///   - weeks: The span's length in weeks.
+    ///   - name: The plan's name.
+    ///   - firstWeekday: The athlete's week start.
+    ///   - metric: A card's lift metric.
+    ///   - now: When the snapshot is made.
+    public static func preset(
+        from selection: ScheduleReplacement,
+        weeks: Int,
+        name: String,
+        firstWeekday: Int,
+        metric: (StrengthExercise) -> LiftMetric,
+        now: Date = Date()
+    ) -> PlanPreset? {
+        guard var preset = ScheduleBackup.preset(
+            from: selection, name: name, firstWeekday: firstWeekday, metric: metric, lengthWeeks: max(1, weeks), now: now
+        ) else { return nil }
+        var parts: [String] = []
+        if !selection.sessions.isEmpty { parts.append(ScheduleBackup.count(selection.sessions.count, "cardio session")) }
+        if !selection.cards.isEmpty { parts.append(ScheduleBackup.count(selection.cards.count, "strength card")) }
+        preset.tagline = "My schedule as of \(ScheduleBackup.dateFormatter.string(from: now))."
+        preset.summary = "A snapshot of \(parts.joined(separator: " and "))."
+        return preset
+    }
+
+    /// Saves the schedule over the span as a custom plan (removing
+    /// nothing). `nil` when the span holds nothing.
+    /// - Parameters:
+    ///   - disciplines: The tracks to include.
+    ///   - spanStart: A day in the first week; the span starts that week.
+    ///   - weeks: How many weeks of cardio to include.
+    ///   - firstWeekday: The athlete's week start.
+    ///   - context: The context to read the schedule from and write to.
+    ///   - now: When the snapshot is made.
+    @discardableResult
+    public static func save(
+        disciplines: Set<PlanDiscipline>,
+        spanStart: Date,
+        weeks: Int,
+        firstWeekday: Int,
+        in context: ModelContext,
+        now: Date = Date()
+    ) -> CustomPlan? {
+        let selection = ScheduleReplacement.make(
+            disciplines: disciplines,
+            spanStart: spanStart.startOfWeek(firstWeekday: firstWeekday),
+            weeks: weeks,
+            sessions: (try? context.fetch(FetchDescriptor<Exercise>())) ?? [],
+            cards: (try? context.fetch(FetchDescriptor<StrengthExercise>())) ?? []
+        )
+        let existing = ((try? context.fetch(FetchDescriptor<CustomPlan>())) ?? []).map(\.name)
+        guard let preset = preset(
+            from: selection,
+            weeks: weeks,
+            name: name(on: now, existing: existing),
+            firstWeekday: firstWeekday,
+            metric: { StrengthLiftRegistry.metric(for: $0, in: context) },
+            now: now
+        ) else { return nil }
+        return CustomPlanStore.insert(preset, kind: .custom, in: context, now: now)
+    }
 }
 
 // MARK: - Swapping a schedule
