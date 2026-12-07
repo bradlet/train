@@ -134,13 +134,17 @@ struct StrengthExerciseCard: View {
                             .accessibilityIdentifier("strengthCard.target.\(exercise.name)")
                     }
                     if let plan = weekSummary {
-                        Text(plan)
+                        let light = exercise.isLight(in: planWeek)
+                        Label(plan, systemImage: "leaf.fill")
+                            .labelStyle(PlanBadgeLabelStyle(showsIcon: light))
                             .font(.caption2.bold())
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(.secondary.opacity(0.15))
-                            .foregroundStyle(.secondary)
+                            .background((light ? Color.lightSession : Color.secondary).opacity(0.15))
+                            .foregroundStyle(light ? Color.lightSession : Color.secondary)
                             .clipShape(Capsule())
+                            .accessibilityLabel(light ? "Light week: \(plan)" : plan)
+                            .accessibilityIdentifier("strengthCard.plan.\(exercise.name)")
                     }
                     if let thisWeek = weekRecord {
                         Text(thisWeek.summary(useMetricUnits: useMetricUnits))

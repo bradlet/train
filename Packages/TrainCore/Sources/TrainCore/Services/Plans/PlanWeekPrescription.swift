@@ -328,4 +328,12 @@ extension StrengthExercise {
         if planned.skipped { return "Off this week" }
         return usesSetsAndReps ? planned.summary : nil
     }
+
+    /// Whether the active plan makes this card light this week (a light
+    /// week, or the taper's light day): its badges turn teal with a leaf.
+    /// - Parameter planWeek: The active strength plan's week, if any.
+    public func isLight(in planWeek: StrengthPlanWeek?) -> Bool {
+        guard let planned = planWeek?.prescription(for: self, metric: .weight, lowerBody: false, useMetricUnits: false) else { return false }
+        return planned.isLight && !planned.skipped
+    }
 }

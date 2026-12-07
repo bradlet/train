@@ -85,9 +85,8 @@ struct StrengthTrainingView: View {
             }
             dayStrip(cardio: cardio)
             if isLightWeek {
-                Label("Light week · targets 90%", systemImage: "leaf.fill")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.teal)
+                PlanLightWeekBanner()
+                    .padding(.horizontal, 12)
                     .padding(.bottom, 4)
                     .accessibilityIdentifier("strength.lightWeekBanner")
             }

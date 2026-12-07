@@ -46,6 +46,40 @@ struct LightSessionSection: View {
     }
 }
 
+/// A plan badge's label: the leaf only in a light week, tight to the text.
+struct PlanBadgeLabelStyle: LabelStyle {
+    let showsIcon: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 3) {
+            if showsIcon { configuration.icon }
+            configuration.title
+        }
+    }
+}
+
+/// The plan's light-week banner: says the week is light and what changed.
+struct PlanLightWeekBanner: View {
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "leaf.fill")
+                .font(.title3)
+                .foregroundStyle(Color.lightSession)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Light week in your plan")
+                    .font(.subheadline.weight(.semibold))
+                Text("One fewer set on every lift. Same weights.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(10)
+        .background(Color.lightSession.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// A small teal "Light" tag for a recorded session.
 struct LightTag: View {
     var body: some View {

@@ -182,6 +182,8 @@ struct PlanWeekPrescriptionTests {
         let light = StrengthTargets.cardTarget(card, lift: nil, records: [], changes: [], lowerBody: true, useMetricUnits: false, now: Date(), planWeek: lightWeek)
         #expect(light?.isLight == true && light?.value == 230, "a plan light week flags the card and keeps its target")
         #expect(card.weekSummary(lightWeek) == "2×5 · −1 set")
+        #expect(card.isLight(in: lightWeek) && !card.isLight(in: week) && !card.isLight(in: nil))
+        #expect(!StrengthExercise(name: "Curl").isLight(in: lightWeek), "the athlete's own cards aren't the plan's")
     }
 
     @Test func applySeedsTargetsFromTheAthletesRecords() throws {

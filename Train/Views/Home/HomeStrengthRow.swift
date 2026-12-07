@@ -66,7 +66,14 @@ struct HomeStrengthRow: View {
                         Text(exercise.muscleGroup.rawValue)
                         if let plan = exercise.weekSummary(planWeek, metric: metric) {
                             Text("•")
-                            Text(plan)
+                            if exercise.isLight(in: planWeek) {
+                                Label(plan, systemImage: "leaf.fill")
+                                    .labelStyle(PlanBadgeLabelStyle(showsIcon: true))
+                                    .foregroundStyle(Color.lightSession)
+                                    .fontWeight(.semibold)
+                            } else {
+                                Text(plan)
+                            }
                         }
                     }
                     .font(.caption)

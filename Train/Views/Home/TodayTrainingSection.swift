@@ -12,6 +12,8 @@ import SwiftUI
 
 /// Today's aerobic and strength work, with one-tap recording.
 struct TodayTrainingSection: View {
+    /// Whether the active strength plan makes this week light.
+    @Environment(\.isLightWeek) private var isLightWeek
     /// Today's aerobic exercises, already ordered by `TodayTraining.aerobic`.
     let aerobic: [Exercise]
     /// Today's active strength lane, already ordered by `TodayTraining.strength`.
@@ -115,12 +117,21 @@ struct TodayTrainingSection: View {
         groupAssignments[exercise.id]?.member.liftKey ?? exercise.liftKey
     }
 
-    /// "Strength", plus the one-tap "Log lifts as planned" button.
+    /// "Strength", plus the one-tap "Log lifts as planned" button, and the
+    /// plan's light week when it is one.
     private var strengthHeader: some View {
         HStack {
-            Text("Strength")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Strength")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                if isLightWeek {
+                    Label("Light week · one fewer set", systemImage: "leaf.fill")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Color.lightSession)
+                        .accessibilityIdentifier("home.lightWeek")
+                }
+            }
             Spacer()
             if let onLogAsPlanned {
                 Button(action: onLogAsPlanned) {
