@@ -314,5 +314,60 @@ flowchart LR
 - **Strength starts on the athlete's own last value.** `PlanApplier.seedTargets` rebases each card's week-0 target so the joined week asks for the last value (`StrengthPlanWeek.baseTarget`, the same rule Replace Lift uses). Attaching strength to a running cardio plan joins at that plan's current week in the same way.
 - `PlanParameters.now` is `nil` for a backup restore, which goes back exactly where it was.
 
+### Plan files: sharing as `.trainplan` (2026-12-06)
+Plans are how schedules travel. A `.trainplan` file holds one plan, self-contained, to share with another athlete, hand to an agent to tune, or read with any other tool. Files are the **only** channel: the app never fetches, browses or deep-links plans from the network. A community library, if one exists, is a separate product that trades these files. So the format is open and documented here.
+
+```mermaid
+flowchart LR
+    S["Share My Schedule…<br/>(tracks, start week, N weeks)"] --> P["ScheduleSnapshot.save<br/>→ a custom plan (removes nothing)"]
+    P --> X["Share Plan File<br/>(any plan's page)"]
+    X --> F[".trainplan<br/>(PlanFile.make)"]
+    F --> I["Open in Train / Import Plan…<br/>(PlanFile.read → preview)"]
+    I --> M["Add → My Plans<br/>(CustomPlanStore.importPlan)"]
+    M --> A["Apply as usual:<br/>preview → backup → Undo"]
+```
+
+- **Snapshot.** `ScheduleReplacement.make(disciplines:spanStart:weeks:…)` picks the unrecorded cardio sessions in the chosen weeks and every active board card. `ScheduleSnapshot` saves them through the backup conversion (`ScheduleBackup.preset`) as a `custom` plan named "My schedule <date>", keeping trailing empty weeks as rest weeks. The strength board is a weekly template, so strength is always one week.
+- **Export.** `PlanFile.make` embeds the movement groups the plan's strength items name and every custom lift (`user-` id) that the plan or those groups name. Rotation state (block anchors, held or paused lifts), records and CloudKit ids never go in.
+- **Import.** `PlanFile.decode` refuses files that are too large (1 MB), use a newer `formatVersion` or `schemaVersion`, exceed the caps (104 weeks, 21 sessions a week, 80 strength items, 50 groups, 200 custom lifts), or fail `PresetValidator(mode: .custom)`. Research hallmarks come back as **notes**, shown neutrally and never blocking the import. `CustomPlanStore.importPlan` reuses a group or lift the athlete already has (by id, else by name), creates any that are missing with the file's id (so re-importing never duplicates), and adds the plan with a fresh `custom-` id. **Importing never applies.**
+- **Opening a file.** `Info.plist` exports `com.bradlet.train.plan` (conforms to `public.json`, extension `trainplan`) and registers Train as its owner. `TrainApp.onOpenURL` → `PlanRouter.openPlanFile` → the library's import preview. Import Plan… in the library accepts `.trainplan` and plain `.json`.
+
+**The format** (`formatVersion` 1). Keys are sorted, the JSON is pretty-printed, and dates are ISO 8601:
+
+| Key | What |
+|---|---|
+| `formatVersion` | `1`. Changes are additive; a newer file is refused, never misread. |
+| `exportedAt` | When the file was written. |
+| `plan` | A `PlanPreset` (schema v1), exactly the format of `TrainCore/Resources/plan-*.json`. Every key below is required, but may be empty: `schemaVersion`, `id`, `version`, `name`, `persona`, `disciplines`, `level`, `prerequisites`, `tagline`, `summary`, `goodFit`, `notFor`, `anchor`, `lengthWeeks` (0 = steady), `phases`. Optional: `event`, `unit` (`mi`/`km`), `lightWeeks`, `cardio`, `strength`, `research`, `sources`. |
+| `groups` | `[{id, name, pattern?, members: [{libraryID, name, muscleGroup, primaryMetric}]}]` |
+| `customLifts` | Library entries (`id`, `name`, `details`, `muscleGroup`, `secondaryMuscleGroups`, `equipment`, `difficulty`, `primaryMetric`) |
+
+Inside `plan`: cardio days count from the athlete's week start (0–6). `distance` is in the plan's `unit`, `duration` in minutes, and `key: true` marks a key session (the athlete can change it). A strength item names a `lift` (library id) or a `group`, with `sets`/`reps`, and optionally `progression`, `notes`, `name`/`muscleGroup`/`metric` (for lifts outside the bundled catalog) and `target` (in the lift's internal unit: lb, count, seconds or miles).
+
+```json
+{
+  "exportedAt" : "2026-12-06T18:00:00Z",
+  "formatVersion" : 1,
+  "groups" : [],
+  "customLifts" : [],
+  "plan" : {
+    "anchor" : "start", "disciplines" : ["cardio", "strength"], "goodFit" : [], "id" : "custom-…",
+    "level" : "foundational", "lengthWeeks" : 1, "name" : "My schedule Dec 6, 2026", "notFor" : [],
+    "persona" : "", "phases" : [{ "name" : "base", "weeks" : [1, 1] }], "prerequisites" : [],
+    "schemaVersion" : 1, "summary" : "A snapshot of 2 cardio sessions and 1 strength card.",
+    "tagline" : "My schedule as of Dec 6, 2026.", "unit" : "mi", "version" : 1,
+    "cardio" : { "weeks" : [{ "week" : 1, "sessions" : [
+      { "day" : 1, "type" : "Easy Run", "distance" : 4 },
+      { "day" : 3, "type" : "Tempo Run", "duration" : 40, "key" : true, "notes" : "20 min steady" }
+    ] }] },
+    "strength" : { "base" : [
+      { "id" : "item-1", "day" : 2, "lift" : "back-squat", "sets" : 3, "reps" : 5, "metric" : "weight", "target" : 185 }
+    ] }
+  }
+}
+```
+
+**Validating outside the app.** `cd Packages/TrainCore && swift run plan-lint <file>...` checks a `.trainplan` exactly as importing it would, or a bare preset JSON as an athlete's own plan. With `--bundled`, a bare preset is checked as a built-in: promo copy and persona are required, and hallmarks are rules. It prints `error:` and `note:` lines, then `OK` or `FAILED`, and exits non-zero on problems (`PlanLint`).
+
 ### Sources
 Endurance presets build on the principles of *Daniels' Running Formula*, *Advanced Marathoning* (Pfitzinger & Douglas), *80/20 Running* (Fitzgerald) and *Hansons Marathon Method* — original plans, never copies of their tables. The research dump with source links lives in `docs/research/`.
