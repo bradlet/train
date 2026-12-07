@@ -15,6 +15,13 @@ An **opinionated** training app for planning, scheduling, and tracking athletic 
 - **Target structure: two parallel flows.** Home (Today first, hybrid hub below) · **Cardio** (Plan | Progress) · **Strength** (Plan | Progress). New surfaces fit that pattern rather than adding discipline-specific tabs.
 - Feature plans for this direction live in `docs/planning/` (start at its README).
 
+## Training Research
+`docs/research/TRAINING_PLAN_RESEARCH.md` is the project's **living reference for sports-training evidence** (endurance, strength, hybrid): the books Bradley has read, plus meta-analyses, trials, position stands and coach-consensus papers, every claim linked to its source.
+- **Read it before** designing or changing anything that prescribes training: presets, progression, light weeks/tapers, targets and nudges, placement, hints.
+- **Write back to it whenever you research** a training question (web search, papers, books). Add findings under the matching section, with a **For Train:** line recording the product decision. Add every source to §6. Label how strong the evidence is: trial or meta-analysis vs coach consensus vs practitioner blog. Update the status line's date.
+- When a decision there changes, rewrite its **For Train:** line, saying what it supersedes. Don't leave stale guidance. If an existing claim turns out to be wrong or outdated, correct it.
+- Prefer primary and peer-reviewed sources. Summarise books' principles in our own words, never their schedules.
+
 ## Build & Test
 ```bash
 # Build app
@@ -247,5 +254,5 @@ Views/
 - `TrainCore/Models/CustomPlan.swift` / `TrainCore/Services/Plans/CustomPlanStore.swift` / `CustomPlanDraft.swift` / `ScheduleBackup.swift` — the athlete's own plans, the editor's state, and the replace-after-backup step on apply (`ScheduleReplacement`, `ScheduleBackup`, `ScheduleSwap`) and Share My Schedule (`ScheduleSnapshot`) (unit-tested); `Views/Plans/CustomPlanEditorView.swift` is the editor
 - `TrainCore/Services/Plans/PlanFile.swift` / `PlanLint.swift` — the `.trainplan` envelope (export, capped and validated decode, read from a URL) and the `plan-lint` report (`Packages/TrainCore/Sources/plan-lint/`) (unit-tested); `Views/Plans/PlanFileTransfer.swift` (UTType + `Transferable`), `PlanImportSheet.swift`, `ShareScheduleSheet.swift` are its UI
 - `TrainCore/Services/Strength/StrengthBoardInserter.swift` — appends cards to lanes, skipping a lift or group the lane already plans (used by the day copier and plans)
-- `docs/research/TRAINING_PLAN_RESEARCH.md` — the cited research behind the presets and the hallmark lint
+- `docs/research/TRAINING_PLAN_RESEARCH.md` — the living, cited training-evidence reference behind the presets, the hallmark lint and every training rule (see "Training Research"; keep it updated)
 - `Views/Strength/ExerciseLibrarySheet.swift` — library browser: muscle-group filter chips + search + sectioned list, with the filter/grouping math in `ExerciseLibraryFilter` (`TrainCore/Services/ExerciseLibrary/ExerciseLibraryFilter.swift`, unit-tested)

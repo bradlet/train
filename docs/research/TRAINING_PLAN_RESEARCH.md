@@ -1,6 +1,7 @@
 # Training Plan Research: Endurance, Strength and Hybrid
 
-> Status: research dump for #10 (2026-11-30). It informs the bundled presets in `Packages/TrainCore/Sources/TrainCore/Resources/plan-*.json` and the `PresetHallmarks` lint (§4).
+> Status: **living reference** for athletic-training evidence. Started for #10 (2026-11-30), last extended 2026-12-07 (cutback weeks and deloads). It informs the bundled presets in `Packages/TrainCore/Sources/TrainCore/Resources/plan-*.json`, the `PresetHallmarks` lint (§4) and any feature that prescribes training (light weeks, targets, placement).
+> **Keep adding to it.** When research is done for a training feature, put the findings here, under the section they belong to, with a **For Train:** line on what we decided, and add each source to §6. Prefer meta-analyses, trials and position stands, and label coach consensus and practitioner sources as such.
 > Every claim links to its source. Book summaries describe the books' **principles** in our own words. The presets are **original plans built on those principles, never copies** of the published schedules.
 > Evidence strength varies. Each section says when a guideline is coaching practice rather than a trial result.
 
@@ -76,6 +77,8 @@ Hansons calls its key days "something of substance" (speed, strength and tempo).
 
 ### 1.6 Cutback weeks
 - Periodic lighter weeks every 3–4 weeks are standard practice in the books' plans. The evidence for them is **coaching consensus**, not trials. Strength coaches describe the same idea as a "deload" (§2.5).
+- **How much lighter:** practitioner guidance cuts weekly volume by roughly **20–40 %** (some sources range from 15 % to 50 %) and keeps a little intensity, for example by shortening the quality session rather than dropping it ([RunnersConnect](https://runnersconnect.net/why-planned-down-weeks-are-important/); [USA Triathlon](https://usatriathlon.org/articles/training-tips/the-importance-of-recovery-weeks-and-rest-days)). Practitioners disagree on whether intensity should stay. These are practitioner sources, not trials.
+- **What's missing:** a 2026-12 search found no trial comparing 3:1, 4:1 or 2:1 loading against no cutback in runners. The closest controlled evidence comes from the taper (§1.7) and from overreaching studies. In those, athletes who were *functionally overreached* after a 3-week overload block gained **less** from the taper than those who were only fatigued ([Aubry et al. 2014](https://pubmed.ncbi.nlm.nih.gov/25134000/)). A review found no clear evidence that deliberately overreaching is needed for a performance gain ([Functional overreaching review, 2020](https://pubmed.ncbi.nlm.nih.gov/32064575/)). Read together, these favour lightening the load *before* fatigue builds up too far over pushing hard and relying on a rebound.
 - **For Train:** programs carry `lightWeeks`. The lint requires one at least every 3 (foundational), 4 (building) or 5 (challenging) weeks of building, and a light week has to be lighter than the week before.
 
 ### 1.7 Taper
@@ -131,7 +134,25 @@ For powerlifters:
 
 ### 2.5 Deloads
 - An international Delphi panel of strength and physique coaches defines deloading as "a period of reduced training stress designed to mitigate physiological and psychological fatigue, promote recovery, and enhance preparedness". It is usually done by cutting volume (fewer reps or sets), and it is common in practice although its prevalence hasn't been measured ([Bell et al. 2023, *Sports Med. Open*](https://pmc.ncbi.nlm.nih.gov/articles/PMC10511399/)).
-- **For Train:** this is the planned light week. Targets drop to ×0.9 (decided in #20), records are tagged light, and progression skips the week.
+- **How coaches deload.** The same panel reached consensus (≥70 %, most items 100 %) on the following.
+  - **Volume:** a deload can cut sets, reps or whole training days, down to a "minimum effective dose".
+  - **Load:** load "could remain the same during the deload, but the volume may drop" (95 %), and can stay high (81 %).
+  - **Effort:** stopping further from failure is another option (100 %).
+  - **Exercises:** exercise selection can stay unchanged and the main multi-joint lifts stay in. Assistance work can be dropped (86 %).
+  - **Timing:** deloads can be pre-planned *or* autoregulated, taken "when athletes feel physically and mentally fatigued regardless of training week" (100 %). Either the coach or the athlete can schedule them.
+  - **Hybrid athletes:** deload frequency "may depend on other sports training" (100 %).
+- **Interviews** with 18 coaches found deloads typically last **5–7 days** and come **every 4–6 weeks**, with wide variation. The main levers were fewer sets and reps and lower effort or load ([Bell et al. 2022, *Front. Sports Act. Living*](https://www.frontiersin.org/articles/10.3389/fspor.2022.1073223/pdf)).
+- **A survey** of 204 coaches found most cut volume for planned deloads, and the cuts were usually small (0–25 %) ([De Marco et al. 2024](https://pubmed.ncbi.nlm.nih.gov/39446750/)).
+- **Trials are scarce.**
+  - In resistance-trained adults, a **full week off** midway through 9 weeks gave **no extra hypertrophy, power or local endurance** and **slightly less lower-body strength** than training straight through ([Coleman et al. 2024, *PeerJ*](https://pmc.ncbi.nlm.nih.gov/articles/PMC10809978/)).
+  - A registered trial of *reduced-volume* deloads in untrained people reports similar gains in strength and size with or without them ([NCT06825052](https://clinicaltrials.gov/study/NCT06825052)).
+  - So a deload is a fatigue-management tool, with low risk when it cuts volume. It is not a proven driver of gains, and stopping altogether costs a little strength.
+- **Autoregulation:** adjusting load to the day's readiness (RPE- or velocity-based) gives strength gains similar to fixed-percentage loading ([Hickmott et al. 2022, meta-analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC8762534)). Letting the athlete go easy on a given day doesn't cost progress.
+- **For Train** (decided 2026-12-07; supersedes #20's ×0.9 targets):
+  - A plan's light week cuts **volume**: one fewer set and the **same target weight**. This is the same lever as the peak maintenance rule (§3.4).
+  - A blanket ×0.9 load cut was the least-backed option, and it rounds to weights the athlete's equipment may not make.
+  - The manual "Take a Light Week" toggle is removed. A pre-planned light week belongs to a plan, where it lines up with the cardio cutback.
+  - An autoregulated easy day is something the athlete marks on the session they recorded. It is tagged light, so target nudges ignore it.
 
 ---
 
@@ -258,6 +279,9 @@ How the evidence lands in the presets:
 - Damsted et al. (2018). Training load changes and running-related injuries: a systematic review. [PubMed](https://pubmed.ncbi.nlm.nih.gov/30534459/)
 - Bosquet et al. (2007). Effects of tapering on performance: a meta-analysis. *MSSE.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/17762369/)
 - Wang et al. (2023). Effects of tapering in endurance athletes: systematic review and meta-analysis. *PLoS One.* [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC10171681/)
+- Aubry et al. (2014). Functional overreaching: the key to peak performance during the taper? *MSSE.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/25134000/)
+- Functional overreaching in endurance athletes: a necessity or cause for concern? (2020). *Sports Med.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/32064575/)
+- Practitioner sources on cutback weeks: [RunnersConnect](https://runnersconnect.net/why-planned-down-weeks-are-important/), [USA Triathlon](https://usatriathlon.org/articles/training-tips/the-importance-of-recovery-weeks-and-rest-days)
 - Long-run share discussions: [Outside](https://www.outsideonline.com/health/running/training-advice/running-101/mastering-the-long-run/?scope=anon), [Strength Running](https://strengthrunning.com/2016/02/how-long-should-my-long-run-be-relative-to-my-weekly-mileage/), [BeginnerTriathlete](https://beginnertriathlete.com/discussion/forums/thread-view.asp?tid=107410)
 
 **Strength**
@@ -270,6 +294,11 @@ How the evidence lands in the presets:
 - Moderate vs high volume and muscle mass: a systematic review. *J Hum Kinet.* [Link](https://jhk.termedia.pl/A-Systematic-Review-of-the-Effects-of-Different-Resistance-Training-Volumes-on-Muscle,158681,0,2.html)
 - Androulakis-Korakakis et al. (2021). The minimum effective training dose required for 1RM strength in powerlifters. *Front. Sports Act. Living.* [PMC](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8435792/)
 - Bell et al. (2023). Integrating deloading into strength and physique sports training programmes: a Delphi consensus. *Sports Med. Open.* [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC10511399/)
+- Bell et al. (2022). "You can't shoot another bullet until you've reloaded the gun": coaches' perceptions, practices and experiences of deloading. *Front. Sports Act. Living.* [PDF](https://www.frontiersin.org/articles/10.3389/fspor.2022.1073223/pdf)
+- De Marco et al. (2024). Coaches' reductions in resistance training during deloads, tapers and travel: a survey. [PubMed](https://pubmed.ncbi.nlm.nih.gov/39446750/)
+- Coleman et al. (2024). Gaining more from doing less? The effects of a one-week deload period during supervised resistance training. *PeerJ.* [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC10809978/)
+- Effects of deloading periods in resistance training on muscular strength and hypertrophy (registered trial). [NCT06825052](https://clinicaltrials.gov/study/NCT06825052)
+- Hickmott et al. (2022). The effect of load and volume autoregulation on muscular strength and hypertrophy: a meta-analysis. *Sports Med. Open.* [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC8762534)
 - Suchomel, Comfort & Stone (2015). Weightlifting pulling derivatives. *Sports Med.* [PDF](https://link.springer.com/content/pdf/10.1007%2Fs40279-015-0314-y.pdf)
 - NSCA. Weightlifting for sports performance (position statement). [PDF](https://dxpprod.nsca.com/globalassets/about/position-statements/weighlifting-for-sports-performance.pdf)
 - Practitioner sources on weightlifting frequency: [BarBend](https://barbend.com/weightlifting-frequency), [Lift Vault](https://liftvault.com/programs/olympic/); novice LP summary: [Barbell Logic](https://barbell-logic.com/starting-strength-novice-linear-progression/)
