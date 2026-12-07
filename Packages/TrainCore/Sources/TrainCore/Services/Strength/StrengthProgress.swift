@@ -307,6 +307,7 @@ public enum StrengthRecordEditor {
         draft.measurement = record.measurement ?? .starting
         draft.setsText = record.sets.map(String.init) ?? ""
         draft.notes = record.notes
+        draft.isLight = record.isLight
         return draft
     }
 
@@ -331,6 +332,7 @@ public enum StrengthRecordEditor {
         record.measurement = value != nil && record.metric.usesMeasurement ? draft.measurement : nil
         record.sets = value != nil && record.metric == .reps ? draft.sets : nil
         record.notes = draft.notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        record.isLight = draft.isLight
         return true
     }
 

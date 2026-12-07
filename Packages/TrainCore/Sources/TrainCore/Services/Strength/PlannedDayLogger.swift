@@ -26,6 +26,9 @@ public struct PlannedDayLogResult: Identifiable, Equatable {
     public let date: Date
     /// Names of lifts whose record is a new best (#15).
     public let newBests: [String]
+    /// Whether the records are marked light (a plan light week, or the
+    /// toast's "Mark Light").
+    public var isLight: Bool = false
 
     /// How many lifts were logged.
     public var count: Int { recordIDs.count }
@@ -39,12 +42,14 @@ public struct PlannedDayLogResult: Identifiable, Equatable {
         recordIDs: [UUID],
         slotIDs: [UUID],
         date: Date,
-        newBests: [String]
+        newBests: [String],
+        isLight: Bool = false
     ) {
         self.recordIDs = recordIDs
         self.slotIDs = slotIDs
         self.date = date
         self.newBests = newBests
+        self.isLight = isLight
     }
 }
 
@@ -76,6 +81,9 @@ public enum PlannedDayLogger {
     ///   - date: The day the records are dated.
     ///   - lifts: Candidate lifts.
     ///   - records: All strength records.
+    ///   - isLight: Whether to mark the records light (a plan light week).
+    ///   - useMetricUnits: Whether the athlete uses kg.
+    ///   - planWeek: The active strength plan's week, if any.
     public static func records(
         for slots: [StrengthExercise],
         targets: [UUID: LiftTarget] = [:],
@@ -131,6 +139,9 @@ public enum PlannedDayLogger {
     ///   - date: The day the records are dated.
     ///   - context: The context to read from and insert into.
     ///   - firstWeekday: The week start, for group rotation.
+    ///   - isLight: Whether to mark the records light (a plan light week).
+    ///   - useMetricUnits: Whether the athlete uses kg.
+    ///   - planWeek: The active strength plan's week, if any.
     /// - Returns: What was written, or `nil` when nothing was pending.
     @discardableResult
     public static func log(
@@ -167,8 +178,28 @@ public enum PlannedDayLogger {
             recordIDs: made.map(\.id),
             slotIDs: todo.map(\.id),
             date: date,
-            newBests: bests
+            newBests: bests,
+            isLight: isLight
         )
+    }
+
+    /// Marks (or unmarks) a tap's records as a light session — the toast's
+    /// "Mark Light". Target nudges ignore light records.
+    /// - Parameters:
+    ///   - isLight: Whether the records are light.
+    ///   - result: The tap whose records change.
+    ///   - context: The context holding them.
+    /// - Returns: The result, carrying the new state.
+    @discardableResult
+    public static func setLight(_ isLight: Bool, for result: PlannedDayLogResult, in context: ModelContext) -> PlannedDayLogResult {
+        let ids = result.recordIDs
+        let descriptor = FetchDescriptor<StrengthRecord>(predicate: #Predicate { ids.contains($0.id) })
+        for record in (try? context.fetch(descriptor)) ?? [] {
+            record.isLight = isLight
+        }
+        var updated = result
+        updated.isLight = isLight
+        return updated
     }
 
     /// Removes exactly the records a tap wrote.

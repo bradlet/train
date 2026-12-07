@@ -263,7 +263,8 @@ struct StrengthTrainingView: View {
             LogStrengthDaySheet(
                 slots: request.slots,
                 date: request.date,
-                startTicked: request.startTicked
+                startTicked: request.startTicked,
+                startsLight: request.startsLight
             ) { newBest = NewBestAnnouncement(liftNames: $0) }
         }
         .navigationDestination(item: $historyRoute) { route in
@@ -276,7 +277,9 @@ struct StrengthTrainingView: View {
             planRouter.strengthWeekday = nil
         }
         .newBestBanner($newBest)
-        .plannedLogToast($plannedLog, onUndo: undoPlannedLog, onAdjust: adjustPlannedLog)
+        .plannedLogToast($plannedLog, onUndo: undoPlannedLog, onAdjust: adjustPlannedLog) { result, light in
+            plannedLog = PlannedDayLogger.setLight(light, for: result, in: modelContext)
+        }
     }
 
     // MARK: - Done as planned (#26)
@@ -320,7 +323,8 @@ struct StrengthTrainingView: View {
         loggingDay = LogStrengthDayRequest(
             slots: result.slotIDs.compactMap { id in allExercises.first { $0.id == id } },
             date: result.date,
-            startTicked: true
+            startTicked: true,
+            startsLight: result.isLight
         )
     }
 

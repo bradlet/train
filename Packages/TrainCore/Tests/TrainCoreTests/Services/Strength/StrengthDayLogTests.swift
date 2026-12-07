@@ -78,4 +78,11 @@ struct StrengthDayLogTests {
         #expect(rows[1].draft.metric == .time)
         #expect(rows[1].slotID == plank.id)
     }
+
+    @Test func aLightDayMarksEveryTickedRecord() {
+        let rows = [row("Squat", value: "225", done: true), row("Row", value: "135", done: true), row("Curl", value: "30", done: false)]
+        let light = StrengthDayLog.makeRecords(rows, date: Date(), isLight: true, useMetricUnits: false)
+        #expect(light.count == 2 && light.allSatisfy(\.isLight))
+        #expect(StrengthDayLog.makeRecords(rows, date: Date(), useMetricUnits: false).allSatisfy { !$0.isLight }, "off by default")
+    }
 }

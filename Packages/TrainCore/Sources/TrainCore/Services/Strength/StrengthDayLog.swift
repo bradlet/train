@@ -124,11 +124,13 @@ public enum StrengthDayLog {
     /// - Parameters:
     ///   - rows: The sheet's rows.
     ///   - date: The day being logged.
+    ///   - isLight: The sheet's "Light day": marks every record light.
     ///   - useMetricUnits: Whether values were entered in metric units.
-    public static func makeRecords(_ rows: [StrengthDayLogRow], date: Date, useMetricUnits: Bool) -> [StrengthRecord] {
+    public static func makeRecords(_ rows: [StrengthDayLogRow], date: Date, isLight: Bool = false, useMetricUnits: Bool) -> [StrengthRecord] {
         rows.filter(\.isDone).compactMap { row in
             var draft = row.draft
             draft.date = date
+            draft.isLight = isLight
             return draft.makeRecord(liftKey: row.liftKey, slotID: row.slotID, useMetricUnits: useMetricUnits)
         }
     }

@@ -145,4 +145,12 @@ struct StrengthRecordDraftTests {
         weight.setsText = "3"
         #expect(weight.sets == nil)
     }
+
+    @Test func aLightSessionCarriesIntoTheRecord() {
+        var draft = StrengthRecordDraft(metric: .weight)
+        draft.valueText = "185"
+        #expect(draft.makeRecord(liftKey: "k", slotID: nil, useMetricUnits: false)?.isLight == false, "off by default")
+        draft.isLight = true
+        #expect(draft.makeRecord(liftKey: "k", slotID: nil, useMetricUnits: false)?.isLight == true)
+    }
 }

@@ -39,6 +39,18 @@ public struct PlanPrescription: Equatable {
         return "\(base) · −\(setsCut) set\(setsCut == 1 ? "" : "s")"
     }
 
+    /// A plan light week's explanation for one card, for recording sheets:
+    /// "Your plan's light week: 2 sets instead of 3, same target." `nil`
+    /// when the week isn't light.
+    public var lightNote: String? {
+        guard isLight else { return nil }
+        guard setsCut > 0, let sets else { return "Your plan's light week: same target, keep it easy." }
+        return "Your plan's light week: \(sets) set\(sets == 1 ? "" : "s") instead of \(sets + setsCut), same target."
+    }
+
+    /// A plan light week's explanation for a whole day or the board.
+    public static let lightWeekNote = "Your plan's light week: one fewer set on every lift, same targets."
+
     /// Creates a value from each stored property (the memberwise initializer,
     /// made public for the app).
     public init(

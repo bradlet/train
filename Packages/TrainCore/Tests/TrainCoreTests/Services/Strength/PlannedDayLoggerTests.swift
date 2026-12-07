@@ -105,4 +105,30 @@ struct PlannedDayLoggerTests {
         let one = PlannedDayLogResult(recordIDs: [UUID()], slotIDs: [], date: thursday, newBests: [])
         #expect(one.message == "Logged 1 lift")
     }
+
+    @Test func markLightFlipsExactlyTheTapsRecords() throws {
+        let context = ModelContext(TrainSchema.makeInMemoryContainer())
+        let squat = slot("Squat", order: 0)
+        context.insert(squat)
+        let earlier = StrengthRecord(liftKey: squat.liftKey, slotID: squat.id, date: day(19), value: 200, metric: .weight, measurement: .average)
+        context.insert(earlier)
+        let result = try #require(PlannedDayLogger.log([squat], on: thursday, in: context))
+        #expect(!result.isLight)
+        let marked = PlannedDayLogger.setLight(true, for: result, in: context)
+        #expect(marked.isLight && marked.id == result.id, "same toast, new state")
+        let records = try context.fetch(FetchDescriptor<StrengthRecord>())
+        #expect(records.first { $0.date == thursday }?.isLight == true)
+        #expect(earlier.isLight == false, "earlier history is untouched")
+        PlannedDayLogger.setLight(false, for: marked, in: context)
+        #expect(records.first { $0.date == thursday }?.isLight == false)
+    }
+
+    @Test func aPlanLightWeekLogsLight() throws {
+        let context = ModelContext(TrainSchema.makeInMemoryContainer())
+        let squat = slot("Squat", order: 0)
+        context.insert(squat)
+        let result = try #require(PlannedDayLogger.log([squat], on: thursday, in: context, isLight: true))
+        #expect(result.isLight)
+        #expect(try context.fetch(FetchDescriptor<StrengthRecord>()).allSatisfy(\.isLight))
+    }
 }

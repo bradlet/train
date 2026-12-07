@@ -44,6 +44,8 @@ struct RecordStrengthSheet: View {
     @State private var didPrefill = false
     /// A "Track by" choice made in this sheet, saved to the lift on Save.
     @State private var metricOverride: LiftMetric?
+    /// "Light session": starts on in a plan light week; the athlete decides.
+    @State private var isLight = false
 
     /// Creates the sheet. The lift's metric and the prefill from its last
     /// session are resolved on appear.
@@ -101,11 +103,12 @@ struct RecordStrengthSheet: View {
                 }
                 if metricOverride == nil, let target, let goal = weekTarget(metric: draft.metric, for: target) {
                     Section {
-                        LabeledContent(isLightWeek ? "Light-week target" : "Target",
+                        LabeledContent(isLightWeek ? "Target · light week" : "Target",
                                        value: draft.metric.formatted(goal, metric: useMetricUnits))
                             .accessibilityIdentifier("recordStrength.target")
                     }
                 }
+                LightSessionSection(isOn: $isLight, planNote: planLightNote, identifier: "recordStrength.lightSession")
                 Section("Notes") {
                     TextField("Optional notes", text: $draft.notes, axis: .vertical)
                         .lineLimit(2...4)
@@ -114,6 +117,7 @@ struct RecordStrengthSheet: View {
             .onAppear {
                 guard !didPrefill else { return }
                 didPrefill = true
+                isLight = isLightWeek
                 let resolvedTarget = StrengthSlotResolver.target(for: slot, in: modelContext, firstWeekday: weekStartDay)
                 if let groupID = slot.groupID {
                     group = StrengthSlotResolver.groups(in: modelContext)[groupID]
@@ -196,6 +200,14 @@ struct RecordStrengthSheet: View {
         return f
     }()
 
+    /// The plan's light-week line for this card ("2 sets instead of 3…"),
+    /// or `nil` outside a plan light week.
+    private var planLightNote: String? {
+        guard isLightWeek else { return nil }
+        return planWeek?.prescription(for: slot, metric: draft.metric, useMetricUnits: useMetricUnits)?.lightNote
+            ?? PlanPrescription.lightWeekNote
+    }
+
     /// The card's target this week, for the card's own lift only (#20).
     private func weekTarget(metric: LiftMetric, for lift: LiftTarget) -> Double? {
         guard lift.liftKey == slot.liftKey else { return nil }
@@ -236,7 +248,7 @@ struct RecordStrengthSheet: View {
             slotID: slot.id,
             useMetricUnits: useMetricUnits
         ) else { return }
-        record.isLight = isLightWeek
+        record.isLight = isLight
         planWeek?.stamp(record, slot: slot)
         let previous = StrengthLiftRegistry.records(forKey: lift.liftKey, in: modelContext)
         if StrengthPersonalBest.isNewBest(record, previous: previous) {

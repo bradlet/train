@@ -24,6 +24,9 @@ struct LogStrengthDayRequest: Identifiable {
     let date: Date
     /// Whether every row opens ticked.
     var startTicked: Bool = false
+    /// Whether "Light day" opens on (the as-planned tap was marked light);
+    /// `nil` follows the plan's light week.
+    var startsLight: Bool? = nil
 }
 
 /// Sheet for logging several lifts from one day at once.
@@ -43,8 +46,12 @@ struct LogStrengthDaySheet: View {
     @State private var date: Date
     @State private var rows: [StrengthDayLogRow] = []
     @State private var didLoad = false
+    /// "Light day": marks every saved record light.
+    @State private var isLight = false
     /// Whether rows open ticked (the as-planned Adjust paths).
     private let startTicked: Bool
+    /// Whether "Light day" opens on; `nil` follows the plan's light week.
+    private let startsLight: Bool?
 
     /// Creates the sheet.
     /// - Parameters:
@@ -52,16 +59,20 @@ struct LogStrengthDaySheet: View {
     ///   - date: The day being logged (defaults to today).
     ///   - startTicked: Whether every row opens ticked (#26's Adjust and
     ///     "Log with changes…"); otherwise rows open unticked.
+    ///   - startsLight: Whether "Light day" opens on; `nil` follows the
+    ///     plan's light week.
     ///   - onNewBest: Called with the names of lifts whose saved record is a
     ///     new best (only when there is at least one).
     init(
         slots: [StrengthExercise],
         date: Date = Date(),
         startTicked: Bool = false,
+        startsLight: Bool? = nil,
         onNewBest: @escaping ([String]) -> Void = { _ in }
     ) {
         self.slots = slots
         self.startTicked = startTicked
+        self.startsLight = startsLight
         self.onNewBest = onNewBest
         self._date = State(initialValue: date)
     }
@@ -91,6 +102,11 @@ struct LogStrengthDaySheet: View {
                 } footer: {
                     Text("Tick what you did. Values start from your last session; leave one blank to log it as done.")
                 }
+                LightSessionSection(
+                    isOn: $isLight, title: "Light day",
+                    planNote: isLightWeek ? PlanPrescription.lightWeekNote : nil,
+                    identifier: "logDay.lightDay"
+                )
             }
             .navigationTitle("Log \(date.weekdayName)")
             .navigationBarTitleDisplayMode(.inline)
@@ -107,6 +123,7 @@ struct LogStrengthDaySheet: View {
             .onAppear {
                 guard !didLoad else { return }
                 didLoad = true
+                isLight = startsLight ?? isLightWeek
                 let loaded = StrengthDayLog.rows(
                     for: slots, in: modelContext, useMetricUnits: useMetricUnits, date: date,
                     firstWeekday: weekStartDay, planWeek: planWeek
@@ -163,7 +180,7 @@ struct LogStrengthDaySheet: View {
     /// Records every ticked row against its card's lift, remembers each
     /// lift's measurement, reports new bests, and dismisses.
     private func save() {
-        let records = StrengthDayLog.makeRecords(rows, date: date, useMetricUnits: useMetricUnits)
+        let records = StrengthDayLog.makeRecords(rows, date: date, isLight: isLight, useMetricUnits: useMetricUnits)
         var bests: [String] = []
         for record in records {
             let row = rows.first(where: { $0.slotID == record.slotID })
@@ -174,7 +191,6 @@ struct LogStrengthDaySheet: View {
             if StrengthPersonalBest.isNewBest(record, previous: previous), let name = row?.name {
                 bests.append(name)
             }
-            record.isLight = isLightWeek
             planWeek?.stamp(record, slot: slots.first { $0.id == record.slotID })
             modelContext.insert(record)
             StrengthLiftRegistry.rememberDefaults(after: record, in: modelContext)

@@ -57,6 +57,9 @@ struct PlanWeekPrescriptionTests {
         #expect(light.target == 230, "base 200 + 3 steps, unchanged by the light week")
         #expect(light.sets == 2 && light.setsCut == 1, "3 sets → 2")
         #expect(light.summary == "2×5 · −1 set")
+        #expect(light.lightNote == "Your plan's light week: 2 sets instead of 3, same target.")
+        #expect(rx("sq", week: 2).lightNote == nil)
+        #expect(PlanPrescription(sets: nil, isLight: true, skipped: false).lightNote == "Your plan's light week: same target, keep it easy.")
         #expect(rx("sq", week: 2).setsCut == 0 && rx("sq", week: 2).summary == "3×5", "a full week cuts nothing")
     }
 

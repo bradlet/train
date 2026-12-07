@@ -287,7 +287,9 @@ struct HomeView: View {
             }
             .background(Color(.systemGroupedBackground))
             .newBestBanner($newBest)
-            .plannedLogToast($plannedLog, onUndo: undoPlannedLog, onAdjust: adjustPlannedLog)
+            .plannedLogToast($plannedLog, onUndo: undoPlannedLog, onAdjust: adjustPlannedLog) { result, light in
+                plannedLog = PlannedDayLogger.setLight(light, for: result, in: modelContext)
+            }
             .navigationTitle("Home")
             .navigationBarTitleDisplayMode(.inline)
             .settingsToolbarButton()
@@ -354,7 +356,8 @@ struct HomeView: View {
                 LogStrengthDaySheet(
                     slots: request.slots,
                     date: request.date,
-                    startTicked: request.startTicked
+                    startTicked: request.startTicked,
+                    startsLight: request.startsLight
                 ) { newBest = NewBestAnnouncement(liftNames: $0) }
             }
             .alert(
@@ -598,7 +601,8 @@ struct HomeView: View {
         logDayRequest = LogStrengthDayRequest(
             slots: result.slotIDs.compactMap { id in allStrengthExercises.first { $0.id == id } },
             date: result.date,
-            startTicked: true
+            startTicked: true,
+            startsLight: result.isLight
         )
     }
 

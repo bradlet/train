@@ -78,4 +78,14 @@ struct StrengthRecordEditorTests {
         #expect(!StrengthRecordEditor.apply(draft, to: record, useMetricUnits: false))
         #expect(record.sets == 4)
     }
+
+    @Test func lightRoundTripsThroughEditing() {
+        let record = StrengthRecord(liftKey: "bench", value: 185, metric: .weight, measurement: .max)
+        var draft = StrengthRecordEditor.draft(for: record, useMetricUnits: false)
+        #expect(!draft.isLight)
+        draft.isLight = true
+        #expect(StrengthRecordEditor.apply(draft, to: record, useMetricUnits: false))
+        #expect(record.isLight)
+        #expect(StrengthRecordEditor.draft(for: record, useMetricUnits: false).isLight, "the edit sheet loads it back")
+    }
 }

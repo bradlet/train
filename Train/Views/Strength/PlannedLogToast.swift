@@ -2,10 +2,11 @@
 //  PlannedLogToast.swift
 //  Train
 //
-//  The "Logged 4 lifts · Undo · Adjust" toast after a one-tap "as planned"
-//  log (#26). Undo removes exactly the records written; Adjust swaps them
-//  for the whole-day sheet, pre-ticked with the same values. The host owns
-//  both actions — this file is presentation only.
+//  The "Logged 4 lifts · 🍃 · Undo · Adjust" toast after a one-tap "as
+//  planned" log (#26). Undo removes exactly the records written; Adjust
+//  swaps them for the whole-day sheet, pre-ticked with the same values; the
+//  leaf marks them a light session (or unmarks them). The host owns every
+//  action — this file is presentation only.
 //
 
 import SwiftUI
@@ -17,12 +18,14 @@ extension View {
     ///   - result: The tap being reported; `nil` hides the toast.
     ///   - onUndo: Removes the tap's records.
     ///   - onAdjust: Replaces the tap's records with the whole-day sheet.
+    ///   - onSetLight: Marks the tap's records light (`true`) or not.
     func plannedLogToast(
         _ result: Binding<PlannedDayLogResult?>,
         onUndo: @escaping (PlannedDayLogResult) -> Void,
-        onAdjust: @escaping (PlannedDayLogResult) -> Void
+        onAdjust: @escaping (PlannedDayLogResult) -> Void,
+        onSetLight: @escaping (PlannedDayLogResult, Bool) -> Void
     ) -> some View {
-        modifier(PlannedLogToastModifier(result: result, onUndo: onUndo, onAdjust: onAdjust))
+        modifier(PlannedLogToastModifier(result: result, onUndo: onUndo, onAdjust: onAdjust, onSetLight: onSetLight))
     }
 }
 
@@ -31,6 +34,7 @@ private struct PlannedLogToastModifier: ViewModifier {
     @Binding var result: PlannedDayLogResult?
     let onUndo: (PlannedDayLogResult) -> Void
     let onAdjust: (PlannedDayLogResult) -> Void
+    let onSetLight: (PlannedDayLogResult, Bool) -> Void
 
     /// Long enough to reach Undo, short enough to get out of the way.
     private static let visibleFor: Duration = .seconds(6)
@@ -60,6 +64,14 @@ private struct PlannedLogToastModifier: ViewModifier {
                 .font(.subheadline.weight(.semibold))
                 .accessibilityIdentifier("plannedLog.message")
             Spacer(minLength: 8)
+            Button {
+                onSetLight(shown, !shown.isLight)
+            } label: {
+                Image(systemName: shown.isLight ? "leaf.fill" : "leaf")
+                    .foregroundStyle(Color.lightSession)
+            }
+            .accessibilityLabel(shown.isLight ? "Light session, tap to unmark" : "Mark Light")
+            .accessibilityIdentifier("plannedLog.light")
             Button("Undo") {
                 result = nil
                 onUndo(shown)

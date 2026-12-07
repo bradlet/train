@@ -36,6 +36,9 @@ public struct StrengthRecordDraft: Equatable {
     public var setsText: String = ""
     /// Optional notes.
     public var notes: String = ""
+    /// Whether the athlete marks this a light session: target nudges
+    /// ignore it, and Progress labels it (TRAINING_PLAN_RESEARCH.md §2.5).
+    public var isLight: Bool = false
 
     /// A blank draft for a metric.
     /// - Parameters:
@@ -178,7 +181,7 @@ public struct StrengthRecordDraft: Equatable {
         case .done: value = nil
         case .value(let parsed): value = parsed
         }
-        return StrengthRecord(
+        let record = StrengthRecord(
             liftKey: liftKey,
             slotID: slotID,
             date: date,
@@ -188,5 +191,7 @@ public struct StrengthRecordDraft: Equatable {
             notes: notes.trimmingCharacters(in: .whitespacesAndNewlines),
             sets: value == nil ? nil : sets
         )
+        record.isLight = isLight
+        return record
     }
 }

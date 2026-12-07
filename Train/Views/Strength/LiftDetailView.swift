@@ -392,6 +392,7 @@ struct EditStrengthRecordSheet: View {
                 } footer: {
                     Text("Leave it blank to keep the session as done without a number.")
                 }
+                LightSessionSection(isOn: $draft.isLight, identifier: "editRecord.lightSession")
                 Section("Notes") {
                     TextField("Optional notes", text: $draft.notes, axis: .vertical)
                         .lineLimit(2...4)
