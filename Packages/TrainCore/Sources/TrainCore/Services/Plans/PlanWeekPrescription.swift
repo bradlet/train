@@ -7,8 +7,10 @@
 //  progression rule, the phase's strength rule (TRAINING_PLANS.md §7) and
 //  any one-week override. The card's stored `targetValue` is the plan's
 //  week-0 target (seeded from the athlete's own records), so editing it
-//  moves every week. Progression only counts full, non-light weeks, so it
-//  freezes through maintenance and light weeks. Steady plans never
+//  moves every week. A light week (planned, or the taper's light day) cuts
+//  one set and keeps the target: coaches deload by volume, not load
+//  (TRAINING_PLAN_RESEARCH.md §2.5). Progression only counts full,
+//  non-light weeks, so it freezes through maintenance and light weeks. Steady plans never
 //  progress on their own: their nudges do that.
 //
 
@@ -20,15 +22,21 @@ public struct PlanPrescription: Equatable {
     public var reps: Int?
     /// Target in the lift's internal unit, or `nil` for a trend-only lift.
     public var target: Double?
-    /// Whether the week is light for this card (targets ×0.9).
+    /// Whether the week is light for this card (one fewer set, same target).
     public var isLight: Bool
     /// Whether the card rests this week.
     public var skipped: Bool
+    /// Sets the light week took off (0 when it isn't light, or when the
+    /// card was already down to one set).
+    public var setsCut: Int = 0
 
-    /// Plan badge text, e.g. "2×5", or `nil` with no sets and reps.
+    /// Plan badge text, e.g. "2×5", or `nil` with no sets and reps. A light
+    /// week that cut a set says so: "2×5 · −1 set".
     public var summary: String? {
         guard let sets, let reps else { return nil }
-        return "\(sets)×\(reps)"
+        let base = "\(sets)×\(reps)"
+        guard isLight, setsCut > 0 else { return base }
+        return "\(base) · −\(setsCut) set\(setsCut == 1 ? "" : "s")"
     }
 
     /// Creates a value from each stored property (the memberwise initializer,
@@ -38,13 +46,15 @@ public struct PlanPrescription: Equatable {
         reps: Int? = nil,
         target: Double? = nil,
         isLight: Bool,
-        skipped: Bool
+        skipped: Bool,
+        setsCut: Int = 0
     ) {
         self.sets = sets
         self.reps = reps
         self.target = target
         self.isLight = isLight
         self.skipped = skipped
+        self.setsCut = setsCut
     }
 }
 
@@ -152,7 +162,8 @@ public struct StrengthPlanWeek: Equatable {
         )
     }
 
-    /// The pure rule: base + progression + phase + light week + override.
+    /// The pure rule: base + progression + phase + light week (one fewer
+    /// set) + override.
     /// - Parameters:
     ///   - item: The preset item.
     ///   - preset: Its preset.
@@ -201,11 +212,15 @@ public struct StrengthPlanWeek: Equatable {
             result.skipped = true
         }
         if !preset.isSteady && preset.isLightWeek(week) { result.isLight = true }
-        if result.isLight {
-            result.target = result.target.map { StrengthTargets.lightTarget($0, metric: metric, useMetricUnits: useMetricUnits) }
+        if result.isLight, let planned = result.sets {
+            // Deload by volume: one fewer set, same target (§2.5).
+            let cut = max(1, planned - 1)
+            result.setsCut = planned - cut
+            result.sets = cut
         }
 
         if let override {
+            if override.sets != nil { result.setsCut = 0 }
             result.sets = override.sets ?? result.sets
             result.reps = override.reps ?? result.reps
             result.target = override.target ?? result.target

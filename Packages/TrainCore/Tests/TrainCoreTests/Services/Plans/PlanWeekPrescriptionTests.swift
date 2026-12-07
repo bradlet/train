@@ -51,15 +51,34 @@ struct PlanWeekPrescriptionTests {
         #expect(rx("sq", week: 1, base: nil).target == nil, "trend-only lifts stay trend-only")
     }
 
-    @Test func lightWeeksScaleTargets() {
+    @Test func lightWeeksDropOneSetAndKeepTheTarget() {
         let light = rx("sq", week: 3)
         #expect(light.isLight)
-        #expect(light.target == 205, "base 200 + 3 steps = 230, ×0.9 = 207 → rounds down to 205")
+        #expect(light.target == 230, "base 200 + 3 steps, unchanged by the light week")
+        #expect(light.sets == 2 && light.setsCut == 1, "3 sets → 2")
+        #expect(light.summary == "2×5 · −1 set")
+        #expect(rx("sq", week: 2).setsCut == 0 && rx("sq", week: 2).summary == "3×5", "a full week cuts nothing")
+    }
+
+    @Test func lightWeeksNeverGoBelowOneSet() {
+        let one = StrengthPlanWeek.prescription(item: item("sq", in: program), preset: program, week: 3, base: 200, sets: 1, reps: 5,
+                                                step: 10, metric: .weight, useMetricUnits: false, override: nil)
+        #expect(one.sets == 1 && one.setsCut == 0 && one.summary == "1×5")
+        var preset = program
+        preset.lightWeeks = [7]
+        let peakLight = rx("sq", week: 6, preset: preset)
+        #expect(peakLight.isLight && peakLight.sets == 1 && peakLight.setsCut == 1, "maintain cuts 3 → 2, the light week 2 → 1")
+    }
+
+    @Test func overridesBeatTheLightCut() {
+        let kept = rx("sq", week: 3, override: PlanOverrideValues(sets: 3, reps: nil, target: nil, skipped: false))
+        #expect(kept.sets == 3 && kept.setsCut == 0 && kept.summary == "3×5")
     }
 
     @Test func taperKeepsOneLightDay() {
         let first = rx("sq", week: 7)
         #expect(first.isLight && !first.skipped)
+        #expect(first.sets == 2 && first.target == 250, "the light day cuts a set, not the weight")
         #expect(rx("rdl", week: 7).skipped, "only the first strength day remains")
     }
 
@@ -79,7 +98,7 @@ struct PlanWeekPrescriptionTests {
         #expect(StrengthPlanWeek.progressionOffset(item: item("sq", in: preset), preset: preset, week: 2, step: 10) == 20)
         #expect(StrengthPlanWeek.progressionOffset(item: item("sq", in: preset), preset: preset, week: 6, step: 10) == 50,
                 "light week 4 and the maintain peak earn nothing")
-        for week in 0..<8 where !rx("sq", week: week).isLight {
+        for week in 0..<8 {
             #expect(rx("sq", week: week, base: 0).target == StrengthPlanWeek.progressionOffset(item: item("sq", in: preset), preset: preset, week: week, step: 10))
         }
         preset.strength!.base[0].progression = ProgressionRule(kind: .wave, weeks: nil, steps: 3)
