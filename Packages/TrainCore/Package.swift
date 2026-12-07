@@ -9,11 +9,17 @@ let package = Package(
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
         .library(name: "TrainCore", targets: ["TrainCore"]),
+        .executable(name: "plan-lint", targets: ["plan-lint"]),
     ],
     targets: [
         .target(
             name: "TrainCore",
             resources: [.process("Resources")]
+        ),
+        // `swift run plan-lint <file>`: validate a plan outside the app.
+        .executableTarget(
+            name: "plan-lint",
+            dependencies: ["TrainCore"]
         ),
         .testTarget(
             name: "TrainCoreTests",
