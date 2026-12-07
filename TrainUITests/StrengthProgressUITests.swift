@@ -34,6 +34,32 @@ final class StrengthProgressUITests: XCTestCase {
         progress.tap()
     }
 
+    /// A session recorded as light is tagged in the Progress list (as the
+    /// latest value) and on Lift detail's session row.
+    @MainActor
+    func testLightSessionShowsInProgress() {
+        let app = launchOnStrength()
+        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Test Lift 1'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        card.tap()
+
+        let toggle = app.switches["recordStrength.lightSession"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "Record Lift offers a light session")
+        if !toggle.isHittable { app.swipeUp() }
+        XCTAssertEqual(toggle.value as? String, "0", "off outside a plan light week")
+        toggle.switches.firstMatch.tap()
+        XCTAssertEqual(toggle.value as? String, "1")
+        app.buttons["recordStrength.save"].tap()
+
+        openProgress(app)
+        let latestLight = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'progress.latestLight.'")).firstMatch
+        XCTAssertTrue(latestLight.waitForExistence(timeout: 5), "the latest value says it was light")
+        app.buttons["strengthProgress.lift.Test Lift 1"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["liftDetail.light"].firstMatch.waitForExistence(timeout: 5),
+                      "the session row carries the Light tag")
+    }
+
     /// The list shows the recorded lift; its detail shows the numbers, and
     /// editing a session updates them.
     @MainActor
