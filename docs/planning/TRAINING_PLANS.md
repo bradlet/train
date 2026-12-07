@@ -108,10 +108,10 @@ classDiagram
 3. **Subtle nudges, never automatic changes.**
    - After the target is met **2 sessions in a row** (default), the card gets a small `↑ 190?` chip. One tap accepts it; a long press offers *Not yet*, which snoozes it for 2 weeks.
    - With a rep range (`3×8–12`): once the athlete records "top of range", the nudge proposes the next weight and resets reps to the bottom. This is double progression without per-set logging.
-   - **Stall nudge:** the same target missed 3 times in a row offers *Take a light week?* or *Drop to 175?*, worded gently.
+   - **Stall nudge:** the same target missed 3 times in a row offers *Drop to 175?*, worded gently. Sessions the athlete marks *Light session* never count toward a stall.
    - Nudges are **dismissible** and appear only on the card and in the record sheet, never as notifications.
 4. **Plan changelog.** Every target change is remembered (`Squat 185 → 190, Nov 3`). The lift's progress chart draws the **target as a step line** behind the recorded points, so the plan's evolution and the results sit in one picture.
-5. **One-off light week.** *Take a light week* applies a temporary override: targets scaled by about 85–90% or one fewer set, records tagged as light. The next week reverts on its own.
+5. **Light sessions, not a one-off light week** (superseded 2026-12-07, see [research §2.5](../research/TRAINING_PLAN_RESEARCH.md#25-deloads)). The manual *Take a light week* toggle was removed. A pre-planned light week belongs to a plan (one fewer set, same target). An easy day the athlete chooses is a *Light session* marked on the record, which nudges ignore.
 
 ## 5. Program mode UX: "a plan with an arc"
 
@@ -191,13 +191,13 @@ stateDiagram-v2
 > 2. **A plan doesn't own the board.** Cards outside a program are extras.
 > 3. **One active cardio track and one active strength track.** A hybrid plan fills both.
 > 4. **Nudge defaults:** met 2 sessions in a row, then +5 lb upper / +10 lb lower (2.5 / 5 kg), +1 rep, +15 s, or the distance stepper's increment. A stall after 3 misses offers one step down, and *Not yet* snoozes for 2 weeks. Not configurable for now.
-> 5. **Light weeks:** targets ×0.9, rounded down to the stepper increment. Presets may override later.
+> 5. **Light weeks:** ~~targets ×0.9~~ → **one fewer set, same target** (2026-12-07, research §2.5).
 > 6. **`ExerciseSeriesSpec` stays** as the "repeat one session" tool.
 >
 > **Built in #20 (steady mode):**
 > - targets on single-lift cards (Edit Plan), recording that starts on the target, and the nudges above
 > - `StrengthTargetChange` as the changelog, drawn as a dashed step line on the lift chart
-> - *Take a Light Week* (board ⋯ menu): records are tagged light and the #19 hints relax
+> - ~~*Take a Light Week* (board ⋯ menu)~~, removed 2026-12-07: plan light weeks and athlete-marked *Light sessions* replace it
 >
 > **Not yet:** double progression (it needs reps recorded with weight) and targets on group cards. Program mode is #33, hybrid plans are #34, and presets are #10.
 
@@ -206,7 +206,7 @@ stateDiagram-v2
 2. **Should a plan own the board?** When a strength program is active, should cards outside the plan be allowed? Proposal: yes, as "extras" that aren't part of the plan.
 3. **Multiple active plans:** limit to one active plan per discipline, or one hybrid plan? Proposal: one active cardio track and one active strength track, which a hybrid plan fills together.
 4. **Nudge thresholds:** are 2 met sessions and +5 lb upper / +10 lb lower (2.5 / 5 kg) the right defaults, and should they be configurable at all?
-5. **Light-week scaling:** cut load (~85–90%), cut volume (one fewer set), or let the preset decide?
+5. ~~**Light-week scaling:** cut load (~85–90%), cut volume (one fewer set), or let the preset decide?~~ Decided 2026-12-07: cut volume (one fewer set), keep the target ([research §2.5](../research/TRAINING_PLAN_RESEARCH.md#25-deloads)).
 6. **Is `ExerciseSeriesSpec` absorbed** into `TrainingPlan` over time, or does it stay as the lightweight "repeat this one session" tool?
 
 ## 10. Iteration 2 decisions (2026-11-30): program mode, library, presets
