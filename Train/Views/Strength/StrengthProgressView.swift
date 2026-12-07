@@ -208,7 +208,12 @@ struct LiftSummaryRow: View {
                 Text(summary.metric.formatted(summary.latestValue, metric: useMetricUnits))
                     .font(.subheadline.weight(.semibold))
                     .monospacedDigit()
-                if let best = summary.bestValue {
+                    .foregroundStyle(summary.latestIsLight ? Color.lightSession : Color.primary)
+                if summary.latestIsLight {
+                    LightTag()
+                        .accessibilityLabel("Latest session was light")
+                        .accessibilityIdentifier("progress.latestLight.\(summary.liftKey)")
+                } else if let best = summary.bestValue {
                     Text("Best \(summary.metric.formatted(best, metric: useMetricUnits))")
                         .font(.caption)
                         .foregroundStyle(.secondary)

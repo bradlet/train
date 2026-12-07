@@ -190,7 +190,7 @@ struct LiftDetailView: View {
                     // history is busy enough with its best markers), and
                     // always on a series' lone session.
                     if line.points.count <= 12 {
-                        ForEach(line.points) { point in
+                        ForEach(line.points.filter { !$0.isLight }) { point in
                             PointMark(
                                 x: .value("Date", point.date),
                                 y: .value("Value", display(point.value))
@@ -198,6 +198,21 @@ struct LiftDetailView: View {
                             .foregroundStyle(by: .value("Measurement", line.label))
                             .symbolSize(line.points.count == 1 ? 60 : 30)
                         }
+                    }
+                    // Light sessions: hollow teal rings at any history
+                    // length, so a dip reads as an easy day by choice.
+                    ForEach(line.points.filter(\.isLight)) { point in
+                        PointMark(
+                            x: .value("Date", point.date),
+                            y: .value("Value", display(point.value))
+                        )
+                        .symbol {
+                            Circle()
+                                .strokeBorder(Color.lightSession, lineWidth: 1.5)
+                                .background(Circle().fill(Color(.systemBackground)))
+                                .frame(width: 9, height: 9)
+                        }
+                        .accessibilityLabel("Light session")
                     }
                     ForEach(line.points.filter(\.isPersonalBest)) { point in
                         PointMark(
@@ -244,6 +259,13 @@ struct LiftDetailView: View {
             }
             .frame(height: points.isEmpty ? 64 : 180)
             .accessibilityIdentifier("liftDetail.chart")
+            if series.contains(where: { $0.points.contains(where: \.isLight) }) {
+                HStack(spacing: 4) {
+                    Circle().strokeBorder(Color.lightSession, lineWidth: 1.5).frame(width: 9, height: 9)
+                    Text("Light session").font(.caption2).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+            }
             if let caption = sparseCaption(valued: points.count, done: doneDates.count, otherMetric: otherMetricCount(metric)) {
                 Text(caption)
                     .font(.caption)
@@ -331,7 +353,12 @@ struct LiftDetailView: View {
     private func recordRow(_ record: StrengthRecord, isBest: Bool) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(Self.dateFormatter.string(from: record.date)).font(.subheadline)
+                HStack(spacing: 6) {
+                    Text(Self.dateFormatter.string(from: record.date)).font(.subheadline)
+                    if record.isLight {
+                        LightTag().accessibilityIdentifier("liftDetail.light")
+                    }
+                }
                 if !record.notes.isEmpty {
                     Text(record.notes).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }

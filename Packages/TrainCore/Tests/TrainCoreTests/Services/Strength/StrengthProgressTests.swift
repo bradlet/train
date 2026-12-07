@@ -122,6 +122,19 @@ struct StrengthProgressTests {
         #expect(StrengthProgress.series([], metric: .weight).isEmpty)
     }
 
+    @Test func aLightLatestSessionIsFlaggedButStillLatest() {
+        let heavy = record(185, day: 1)
+        let light = record(165, day: 2)
+        light.isLight = true
+        let summary = StrengthProgress.summaries(lifts: [], records: [heavy, light]).first
+        #expect(summary?.latestValue == 165, "a light session is still the latest")
+        #expect(summary?.latestIsLight == true)
+        let later = record(190, day: 3)
+        #expect(StrengthProgress.summaries(lifts: [], records: [heavy, light, later]).first?.latestIsLight == false)
+        let points = StrengthProgress.series([heavy, light], metric: .weight).flatMap(\.points)
+        #expect(points.map(\.isLight) == [false, true], "light sessions stay on the line, flagged")
+    }
+
     @Test func timeSeriesIsOneLine() {
         let series = StrengthProgress.series([record("plank", 60, nil, day: 1, metric: .time)], metric: .time)
         #expect(series.count == 1)

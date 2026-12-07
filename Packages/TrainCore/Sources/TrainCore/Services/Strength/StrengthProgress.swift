@@ -24,6 +24,9 @@ public struct LiftSummary: Identifiable, Equatable {
     public let measurement: LiftMeasurement?
     /// The most recent valued record's value in that metric and measurement.
     public let latestValue: Double?
+    /// Whether that latest record was a light session, so a dip reads as
+    /// the athlete's easy day, not a regression.
+    public var latestIsLight: Bool = false
     /// The best value in that metric and measurement.
     public let bestValue: Double?
     /// The most recent record of any kind (a "done" counts).
@@ -51,7 +54,8 @@ public struct LiftSummary: Identifiable, Equatable {
         lastDone: Date,
         recordCount: Int,
         sparkline: [Double],
-        countsTowardTraining: Bool = true
+        countsTowardTraining: Bool = true,
+        latestIsLight: Bool = false
     ) {
         self.liftKey = liftKey
         self.name = name
@@ -64,6 +68,7 @@ public struct LiftSummary: Identifiable, Equatable {
         self.recordCount = recordCount
         self.sparkline = sparkline
         self.countsTowardTraining = countsTowardTraining
+        self.latestIsLight = latestIsLight
     }
 }
 
@@ -74,6 +79,8 @@ public struct LiftChartPoint: Identifiable, Equatable {
     public let value: Double
     /// Whether this record set a new best when it was logged.
     public let isPersonalBest: Bool
+    /// Whether the athlete logged it as a light session (drawn hollow).
+    public var isLight: Bool = false
 
     /// Creates a value from each stored property (the memberwise initializer,
     /// made public for the app).
@@ -81,12 +88,14 @@ public struct LiftChartPoint: Identifiable, Equatable {
         id: UUID,
         date: Date,
         value: Double,
-        isPersonalBest: Bool
+        isPersonalBest: Bool,
+        isLight: Bool = false
     ) {
         self.id = id
         self.date = date
         self.value = value
         self.isPersonalBest = isPersonalBest
+        self.isLight = isLight
     }
 }
 
@@ -152,7 +161,8 @@ public enum StrengthProgress {
                 lastDone: newest.date,
                 recordCount: history.count,
                 sparkline: Array(values.prefix(sparklineLength).reversed()),
-                countsTowardTraining: lift?.countsTowardTraining ?? true
+                countsTowardTraining: lift?.countsTowardTraining ?? true,
+                latestIsLight: matching.first?.isLight ?? false
             )
         }
         .sorted { $0.lastDone > $1.lastDone }
@@ -231,7 +241,7 @@ public enum StrengthProgress {
         return measurements.compactMap { measurement in
             let points = shown
                 .filter { !metric.usesMeasurement || $0.measurement == measurement }
-                .map { LiftChartPoint(id: $0.id, date: $0.date, value: $0.value!, isPersonalBest: bests.contains($0.id)) }
+                .map { LiftChartPoint(id: $0.id, date: $0.date, value: $0.value!, isPersonalBest: bests.contains($0.id), isLight: $0.isLight) }
             return points.isEmpty ? nil : LiftChartSeries(measurement: measurement, points: points)
         }
     }
