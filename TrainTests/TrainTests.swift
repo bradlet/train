@@ -10,6 +10,7 @@ import CoreData
 import Foundation
 import SwiftData
 import SwiftUI
+import UniformTypeIdentifiers
 import AICoachCore
 @testable import Train
 
@@ -1427,6 +1428,22 @@ struct PlanRouterTests {
         #expect(router.tab == .cardio && router.cardioDay == day)
         router.openStrength(on: 3)
         #expect(router.tab == .strength && router.strengthWeekday == 3)
+    }
+
+    @Test func openingAPlanFileShowsTheLibraryOnItsImportPreview() {
+        let router = PlanRouter()
+        router.openStrength(on: 2)
+        let url = URL(fileURLWithPath: "/tmp/Spring Half.trainplan")
+        router.openPlanFile(url)
+        #expect(router.tab == .home)
+        #expect(router.library?.importURL == url)
+        #expect(router.library?.categories.isEmpty == true && router.library?.presetID == nil)
+    }
+
+    @Test func planFileTypeMatchesTheDeclaredExtension() {
+        #expect(UTType.trainPlan.identifier == PlanFile.typeIdentifier)
+        #expect(UTType.trainPlan.conforms(to: .json))
+        #expect(UTType(filenameExtension: PlanFile.fileExtension) == .trainPlan, "Info.plist declares the extension")
     }
 }
 
