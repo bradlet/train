@@ -110,4 +110,95 @@ struct CustomPlanStoreTests {
         #expect(carry.targetValue == 0.05)
         #expect(StrengthLiftRegistry.metric(for: carry, in: context) == .distance)
     }
+
+    // MARK: Importing plan files
+
+    private var dips: LibraryExercise {
+        LibraryExercise(id: "user-dips", name: "Weighted Dips", details: "Lean forward", muscleGroup: .chest,
+                        equipment: "Belt", difficulty: "Building", primaryMetric: .reps)
+    }
+
+    /// A strength plan naming a custom lift and a custom group (whose members include it).
+    private var sharedFile: PlanFile {
+        var preset = PlanFixtures.hybrid
+        preset.strength?.base = [
+            PresetStrengthItem(id: "dips", day: 0, lift: "user-dips", sets: 3, reps: 10, name: "Weighted Dips", metric: .reps),
+            PresetStrengthItem(id: "push", day: 2, group: "user-group-push", sets: 3, reps: 8),
+        ]
+        let group = PlanFileGroup(id: "user-group-push", name: "My Push", pattern: .verticalPush,
+                                  members: [GroupMember(dips), GroupMember(MuscleBalance.bundledLibraryByID["pull-up"]!)])
+        return PlanFile(exportedAt: PlanFixtures.monday, plan: preset, groups: [group], customLifts: [dips])
+    }
+
+    @Test func importAddsThePlanWithItsLiftsAndGroupsWithoutApplyingIt() throws {
+        let context = context()
+        let plan = CustomPlanStore.importPlan(sharedFile, in: context, now: PlanFixtures.monday)
+        #expect(plan.kind == .custom && plan.name == "Fixture Hybrid")
+        #expect(plan.sourcePresetID == "fixture-hybrid", "a shared built-in remembers where it came from")
+        let preset = try #require(plan.preset)
+        #expect(preset.id == plan.presetID)
+        #expect(preset.strength?.base.map(\.lift) == ["user-dips", nil])
+        #expect(preset.strength?.base.map(\.group) == [nil, "user-group-push"])
+
+        let lift = try #require(try context.fetch(FetchDescriptor<UserLibraryExercise>()).first)
+        #expect(lift.id == "user-dips" && lift.name == "Weighted Dips" && lift.primaryMetric == .reps && lift.details == "Lean forward")
+        let group = try #require(StrengthSlotResolver.groups(in: context)["user-group-push"])
+        #expect(group.name == "My Push" && group.members.map(\.libraryID) == ["user-dips", "pull-up"])
+
+        #expect(try context.fetch(FetchDescriptor<Exercise>()).isEmpty, "importing never applies")
+        #expect(try context.fetch(FetchDescriptor<StrengthExercise>()).isEmpty)
+        #expect(try context.fetch(FetchDescriptor<TrainingPlan>()).isEmpty)
+    }
+
+    @Test func reimportingNeverDuplicatesLiftsOrGroups() throws {
+        let context = context()
+        CustomPlanStore.importPlan(sharedFile, in: context)
+        CustomPlanStore.importPlan(sharedFile, in: context)
+        #expect(try context.fetch(FetchDescriptor<CustomPlan>()).count == 2, "each import is its own plan")
+        #expect(try context.fetch(FetchDescriptor<UserLibraryExercise>()).count == 1)
+        #expect(try context.fetch(FetchDescriptor<UserMovementGroup>()).count == 1)
+    }
+
+    @Test func importUsesTheAthletesOwnLiftsAndGroupsByName() throws {
+        let context = context()
+        let mine = UserLibraryExercise(name: "weighted dips ", muscleGroup: .chest, primaryMetric: .reps)
+        context.insert(mine)
+        let myGroup = MovementGroup(id: "user-group-mine", name: "My Push", members: [GroupMember(mine.libraryEntry)])
+        MovementGroupStore.save(myGroup, in: context)
+
+        let preset = try #require(CustomPlanStore.importPlan(sharedFile, in: context).preset)
+        #expect(preset.strength?.base.map(\.lift) == [mine.id, nil], "the plan points at the athlete's lift")
+        #expect(preset.strength?.base.map(\.group) == [nil, "user-group-mine"], "and at their group")
+        #expect(try context.fetch(FetchDescriptor<UserLibraryExercise>()).count == 1)
+        #expect(try context.fetch(FetchDescriptor<UserMovementGroup>()).count == 1)
+    }
+
+    @Test func snapshotSharedAndImportedOnAnotherDeviceRestoresTheSameSchedule() throws {
+        // Device A: a session and a card on a custom lift, snapshotted and exported.
+        let a = context()
+        a.insert(Exercise(name: "Tempo", type: .tempoRun, durationSeconds: 1_800, distanceMiles: 0, notes: "steady",
+                          date: PlanFixtures.day(3), isKeyWorkout: true))
+        let entry = UserLibraryExercise(name: "Weighted Dips", muscleGroup: .chest, primaryMetric: .reps)
+        a.insert(entry)
+        let card = StrengthExercise(name: "Weighted Dips", libraryExerciseID: entry.id, muscleGroup: .chest, weekdayIndex: 4,
+                                    plannedSets: 3, plannedReps: 10)
+        a.insert(card)
+        StrengthLiftRegistry.findOrCreate(for: card, metric: .reps, in: a)
+        let snapshot = try #require(ScheduleSnapshot.save(disciplines: [.cardio, .strength], spanStart: PlanFixtures.monday,
+                                                          weeks: 1, firstWeekday: 2, in: a, now: PlanFixtures.monday))
+        let data = try PlanFile.make(try #require(snapshot.preset), in: a, now: PlanFixtures.monday).encoded()
+
+        // Device B: import the bytes and lay the plan down in the same week.
+        let b = context()
+        let imported = CustomPlanStore.importPlan(try PlanFile.decode(data).file, in: b)
+        let outcome = ScheduleBackup.restore(try #require(imported.preset), startDate: PlanFixtures.monday, firstWeekday: 2, in: b)
+        #expect(outcome.sessionsAdded == 1 && outcome.cardsAdded == ["Weighted Dips"])
+        let session = try #require(try b.fetch(FetchDescriptor<Exercise>()).first)
+        #expect(session.date == PlanFixtures.day(3) && session.type == .tempoRun && session.durationSeconds == 1_800)
+        #expect(session.isKeyWorkout && session.notes == "steady")
+        let restored = try #require(try b.fetch(FetchDescriptor<StrengthExercise>()).first)
+        #expect(restored.libraryExerciseID == entry.id && restored.weekdayIndex == 4)
+        #expect(restored.plannedSets == 3 && restored.plannedReps == 10)
+        #expect(try b.fetch(FetchDescriptor<UserLibraryExercise>()).map(\.id) == [entry.id], "the custom lift came along")
+    }
 }
