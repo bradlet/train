@@ -1,6 +1,6 @@
 # Training Plan Research: Endurance, Strength and Hybrid
 
-> Status: **living reference** for athletic-training evidence. Started for #10 (2026-11-30), last extended 2026-12-07 (cutback weeks and deloads). It informs the bundled presets in `Packages/TrainCore/Sources/TrainCore/Resources/plan-*.json`, the `PresetHallmarks` lint (§4) and any feature that prescribes training (light weeks, targets, placement).
+> Status: **living reference** for athletic-training evidence. Started for #10 (2026-11-30), last extended 2026-12-08 (aerobic base at low volume, trained-lifter volume and frequency, time-efficient sessions, exercise selection, targeted injury prevention). It informs the bundled presets in `Packages/TrainCore/Sources/TrainCore/Resources/plan-*.json`, the `PresetHallmarks` lint (§4) and any feature that prescribes training (light weeks, targets, placement).
 > **Keep adding to it.** When research is done for a training feature, put the findings here, under the section they belong to, with a **For Train:** line on what we decided, and add each source to §6. Prefer meta-analyses, trials and position stands, and label coach consensus and practitioner sources as such.
 > Every claim links to its source. Book summaries describe the books' **principles** in our own words. The presets are **original plans built on those principles, never copies** of the published schedules.
 > Evidence strength varies. Each section says when a guideline is coaching practice rather than a trial result.
@@ -86,6 +86,13 @@ Hansons calls its key days "something of substance" (speed, strength and tempo).
 - A 2023 meta-analysis limited to endurance athletes agrees: a taper of 21 days or less with a progressive 41–60 % volume reduction ([Wang et al. 2023, *PLoS One*](https://pmc.ncbi.nlm.nih.gov/articles/PMC10171681/)).
 - Shorter races need shorter tapers: about a week for 5K/10K, one to two for a half, two to three for a marathon, as in the books' plans.
 
+### 1.8 Building an aerobic base at low-to-moderate volume
+For a recreational runner with no race on the calendar, the question is what moves aerobic fitness most when sessions are capped at 30–40 minutes.
+- **Volume is the strongest marker.** In a prospective cohort of about 1,000 recreational runners, low weekly volume (<40 km/wk) went with slower marathon times and high volume (>65 km/wk) with faster ones. For the half, >32 km/wk and a long run over 21 km went with faster times. Neither was linked to more injuries ([Fokkema et al. 2020, *Scand J Med Sci Sports*](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7496388/)). This is **observational**: fitter runners may simply train more.
+- In 494 male marathon finishers, **monthly volume** was the strongest predictor of marathon time. Volume mattered mainly once the distance per run passed a certain length, so many very short runs count for less than the total suggests ([Hokkaido Marathon study, PubMed 36207466](https://pubmed.ncbi.nlm.nih.gov/36207466/)). Also observational.
+- **Keep it mostly easy.** Over 5 months, sub-elite runners randomised to about 80 % low-intensity training improved a 10.4 km race more than runners doing about 67 % low and 25 % moderate, with the same amount of hard work in both groups (trial, n = 12) ([Esteve-Lanao et al. 2007, *JSCR*](https://doi.org/10.1519/R-19725.1)). A review found no convincing evidence that adding more high-intensity work to an established base improves long-term performance ([Seiler 2010, *IJSPP*](https://pubmed.ncbi.nlm.nih.gov/20861519/)).
+- **For Train:** a base-building preset grows **easy time** first. Runs get longer on days without lifting, and a weekend easy run (later a long run) is added before any second key session. There is one ⚡ session a week (threshold), and strides are optional. These fit §1.2 and H6.
+
 ---
 
 ## 2. Strength training
@@ -154,6 +161,26 @@ For powerlifters:
   - The manual "Take a Light Week" toggle is removed. A pre-planned light week belongs to a plan, where it lines up with the cardio cutback.
   - An autoregulated easy day is something the athlete marks on the session they recorded. It is tagged light, so target nudges ignore it.
 
+### 2.6 Weekly volume and frequency for trained lifters
+- **Weekly volume matters more than frequency.** A narrative review for time-limited trainees recommends **at least 4 hard sets per muscle a week** in the 6–15 RM range, and puts weekly volume ahead of frequency ([Iversen et al. 2021, *Sports Med.*](https://pmc.ncbi.nlm.nih.gov/articles/PMC8449772/)). Muscle growth rises with weekly sets (§2.2).
+- **Strength:** when volume is equated, training frequency had no significant effect on strength gains. Higher frequency helped only because it allowed more volume ([Grgic et al. 2018, *Sports Med.*](https://pubmed.ncbi.nlm.nih.gov/29470825/); [Ralston et al. 2018, *Sports Med. Open*](https://pmc.ncbi.nlm.nih.gov/articles/PMC6081873/)).
+- **The newest meta-regressions** (67 studies) find volume and frequency affect hypertrophy and strength differently. Strength shows sharper diminishing returns to volume, and **only strength** shows a consistent benefit from higher frequency ([Pelland et al. 2026, *Sports Med.*](https://doi.org/10.1007/s40279-025-02344-w); [preprint](https://sportrxiv.org/index.php/server/preprint/view/460)).
+- **Maintenance is cheap.** After 16 weeks of training, one-third of the original weekly volume kept muscle size in young adults for 32 weeks, and strength was largely kept even with no training (trial) ([Bickel et al. 2011, *MSSE*](https://pubmed.ncbi.nlm.nih.gov/21131862/)).
+- **Effort:** hypertrophy improved the closer sets were taken to failure, while strength gains were similar across reps-in-reserve ranges (exploratory meta-regression, RIR estimated) ([Robinson et al. 2024, *Sports Med.*](https://doi.org/10.1007/s40279-024-02069-2)).
+- **For Train:** a muscle trained once a week isn't wrong in itself. The thing to check is **weekly hard sets per region**, and a second exposure is mainly a way to fit those sets into short sessions (and helps strength a little). A plan audit counts direct sets per region per week. Below about 4 is flagged as too little to build on, and is acceptable only for maintenance.
+
+### 2.7 Time-efficient sessions
+- **Supersets** cut session time while keeping total reps and volume load about the same (meta-analysis). **Antagonist pairs** (e.g. press + row) allowed *more* reps than traditional sets. Same-muscle pairs reduced volume load. Supersets feel harder (higher RPE) ([Zhang, Weakley et al. 2025, *Sports Med.*](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12011898/); [Robbins et al. 2010, review](https://pubmed.ncbi.nlm.nih.gov/20733520/)).
+- Supersets, drop sets and rest-pause can roughly halve session time at similar volume. Warm-ups can be limited to sets specific to the exercise, and multi-joint lifts give the most per set ([Iversen et al. 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8449772/)).
+- **For Train:** time-capped presets pair antagonists (push + pull, quads + hamstrings) and say so in the card notes. A session's length is estimated as sets × (≈45 s work + rest). With antagonist pairs, rest is counted once per pair. The estimate is checked against the persona's cap.
+
+### 2.8 Exercise selection: are "advanced" movements needed?
+- **Machines vs free weights:** across 13 studies (1,016 people), direct comparisons found **no difference** in strength, jump or hypertrophy. Each modality did better on tests in its own modality, so specificity matters ([Haugen et al. 2023, *BMC Sports Sci Med Rehabil*](https://pmc.ncbi.nlm.nih.gov/articles/PMC10426227/)).
+- **Variation:** *systematic* exercise variation can help regional hypertrophy and dynamic strength, but excessive or random rotation and redundant exercises may compromise gains ([Kassiano et al. 2022, *JSCR*](https://pubmed.ncbi.nlm.nih.gov/35438660/)).
+- **Training status** isn't defined by exercise complexity. Proposed models classify lifters (beginner → highly advanced) from training history, continuity and strength levels ([Santos Junior et al. 2021, *Strength Cond J*](https://www.researchgate.net/profile/Evaldo-Junior-3/publication/349287497_Classification_and_Determination_Model_of_Resistance_Training_Status/links/6029329b299bf1cc26c4894e/Classification-and-Determination-Model-of-Resistance-Training-Status.pdf)).
+- Olympic lifts and their derivatives serve **power and rate of force development** (§2.4). They aren't needed for strength, size or running economy, which heavy basic lifts improve (§3.3).
+- **For Train:** a preset's level describes its volume, progression and structure, not exotic movements. A "challenging" plan can be built from basic dumbbell and machine lifts. Group rotation (#24) should be systematic: one slot, close variants, held across a block.
+
 ---
 
 ## 3. Hybrid (concurrent) training
@@ -196,6 +223,17 @@ flowchart TB
 - **Mortality:** muscle-strengthening activity was associated with 10–17 % lower all-cause and cardiovascular mortality, with the most benefit around 30–60 min/week. Combined with aerobic activity it was associated with **40 % lower all-cause mortality** ([Momma et al. 2022, *BJSM*](https://pubmed.ncbi.nlm.nih.gov/35228201/)).
 - **Guidelines:** WHO recommends 150–300 min of moderate aerobic activity **plus muscle-strengthening on 2 or more days a week** for all adults ([Bull et al. 2020, WHO guidelines](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7719906/)).
 - **For Train:** this is the evidence under the product vision. Every endurance preset's page points to a strength pairing, and every hybrid and strength preset has at least two lift days a week.
+
+### 3.6 Targeted injury prevention: what the evidence does and doesn't support
+- **General strength training is dose-dependent.** Across six trials (7,738 participants), strength training cut injuries to about a third (RR 0.338). In an exploratory analysis, more volume meant fewer injuries ([Lauersen et al. 2018, *BJSM*](https://pubmed.ncbi.nlm.nih.gov/30131332/)).
+- **Shoulders:** a 10-minute programme (internal-rotation mobility, external-rotation strength, scapular strength) done 3× a week in the warm-up cut shoulder problems by 28 % in 660 elite handball players (cluster RCT) ([Andersson et al. 2017, *BJSM*](https://bjsm.bmj.com/content/51/14/1073)). That trial covered **throwing athletes**, so applying it to lifters is an **extrapolation**. For people who already have rotator-cuff-related shoulder pain, exercise therapy reliably reduces pain and improves function, with low certainty about which type or load is best ([Specific modes of exercise for RCRSP, 2025 meta-analysis](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12011739/)).
+- **Hamstrings:** programmes including the Nordic hamstring exercise roughly halved hamstring injuries (RR 0.49, 15 studies, mostly field sports with sprinting) ([van Dyk et al. 2019, *BJSM*](https://bjsm.bmj.com/content/53/21/1362)). Evidence for distance runners specifically is lacking.
+- **Runners:** across nine RCTs in endurance runners, exercise-based prevention programmes **did not** reduce injury risk or rate versus running alone. A post hoc analysis suggests supervised programmes, with better compliance, did reduce risk; seven of the nine studies were low quality ([Wu et al. 2024, *Sports Med.*](https://pmc.ncbi.nlm.nih.gov/articles/PMC11127851/)). Calf and soleus strength work for runners is **coach consensus**, supported only by observational links between weakness and Achilles tendinopathy or MTSS.
+- **Low back:** for chronic low back pain, resistance training ranked high for function, alongside Pilates and motor-control work (network meta-analysis, **low-quality evidence**; the journal later published an expression of concern) ([Owen et al. 2020, *BJSM*](https://pubmed.ncbi.nlm.nih.gov/31666220/)). A second network meta-analysis didn't single out resistance training ([2021, *J Physiother*](https://pubmed.ncbi.nlm.nih.gov/34538747/)). Exercise helps, but no particular hinge variant is proven best or worst. Avoiding the deadlift is a valid athlete preference, not something the evidence demands.
+- **For Train:** prevention comes mainly from **enough total strength volume, done consistently** (Lauersen). Specific "prehab" items are cheap insurance, labelled by how strong their evidence is:
+  - Shoulder external-rotation and scapular work in any plan with ≥6 weekly pressing sets: extrapolated trial.
+  - Posterior-chain work (hamstrings or hip extension) in runner hybrids: field-sport trials.
+  - Calf work in runner hybrids: coach consensus.
 
 ---
 
@@ -282,6 +320,10 @@ How the evidence lands in the presets:
 - Aubry et al. (2014). Functional overreaching: the key to peak performance during the taper? *MSSE.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/25134000/)
 - Functional overreaching in endurance athletes: a necessity or cause for concern? (2020). *Sports Med.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/32064575/)
 - Practitioner sources on cutback weeks: [RunnersConnect](https://runnersconnect.net/why-planned-down-weeks-are-important/), [USA Triathlon](https://usatriathlon.org/articles/training-tips/the-importance-of-recovery-weeks-and-rest-days)
+- Fokkema et al. (2020). Training for a (half-)marathon: training volume and longest endurance run related to performance and running injuries. *Scand J Med Sci Sports.* [PMC](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7496388/)
+- Interactions between monthly training volume, frequency and running distance per workout on marathon time (Hokkaido Marathon). [PubMed](https://pubmed.ncbi.nlm.nih.gov/36207466/)
+- Esteve-Lanao, Foster, Seiler & Lucía (2007). Impact of training intensity distribution on performance in endurance athletes. *JSCR.* [DOI](https://doi.org/10.1519/R-19725.1)
+- Seiler (2010). What is best practice for training intensity and duration distribution in endurance athletes? *IJSPP.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/20861519/)
 - Long-run share discussions: [Outside](https://www.outsideonline.com/health/running/training-advice/running-101/mastering-the-long-run/?scope=anon), [Strength Running](https://strengthrunning.com/2016/02/how-long-should-my-long-run-be-relative-to-my-weekly-mileage/), [BeginnerTriathlete](https://beginnertriathlete.com/discussion/forums/thread-view.asp?tid=107410)
 
 **Strength**
@@ -299,6 +341,17 @@ How the evidence lands in the presets:
 - Coleman et al. (2024). Gaining more from doing less? The effects of a one-week deload period during supervised resistance training. *PeerJ.* [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC10809978/)
 - Effects of deloading periods in resistance training on muscular strength and hypertrophy (registered trial). [NCT06825052](https://clinicaltrials.gov/study/NCT06825052)
 - Hickmott et al. (2022). The effect of load and volume autoregulation on muscular strength and hypertrophy: a meta-analysis. *Sports Med. Open.* [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC8762534)
+- Iversen, Norum, Schoenfeld & Fimland (2021). No time to lift? Designing time-efficient training programs for strength and hypertrophy: a narrative review. *Sports Med.* [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC8449772/)
+- Grgic et al. (2018). Effect of resistance training frequency on gains in muscular strength: a systematic review and meta-analysis. *Sports Med.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/29470825/)
+- Ralston et al. (2018). Weekly training frequency effects on strength gain: a meta-analysis. *Sports Med. Open.* [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC6081873/)
+- Pelland, Remmert, Robinson, Hinson & Zourdos (2026). The resistance training dose response: meta-regressions exploring the effects of weekly volume and frequency on muscle hypertrophy and strength gain. *Sports Med.* 56(2). [DOI](https://doi.org/10.1007/s40279-025-02344-w) · [Preprint](https://sportrxiv.org/index.php/server/preprint/view/460)
+- Bickel, Cross & Bamman (2011). Exercise dosing to retain resistance training adaptations in young and older adults. *MSSE.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/21131862/)
+- Robinson et al. (2024). Exploring the dose–response relationship between estimated resistance training proximity to failure, strength gain, and muscle hypertrophy. *Sports Med.* [DOI](https://doi.org/10.1007/s40279-024-02069-2)
+- Zhang, Weakley et al. (2025). Superset versus traditional resistance training prescriptions: a systematic review and meta-analysis. *Sports Med.* [PMC](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12011898/)
+- Robbins, Young & Behm (2010). Agonist–antagonist paired set resistance training: a brief review. *JSCR.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/20733520/)
+- Haugen et al. (2023). Effect of free-weight vs. machine-based strength training on maximal strength, hypertrophy and jump performance. *BMC Sports Sci Med Rehabil.* [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC10426227/)
+- Kassiano et al. (2022). Does varying resistance exercises promote superior muscle hypertrophy and strength gains? *JSCR.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/35438660/)
+- Santos Junior et al. (2021). Classification and determination model of resistance training status. *Strength Cond J.* [PDF](https://www.researchgate.net/profile/Evaldo-Junior-3/publication/349287497_Classification_and_Determination_Model_of_Resistance_Training_Status/links/6029329b299bf1cc26c4894e/Classification-and-Determination-Model-of-Resistance-Training-Status.pdf)
 - Suchomel, Comfort & Stone (2015). Weightlifting pulling derivatives. *Sports Med.* [PDF](https://link.springer.com/content/pdf/10.1007%2Fs40279-015-0314-y.pdf)
 - NSCA. Weightlifting for sports performance (position statement). [PDF](https://dxpprod.nsca.com/globalassets/about/position-statements/weighlifting-for-sports-performance.pdf)
 - Practitioner sources on weightlifting frequency: [BarBend](https://barbend.com/weightlifting-frequency), [Lift Vault](https://liftvault.com/programs/olympic/); novice LP summary: [Barbell Logic](https://barbell-logic.com/starting-strength-novice-linear-progression/)
@@ -317,3 +370,10 @@ How the evidence lands in the presets:
 - Lauersen, Bertelsen & Andersen (2014). Exercise interventions to prevent sports injuries. *BJSM.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/24100287/)
 - Momma et al. (2022). Muscle-strengthening activities and mortality: a meta-analysis. *BJSM.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/35228201/)
 - Bull et al. (2020). WHO 2020 guidelines on physical activity and sedentary behaviour. *BJSM.* [PMC](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7719906/)
+- Lauersen, Andersen & Andersen (2018). Strength training as superior, dose-dependent and safe prevention of acute and overuse sports injuries. *BJSM.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/30131332/)
+- Andersson, Bahr, Clarsen & Myklebust (2017). Preventing overuse shoulder injuries among throwing athletes: a cluster-randomised controlled trial in 660 elite handball players. *BJSM.* [Article](https://bjsm.bmj.com/content/51/14/1073)
+- Specific modes of exercise to improve rotator cuff-related shoulder pain: systematic review and meta-analysis (2025). [PMC](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12011739/)
+- van Dyk, Behan & Whiteley (2019). Including the Nordic hamstring exercise in injury prevention programmes halves the rate of hamstring injuries. *BJSM.* [Article](https://bjsm.bmj.com/content/53/21/1362)
+- Wu et al. (2024). Do exercise-based prevention programs reduce injury in endurance runners? A systematic review and meta-analysis. *Sports Med.* [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC11127851/)
+- Owen et al. (2020). Which specific modes of exercise training are most effective for treating low back pain? Network meta-analysis. *BJSM* (expression of concern published). [PubMed](https://pubmed.ncbi.nlm.nih.gov/31666220/)
+- Some types of exercise are more effective than others in people with chronic low back pain: a network meta-analysis (2021). *J Physiother.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/34538747/)
