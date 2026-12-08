@@ -170,6 +170,37 @@ enum UITestFixtures {
         try? context.save()
     }
 
+    /// Launch argument (with `-uiTestSeed`) that applies a phased custom
+    /// strength plan whose Build phase starts this week.
+    static let phasedPlanArgument = "-uiTestPhasedPlan"
+
+    /// Applies a two-phase custom plan that started last week (Base, then
+    /// Build from this week): Goblet Squat runs throughout, Deadlift only
+    /// in Build, both on today. Deadlift was parked when the plan started
+    /// and now waits to be added.
+    static func seedPhasedPlan(into container: ModelContainer) {
+        let context = container.mainContext
+        let lastWeek = PlanCalendar.adding(days: -7, to: Date())
+        let preset = PlanPreset(
+            schemaVersion: PlanPreset.currentSchemaVersion, id: PlanPreset.customIDPrefix + "phased-fixture",
+            version: 1, name: "Phased Fixture", persona: "", disciplines: [.strength], level: .foundational,
+            prerequisites: [], tagline: "", summary: "", goodFit: [], notFor: [],
+            anchor: .start, lengthWeeks: 4,
+            phases: [PlanPhase(name: .base, weeks: [1, 1]), PlanPhase(name: .build, weeks: [2, 4])],
+            strength: PresetStrength(base: [
+                PresetStrengthItem(id: "squat", day: 0, lift: "goblet-squat", sets: 3, reps: 10, name: "Goblet Squat"),
+                PresetStrengthItem(id: "deadlift", day: 0, lift: "conventional-deadlift", sets: 3, reps: 5,
+                                   name: "Conventional Deadlift", phases: [1]),
+            ])
+        )
+        let parameters = PlanParameters(startDate: lastWeek, raceDate: nil, longRunWeekday: nil, firstWeekday: Calendar.current.firstWeekday)
+        guard let outcome = try? PlanApplier.apply(preset, parameters: parameters, in: context, now: lastWeek) else { return }
+        let planID = outcome.plan.id
+        let cards = (try? context.fetch(FetchDescriptor<StrengthExercise>(predicate: #Predicate { $0.planID == planID }))) ?? []
+        for card in cards { card.weekdayIndex = Date().weekdayIndex }
+        try? context.save()
+    }
+
     /// Launch argument (with `-uiTestSeed`) that adds long run history for
     /// the Progress charts' 1Y and All scales (#31).
     static let chartHistoryArgument = "-uiTestChartHistory"

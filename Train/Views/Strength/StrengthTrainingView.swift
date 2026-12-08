@@ -21,6 +21,8 @@ struct StrengthTrainingView: View {
     @Environment(\.useMetricUnits) private var useMetricUnits
     @Environment(\.isLightWeek) private var isLightWeek
     @Environment(\.strengthPlanWeek) private var planWeek
+    /// The week that places phase-scoped plan lifts (`PlanPhaseBoard`).
+    @Environment(\.strengthPhaseWeek) private var phaseWeek
     @Query private var allExercises: [StrengthExercise]
     @Query private var allRecords: [StrengthRecord]
     @Query(sort: \UserMovementGroup.createdAt) private var userGroups: [UserMovementGroup]
@@ -73,6 +75,8 @@ struct StrengthTrainingView: View {
         let conflicts = visibleConflicts(groups: groups, cardio: cardio)
         let targets = cardTargets(groups: groups)
         let metrics = StrengthLiftRegistry.cardMetrics(allExercises, members: assignments.mapValues(\.member), lifts: lifts)
+        let waiting = PlanPhaseBoard.waiting(allExercises, planWeek: phaseWeek)
+        let waitingIDs = Set(waiting.map(\.id))
         VStack(spacing: 0) {
             if let plan = PlanApplier.activePlan(for: .strength, in: plans) {
                 ActivePlanHeader(
@@ -83,7 +87,21 @@ struct StrengthTrainingView: View {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 4)
             }
-            dayStrip(cardio: cardio)
+            dayStrip(cardio: cardio, waiting: waiting)
+            if let message = PlanPhaseBoard.waitingMessage(count: waiting.count, planWeek: phaseWeek) {
+                PlanPhaseWaitingBanner(
+                    message: message,
+                    showsReview: waiting.contains { $0.weekdayIndex != selectedDay },
+                    onAddAll: { addFromPlan(waiting) },
+                    onReview: {
+                        if let day = waiting.first(where: { $0.weekdayIndex >= selectedDay })?.weekdayIndex ?? waiting.first?.weekdayIndex {
+                            withAnimation { selectedDay = day }
+                        }
+                    }
+                )
+                .padding(.horizontal, 12)
+                .padding(.bottom, 4)
+            }
             if isLightWeek {
                 PlanLightWeekBanner()
                     .padding(.horizontal, 12)
@@ -136,6 +154,9 @@ struct StrengthTrainingView: View {
                             )
                         },
                         asPlanned: asPlannedAction(for: dayIndex),
+                        waitingIDs: waitingIDs,
+                        waitingLabel: PlanPhaseBoard.waitingLabel(planWeek: phaseWeek),
+                        onAddFromPlan: { addFromPlan([$0]) },
                         onDrop: { id, offloaded, target in
                             handleDrop(id: id, day: dayIndex, offloaded: offloaded, target: target)
                         },
@@ -333,10 +354,11 @@ struct StrengthTrainingView: View {
     /// target, so a card can be dragged onto a chip to move it to that day,
     /// and shows that day's cardio (⚡ key, • easy) so strength is planned
     /// around the runs (#25).
-    private func dayStrip(cardio: [CardioDayClass]) -> some View {
-        HStack(spacing: 4) {
+    private func dayStrip(cardio: [CardioDayClass], waiting: [StrengthExercise]) -> some View {
+        let waitingDays = Set(waiting.map(\.weekdayIndex))
+        return HStack(spacing: 4) {
             ForEach(0..<7, id: \.self) { dayIndex in
-                dayChip(dayIndex, cardio: cardio[dayIndex])
+                dayChip(dayIndex, cardio: cardio[dayIndex], hasWaiting: waitingDays.contains(dayIndex))
             }
         }
         .padding(.horizontal, 12)
@@ -344,7 +366,7 @@ struct StrengthTrainingView: View {
     }
 
     /// One day chip with the short weekday name and planned-exercise count.
-    private func dayChip(_ dayIndex: Int, cardio: CardioDayClass) -> some View {
+    private func dayChip(_ dayIndex: Int, cardio: CardioDayClass, hasWaiting: Bool) -> some View {
         let isSelected = selectedDay == dayIndex
         let isToday = Date().weekdayIndex == dayIndex
         let count = StrengthBoardPlanner.lane(allExercises, day: dayIndex, offloaded: false).count
@@ -361,6 +383,16 @@ struct StrengthTrainingView: View {
                     .font(.system(size: 9, weight: .bold))
                     .foregroundStyle(cardio == .key ? Color.orange : (isSelected ? Color.white.opacity(0.8) : Color.secondary))
                     .accessibilityHidden(true)
+            }
+            .overlay(alignment: .topLeading) {
+                // A plan lift whose phase started waits on this day.
+                if hasWaiting {
+                    Circle()
+                        .fill(isSelected ? Color.white : Color.accentColor)
+                        .frame(width: 6, height: 6)
+                        .padding(4)
+                        .accessibilityHidden(true)
+                }
             }
             .overlay(alignment: .topTrailing) {
                 if isPinned(dayIndex) {
@@ -380,7 +412,10 @@ struct StrengthTrainingView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("strength.dayChip.\(dayIndex)")
-        .accessibilityValue(cardio == .key ? "Key workout day" : cardio == .easy ? "Easy cardio" : "")
+        .accessibilityValue([
+            cardio == .key ? "Key workout day" : cardio == .easy ? "Easy cardio" : "",
+            hasWaiting ? "Plan lift ready to add" : "",
+        ].filter { !$0.isEmpty }.joined(separator: ", "))
         .contextMenu {
             Button {
                 togglePin(dayIndex)
@@ -516,6 +551,14 @@ struct StrengthTrainingView: View {
         guard let moving = allExercises.first(where: { $0.id == id }) else { return }
         withAnimation {
             StrengthBoardPlanner.move(moving, toDay: day, offloaded: offloaded, before: target, in: allExercises)
+            PlanPhaseBoard.settle(moving, planWeek: phaseWeek)
+        }
+    }
+
+    /// Adds waiting plan lifts to their days' active lanes.
+    private func addFromPlan(_ cards: [StrengthExercise]) {
+        withAnimation {
+            for card in cards { PlanPhaseBoard.add(card, in: allExercises, planWeek: phaseWeek) }
         }
     }
 
@@ -525,7 +568,48 @@ struct StrengthTrainingView: View {
     private func moveToDay(_ exercise: StrengthExercise, day: Int) {
         withAnimation {
             StrengthBoardPlanner.move(exercise, toDay: day, offloaded: false, before: nil, in: allExercises)
+            PlanPhaseBoard.settle(exercise, planWeek: phaseWeek)
         }
+    }
+}
+
+/// "Build starts: 2 lifts are ready to add", with Add All and, when some
+/// wait on other days, Review (shows the next such day).
+private struct PlanPhaseWaitingBanner: View {
+    let message: String
+    let showsReview: Bool
+    let onAddAll: () -> Void
+    let onReview: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "sparkles")
+                .font(.title3)
+                .foregroundStyle(Color.accentColor)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(message)
+                    .font(.subheadline.weight(.semibold))
+                Text("They're in Offloaded until you add them.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            if showsReview {
+                Button("Review", action: onReview)
+                    .font(.caption.weight(.semibold))
+                    .accessibilityIdentifier("strength.phaseWaiting.review")
+            }
+            Button("Add All", action: onAddAll)
+                .font(.caption.weight(.semibold))
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.small)
+                .accessibilityIdentifier("strength.phaseWaiting.addAll")
+        }
+        .padding(10)
+        .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("strength.phaseWaiting")
     }
 }
 

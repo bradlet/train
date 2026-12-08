@@ -278,7 +278,10 @@ Built-in presets are **immutable**: bundled JSON that nothing writes. The athlet
 
   Both fields are keyed by **phase index**, because two phases can share a kind. Only `CustomPlanDraft` writes them, and it re-indexes when a phase is removed. `StrengthPlanWeek` applies a phase's sets × reps before progression, the phase rule, the light week and overrides.
   - **On the board**, a lift outside this week's phase waits in its day's **offloaded** section with a "Joins wk N · Phase" badge (`StrengthPlanWeek.joinsLabel`). The badge shows even before the plan starts (`StrengthPlanWeek.phaseWeek`).
-  - **Phase changes**: `PlanPhaseBoard.reconcile` runs when the plan is applied and whenever the phase changes. It moves only cards whose membership changed, tracked by `StrengthExercise.planPhaseIndex`. Inside a phase, the athlete's own moves stand, such as dragging a lift in early.
+  - **Phase changes**: `PlanPhaseBoard.reconcile` runs when the plan is applied and whenever the phase changes, and it acts only on cards whose membership changed.
+    - A lift whose phase **ends** moves out by itself; dropping work never needs a go-ahead.
+    - A lift whose phase **starts** stays offloaded and is flagged as **waiting**, because the plan never adds work on its own. The flags are a highlighted "New in Build" card with **Add to week**, a board banner ("Build starts: 2 lifts are ready to add", with Add All and Review), and a dot on the day chip.
+    - Any move the athlete makes calls `PlanPhaseBoard.settle`, which records the phase in `StrengthExercise.planPhaseIndex`. So their choices stand until the next boundary, such as dragging a lift in early.
   - A plan with phase-scoped lifts keeps its own phases, so it never lines up with a cardio plan.
 - Custom items may carry what the bundled catalog can't supply: `name`, `muscleGroup` and `metric` for the athlete's own lifts, and `target`, which is the athlete's own week-0 number (presets still never invent weights). `PresetValidator(mode: .custom)` checks structure only, and hallmarks aren't enforced: the athlete decides.
 - Custom plans and backups are listed under **My Plans** at the top of the library.

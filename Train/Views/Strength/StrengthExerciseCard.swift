@@ -57,6 +57,11 @@ struct StrengthExerciseCard: View {
     var onAcceptNudge: ((Double) -> Void)? = nil
     /// "Not yet": snoozes the nudge.
     var onSnoozeNudge: (() -> Void)? = nil
+    /// A plan lift whose phase started and is waiting to be added: its
+    /// badge ("New in Build"), or `nil` for any other card.
+    var waitingLabel: String? = nil
+    /// Adds a waiting plan lift to the day's active lane.
+    var onAddFromPlan: (() -> Void)? = nil
     /// Called when the user taps the card to record a session.
     let onRecord: () -> Void
     /// Called when the user picks a destination day from the context menu.
@@ -116,9 +121,17 @@ struct StrengthExerciseCard: View {
                         .lineLimit(1)
                         .accessibilityIdentifier("strengthCard.member.\(exercise.name)")
                 }
+                // A plan lift whose phase started: it waits, highlighted,
+                // for the athlete to add it (the plan never adds work).
+                if let waitingLabel {
+                    Label(waitingLabel, systemImage: "sparkles")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Color.accentColor)
+                        .accessibilityIdentifier("strengthCard.waiting.\(exercise.name)")
+                }
                 // A phase-scoped lift outside this week's phase: it waits in
                 // the offloaded section (or was pulled in early).
-                if let joins = phaseWeek?.joinsLabel(for: exercise) {
+                else if let joins = phaseWeek?.joinsLabel(for: exercise) {
                     Label(joins, systemImage: "calendar.badge.clock")
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(.secondary)
@@ -181,10 +194,24 @@ struct StrengthExerciseCard: View {
             .clipShape(RoundedRectangle(cornerRadius: 10))
             .overlay(
                 RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(exercise.muscleGroup.color.opacity(0.25), lineWidth: 1)
+                    .strokeBorder(waitingLabel != nil ? Color.accentColor : exercise.muscleGroup.color.opacity(0.25),
+                                  lineWidth: waitingLabel != nil ? 2 : 1)
             )
         }
         .buttonStyle(.plain)
+        // Outside the card's own button so it takes its own taps.
+        .overlay(alignment: .topTrailing) {
+            if let onAddFromPlan {
+                Button(action: onAddFromPlan) {
+                    Label("Add to week", systemImage: "plus")
+                        .font(.caption.weight(.semibold))
+                }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.small)
+                .padding(8)
+            }
+        }
         .accessibilityIdentifier("strengthCard.\(exercise.id.uuidString)")
         .draggable(StrengthExerciseDragItem(exerciseID: exercise.id))
         .contextMenu {

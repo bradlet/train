@@ -273,6 +273,30 @@ final class TrainingPlansUITests: XCTestCase {
         XCTAssertEqual(line.label, "Build: Barbell Bench Press off")
     }
 
+    /// When a lift's phase starts it waits in Offloaded, flagged on the
+    /// card, the board and the day chip, until the athlete adds it.
+    @MainActor
+    func testALiftWhosePhaseStartsWaitsToBeAdded() {
+        let app = launch(["-uiTestPhasedPlan"])
+        app.tabBars.buttons["Strength"].tap()
+        let banner = app.descendants(matching: .any)["strength.phaseWaiting"].firstMatch
+        XCTAssertTrue(banner.waitForExistence(timeout: 5), "the board says a phase started")
+        XCTAssertTrue(app.staticTexts["Build starts: 1 lift is ready to add"].exists)
+        let todayChip = app.buttons["strength.dayChip.\(Calendar.current.component(.weekday, from: Date()) - 1)"]
+        XCTAssertTrue((todayChip.value as? String)?.contains("Plan lift ready to add") == true, "the day chip is flagged")
+
+        let waiting = app.descendants(matching: .any)["strengthCard.waiting.Conventional Deadlift"].firstMatch
+        for _ in 0..<4 where !waiting.exists { app.swipeUp() }
+        XCTAssertTrue(waiting.exists, "the card says it's new in Build")
+        XCTAssertTrue(app.staticTexts["New in Build"].exists)
+        // The card's own identifier covers its children, so find it by label.
+        let add = app.buttons.matching(NSPredicate(format: "label == 'Add to week'")).firstMatch
+        XCTAssertTrue(add.exists)
+        add.tap()
+        XCTAssertTrue(banner.waitForNonExistence(timeout: 5), "nothing waits once it's added")
+        XCTAssertFalse(add.exists)
+    }
+
     /// Opens Training Plans from Strength → Plan.
     @MainActor
     private func openStrengthPlans(_ app: XCUIApplication) {

@@ -46,20 +46,47 @@ struct PlanPhaseBoardTests {
         #expect(!PlanPhaseBoard.reconcile(cards, planWeek: week(1)), "nothing to do inside a phase")
     }
 
-    @Test func liftsMoveAtPhaseBoundaries() {
+    @Test func aLiftWhosePhaseStartsWaitsForTheAthlete() {
         let cards = board()
         PlanPhaseBoard.reconcile(cards, planWeek: week(0))
-        PlanPhaseBoard.reconcile(cards, planWeek: week(2))
         let deadlift = named("Deadlift", in: cards)
-        #expect(!deadlift.isOffloaded, "its phase started")
-        #expect(deadlift.sortOrder == 2, "appended to the active lane, after squat and the curl")
+        #expect(!PlanPhaseBoard.isWaiting(deadlift, planWeek: week(0)), "not its phase yet")
+        PlanPhaseBoard.reconcile(cards, planWeek: week(2))
+        #expect(deadlift.isOffloaded, "the plan never adds work on its own")
+        #expect(PlanPhaseBoard.isWaiting(deadlift, planWeek: week(2)))
+        #expect(PlanPhaseBoard.waiting(cards, planWeek: week(2)).map(\.name) == ["Deadlift"])
+        #expect(PlanPhaseBoard.waitingMessage(count: 1, planWeek: week(2)) == "Build starts: 1 lift is ready to add")
+        #expect(PlanPhaseBoard.waitingMessage(count: 2, planWeek: week(2)) == "Build starts: 2 lifts are ready to add")
+        #expect(PlanPhaseBoard.waitingMessage(count: 0, planWeek: week(2)) == nil)
+        #expect(PlanPhaseBoard.waitingLabel(planWeek: week(2)) == "New in Build")
+        #expect(!PlanPhaseBoard.reconcile(cards, planWeek: week(3)) || PlanPhaseBoard.isWaiting(deadlift, planWeek: week(3)),
+                "still waiting later in the phase")
 
+        PlanPhaseBoard.add(deadlift, in: cards, planWeek: week(3))
+        #expect(!deadlift.isOffloaded && deadlift.sortOrder == 2, "appended after squat and the curl")
+        #expect(!PlanPhaseBoard.isWaiting(deadlift, planWeek: week(3)))
+    }
+
+    @Test func aLiftWhosePhaseEndsMovesOutByItself() {
         var dropped = PlanFixtures.phased
         dropped.strength?.base[0].phases = [0]
-        let squatCards = board()
-        PlanPhaseBoard.reconcile(squatCards, planWeek: week(0, preset: dropped))
-        PlanPhaseBoard.reconcile(squatCards, planWeek: week(2, preset: dropped))
-        #expect(named("Back Squat", in: squatCards).isOffloaded, "its phase ended")
+        let cards = board()
+        PlanPhaseBoard.reconcile(cards, planWeek: week(0, preset: dropped))
+        PlanPhaseBoard.reconcile(cards, planWeek: week(2, preset: dropped))
+        let squat = named("Back Squat", in: cards)
+        #expect(squat.isOffloaded && !PlanPhaseBoard.isWaiting(squat, planWeek: week(2, preset: dropped)))
+    }
+
+    @Test func aWaitingLiftThatIsNeverAddedStopsWaitingWhenItsPhaseEnds() {
+        var preset = PlanFixtures.phased
+        preset.phases = [PlanPhase(name: .base, weeks: [1, 1]), PlanPhase(name: .build, weeks: [2, 2]), PlanPhase(name: .peak, weeks: [3, 4])]
+        let cards = board()
+        PlanPhaseBoard.reconcile(cards, planWeek: week(0, preset: preset))
+        PlanPhaseBoard.reconcile(cards, planWeek: week(1, preset: preset))
+        let deadlift = named("Deadlift", in: cards)
+        #expect(PlanPhaseBoard.isWaiting(deadlift, planWeek: week(1, preset: preset)))
+        PlanPhaseBoard.reconcile(cards, planWeek: week(2, preset: preset))
+        #expect(deadlift.isOffloaded && !PlanPhaseBoard.isWaiting(deadlift, planWeek: week(2, preset: preset)))
     }
 
     @Test func theAthletesMovesInsideAPhaseStand() {
@@ -68,15 +95,32 @@ struct PlanPhaseBoardTests {
         // Pulled in early.
         let deadlift = named("Deadlift", in: cards)
         StrengthBoardPlanner.move(deadlift, toDay: 1, offloaded: false, before: nil, in: cards)
+        PlanPhaseBoard.settle(deadlift, planWeek: week(0))
         // Offloaded on purpose.
         let press = named("Overhead Press", in: cards)
         StrengthBoardPlanner.move(press, toDay: 3, offloaded: true, before: nil, in: cards)
+        PlanPhaseBoard.settle(press, planWeek: week(0))
 
         PlanPhaseBoard.reconcile(cards, planWeek: week(1))
         #expect(!deadlift.isOffloaded && press.isOffloaded, "same phase: nothing moves")
         PlanPhaseBoard.reconcile(cards, planWeek: week(2))
-        #expect(press.isOffloaded, "its membership didn't change, so the athlete's choice stands")
+        #expect(press.isOffloaded && !PlanPhaseBoard.isWaiting(press, planWeek: week(2)),
+                "its membership didn't change, so the athlete's choice stands")
         #expect(!deadlift.isOffloaded)
+    }
+
+    @Test func aLiftDraggedInWhileWaitingStillLeavesWhenItsPhaseEnds() {
+        var preset = PlanFixtures.phased
+        preset.phases = [PlanPhase(name: .base, weeks: [1, 1]), PlanPhase(name: .build, weeks: [2, 2]), PlanPhase(name: .peak, weeks: [3, 4])]
+        let cards = board()
+        PlanPhaseBoard.reconcile(cards, planWeek: week(0, preset: preset))
+        PlanPhaseBoard.reconcile(cards, planWeek: week(1, preset: preset))
+        let deadlift = named("Deadlift", in: cards)
+        StrengthBoardPlanner.move(deadlift, toDay: 1, offloaded: false, before: nil, in: cards)
+        PlanPhaseBoard.settle(deadlift, planWeek: week(1, preset: preset))
+        PlanPhaseBoard.reconcile(cards, planWeek: week(2, preset: preset))
+        #expect(deadlift.isOffloaded, "out of phase again")
+        PlanPhaseBoard.settle(StrengthExercise(name: "Curl"), planWeek: week(2))  // not a plan card: no-op
     }
 
     @Test func plansWithoutPhaseScopedLiftsNeverMoveCards() {

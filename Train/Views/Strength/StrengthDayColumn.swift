@@ -58,6 +58,13 @@ struct StrengthDayColumn: View {
     let onLogDay: () -> Void
     /// The lane's "Done as planned" button (#26), or `nil` to hide it.
     var asPlanned: AsPlannedAction? = nil
+    /// Plan lifts whose phase started and that wait to be added
+    /// (`PlanPhaseBoard.waiting`).
+    var waitingIDs: Set<UUID> = []
+    /// Their badge, e.g. "New in Build".
+    var waitingLabel: String? = nil
+    /// Adds a waiting plan lift to the day's active lane.
+    var onAddFromPlan: ((StrengthExercise) -> Void)? = nil
 
     /// A one-tap "as planned" log for this lane.
     struct AsPlannedAction {
@@ -204,6 +211,8 @@ struct StrengthDayColumn: View {
                         target: targets[exercise.id],
                         onAcceptNudge: onAcceptNudge.map { handler in { value in handler(exercise, value) } },
                         onSnoozeNudge: onSnoozeNudge.map { handler in { handler(exercise) } },
+                        waitingLabel: waitingIDs.contains(exercise.id) ? waitingLabel : nil,
+                        onAddFromPlan: waitingIDs.contains(exercise.id) ? onAddFromPlan.map { handler in { handler(exercise) } } : nil,
                         onRecord: { onRecord(exercise) },
                         onMoveToDay: { day in onMoveToDay(exercise, day) },
                         onToggleOffloaded: {
