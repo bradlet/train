@@ -124,6 +124,18 @@ public struct StrengthPlanWeek: Equatable {
         self.init(planID: plan.id, preset: preset, week: week, lengthWeeks: plan.lengthWeeks, overrides: Self.values(overrides.filter { $0.planID == plan.id }))
     }
 
+    /// The week that places a plan's phase-scoped lifts on the board: this
+    /// week, or the first week of a plan that hasn't started yet (its
+    /// later-phase lifts already wait offloaded, badged with when they
+    /// join). `nil` once the plan is over or when it has no strength.
+    public static func phaseWeek(plan: TrainingPlan, overrides: [PlanWeekOverride], now: Date) -> StrengthPlanWeek? {
+        if let current = StrengthPlanWeek(plan: plan, overrides: overrides, now: now) { return current }
+        guard plan.status == .active, plan.disciplines.contains(.strength),
+              let preset = plan.preset, preset.strength != nil,
+              plan.calendar.weekStart(plan.joinedWeek) > now else { return nil }
+        return StrengthPlanWeek(planID: plan.id, preset: preset, week: plan.joinedWeek, lengthWeeks: plan.lengthWeeks)
+    }
+
     /// Memberwise, for tests and previews.
     public init(planID: UUID, preset: PlanPreset, week: Int, lengthWeeks: Int, overrides: [String: PlanOverrideValues] = [:]) {
         self.planID = planID

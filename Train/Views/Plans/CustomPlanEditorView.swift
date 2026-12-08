@@ -355,7 +355,8 @@ struct CustomPlanEditorView: View {
     private func strengthRow(_ item: PresetStrengthItem, day: Int) -> some View {
         let phase = shownPhase
         let runs = item.runs(inPhase: phase)
-        let plan = draft.plan(of: item, inPhase: phase)
+        // A lift in only one phase shows that phase's plan, not its unused base.
+        let plan = draft.plan(of: item, inPhase: phase ?? (item.phases?.count == 1 ? item.phases?.first : nil))
         let changed = phase.map { item.change(inPhase: $0) != nil } ?? false
         let notes = phase == nil ? draft.phaseNotes(for: item) : []
         return Button {

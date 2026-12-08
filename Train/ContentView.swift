@@ -44,6 +44,13 @@ struct ContentView: View {
             .flatMap { StrengthPlanWeek(plan: $0, overrides: planOverrides, now: Date()) }
     }
 
+    /// The week that places the strength plan's phase-scoped lifts, even
+    /// before the plan starts.
+    private var strengthPhaseWeek: StrengthPlanWeek? {
+        PlanApplier.activePlan(for: .strength, in: plans)
+            .flatMap { StrengthPlanWeek.phaseWeek(plan: $0, overrides: planOverrides, now: Date()) }
+    }
+
     var body: some View {
         TabView(selection: $planRouter.tab) {
             HomeView()
@@ -76,6 +83,7 @@ struct ContentView: View {
         .environment(\.keyDayStrategy, configurations.first?.keyDayStrategy ?? .stack)
         .environment(\.isLightWeek, strengthPlanWeek?.isLightWeek == true)
         .environment(\.strengthPlanWeek, strengthPlanWeek)
+        .environment(\.strengthPhaseWeek, strengthPhaseWeek)
         .onAppear {
             ensureConfigurationExists()
             UITestFixtures.routeHealthNotificationIfRequested()
@@ -86,15 +94,15 @@ struct ContentView: View {
     /// The active strength plan and its phase this week: when it changes,
     /// phase-scoped lifts move between the active and offloaded sections.
     private var planPhaseKey: String? {
-        strengthPlanWeek.flatMap { week in week.phaseIndex.map { "\(week.planID)#\($0)" } }
+        strengthPhaseWeek.flatMap { week in week.phaseIndex.map { "\(week.planID)#\($0)" } }
     }
 
     /// Parks lifts outside this week's phase in the offloaded section, and
     /// brings back the ones whose phase started (`PlanPhaseBoard`).
     private func reconcilePlanPhase() {
-        guard let strengthPlanWeek, strengthPlanWeek.preset.hasPhaseChanges,
+        guard let strengthPhaseWeek, strengthPhaseWeek.preset.hasPhaseChanges,
               let cards = try? modelContext.fetch(FetchDescriptor<StrengthExercise>()) else { return }
-        PlanPhaseBoard.reconcile(cards, planWeek: strengthPlanWeek)
+        PlanPhaseBoard.reconcile(cards, planWeek: strengthPhaseWeek)
     }
 
     /// Creates the singleton AppConfiguration if it doesn't exist yet.

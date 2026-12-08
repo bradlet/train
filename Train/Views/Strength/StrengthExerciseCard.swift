@@ -68,6 +68,7 @@ struct StrengthExerciseCard: View {
 
     @Environment(\.useMetricUnits) private var useMetricUnits
     @Environment(\.strengthPlanWeek) private var planWeek
+    @Environment(\.strengthPhaseWeek) private var phaseWeek
 
     /// The plan badge: this week's computed sets × reps for a plan card (#33).
     private var weekSummary: String? { exercise.weekSummary(planWeek, metric: metric) }
@@ -117,7 +118,7 @@ struct StrengthExerciseCard: View {
                 }
                 // A phase-scoped lift outside this week's phase: it waits in
                 // the offloaded section (or was pulled in early).
-                if let joins = planWeek?.joinsLabel(for: exercise) {
+                if let joins = phaseWeek?.joinsLabel(for: exercise) {
                     Label(joins, systemImage: "calendar.badge.clock")
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(.secondary)

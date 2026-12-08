@@ -104,4 +104,20 @@ struct PlanPhaseBoardTests {
         #expect(cards.filter { $0.planItemID != "dl" }.allSatisfy { !$0.isOffloaded })
         #expect(outcome.cardsAdded.count == 3)
     }
+
+    @Test func phaseWeekCoversAPlanThatHasntStarted() throws {
+        let context = ModelContext(TrainSchema.makeInMemoryContainer())
+        let plan = try PlanApplier.apply(
+            PlanFixtures.phased,
+            parameters: PlanParameters(startDate: PlanFixtures.day(7), raceDate: nil, longRunWeekday: nil, firstWeekday: 2),
+            in: context, now: PlanFixtures.monday
+        ).plan
+        #expect(StrengthPlanWeek(plan: plan, overrides: [], now: PlanFixtures.monday) == nil, "no prescriptions before it starts")
+        let upcoming = try #require(StrengthPlanWeek.phaseWeek(plan: plan, overrides: [], now: PlanFixtures.monday))
+        #expect(upcoming.week == 0 && upcoming.phaseIndex == 0)
+        let deadlift = try #require(try context.fetch(FetchDescriptor<StrengthExercise>()).first { $0.planItemID == "dl" })
+        #expect(upcoming.joinsLabel(for: deadlift) == "Joins wk 3 · Build", "the badge shows before the plan starts")
+        #expect(StrengthPlanWeek.phaseWeek(plan: plan, overrides: [], now: PlanFixtures.day(22))?.week == 2)
+        #expect(StrengthPlanWeek.phaseWeek(plan: plan, overrides: [], now: PlanFixtures.day(60)) == nil, "over")
+    }
 }
