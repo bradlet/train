@@ -84,7 +84,10 @@ public enum HybridPlanCoupling {
         groups: [String: MovementGroup],
         library: [String: LibraryExercise]
     ) -> (preset: PlanPreset, layout: PlanLayout)? {
-        guard strength.disciplines == [.strength], let cardio = parent.preset, cardio.cardio != nil,
+        // A plan with phase-scoped lifts keeps its own phases: re-cast onto
+        // the cardio plan's, its phase indices would point at the wrong weeks.
+        guard strength.disciplines == [.strength], !strength.hasPhaseChanges,
+              let cardio = parent.preset, cardio.cardio != nil,
               parent.disciplines == [.cardio] else { return nil }
         let merged = attach(strength: strength, to: cardio)
         let cards = PlanMaterializer.cards(merged, rotation: 0, firstWeekday: firstWeekday, library: library, groups: groups)

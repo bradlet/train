@@ -62,12 +62,18 @@ struct PlanDetailView: View {
     /// Whether a strength plan lines up with the running cardio plan (#34).
     @State private var attachToCardio = true
 
-    /// The running cardio-only plan a strength preset can attach to.
-    private var attachableParent: TrainingPlan? {
+    /// The running cardio-only plan a strength preset could line up with.
+    private var runningCardioPlan: TrainingPlan? {
         guard !isBackup, preset.disciplines == [.strength],
               let cardio = PlanApplier.activePlan(for: .cardio, in: plans),
               cardio.disciplines == [.cardio], cardio.preset?.cardio != nil else { return nil }
         return cardio
+    }
+
+    /// The running cardio-only plan a strength preset can attach to. A plan
+    /// with phase-scoped lifts keeps its own phases, so it never attaches.
+    private var attachableParent: TrainingPlan? {
+        preset.hasPhaseChanges ? nil : runningCardioPlan
     }
 
     /// The parent the plan will attach to, when the athlete keeps it lined up.
@@ -303,6 +309,11 @@ struct PlanDetailView: View {
                      : "Runs on its own dates.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            } else if let runningCardioPlan, preset.hasPhaseChanges {
+                Text("This plan keeps its own phases, so it runs on its own dates rather than lining up with \(runningCardioPlan.name).")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("plans.ownPhases")
             }
             if parent != nil {
                 EmptyView()

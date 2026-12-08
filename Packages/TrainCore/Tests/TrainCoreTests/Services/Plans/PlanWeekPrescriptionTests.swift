@@ -195,4 +195,74 @@ struct PlanWeekPrescriptionTests {
         #expect(cards.first { $0.planItemID == "rdl" }?.targetValue == nil, "no history, no invented weight")
         #expect(try context.fetch(FetchDescriptor<StrengthTargetChange>()).count == 1, "logged through the editor")
     }
+
+    // MARK: Phase-scoped lifts (custom plans)
+
+    private func phased(_ id: String, week: Int, sets: Int? = nil) -> PlanPrescription {
+        let preset = PlanFixtures.phased
+        let item = item(id, in: preset)
+        return StrengthPlanWeek.prescription(item: item, preset: preset, week: week, base: 200, sets: sets ?? item.sets, reps: item.reps,
+                                             step: 10, metric: .weight, useMetricUnits: false, override: nil)
+    }
+
+    @Test func aPhaseChangeReplacesSetsAndRepsOnlyInItsPhase() {
+        #expect(phased("sq", week: 1).sets == 3 && phased("sq", week: 1).reps == 8)
+        #expect(phased("sq", week: 2).sets == 5 && phased("sq", week: 2).reps == 5)
+        #expect(phased("sq", week: 2, sets: 4).sets == 5, "the phase beats the card's copy of the base")
+        #expect(phased("sq", week: 1, sets: 4).sets == 4, "outside the phase the card's own sets stand")
+        #expect(phased("press", week: 3).sets == 3 && phased("press", week: 3).reps == 8)
+    }
+
+    @Test func aPhaseNeverChangesTheTarget() {
+        #expect(phased("sq", week: 1).target == 210)
+        #expect(phased("sq", week: 2).target == 220, "progression carries across phases")
+    }
+
+    @Test func aLightWeekCutsASetFromThePhasesSets() {
+        var preset = PlanFixtures.phased
+        preset.lightWeeks = [3]
+        let item = item("sq", in: preset)
+        let light = StrengthPlanWeek.prescription(item: item, preset: preset, week: 2, base: 200, sets: 3, reps: 8,
+                                                  step: 10, metric: .weight, useMetricUnits: false, override: nil)
+        #expect(light.sets == 4 && light.setsCut == 1 && light.reps == 5)
+    }
+
+    @Test func waveRepsBuildOnThePhasesReps() {
+        var preset = PlanFixtures.phased
+        preset.strength?.base[0].progression = ProgressionRule(kind: .wave, steps: 3)
+        let item = item("sq", in: preset)
+        let week3 = StrengthPlanWeek.prescription(item: item, preset: preset, week: 3, base: 200, sets: 3, reps: 8,
+                                                  step: 10, metric: .weight, useMetricUnits: false, override: nil)
+        #expect(week3.reps == 5 + 3 % 3 && week3.sets == 5)
+        let week2 = StrengthPlanWeek.prescription(item: item, preset: preset, week: 2, base: 200, sets: 3, reps: 8,
+                                                  step: 10, metric: .weight, useMetricUnits: false, override: nil)
+        #expect(week2.reps == 5 + 2)
+    }
+
+    @Test func outOfPhaseIsItsOwnStateAndKeepsTheBase() {
+        let early = phased("dl", week: 0)
+        #expect(early.isOutOfPhase && !early.skipped, "not the taper's Off this week")
+        #expect(early.sets == 3 && early.reps == 5, "pulled in early, it keeps its base")
+        #expect(!phased("dl", week: 2).isOutOfPhase)
+        #expect(!phased("sq", week: 0).isOutOfPhase)
+        #expect(!rx("sq", week: 2).isOutOfPhase, "unscoped plans never are")
+    }
+
+    @Test func joinsLabelSaysWhenALiftJoins() {
+        let planID = UUID()
+        let card = StrengthExercise(name: "Deadlift", libraryExerciseID: "conventional-deadlift", plannedSets: 3, plannedReps: 5)
+        card.planID = planID
+        card.planItemID = "dl"
+        let base = StrengthPlanWeek(planID: planID, preset: PlanFixtures.phased, week: 0, lengthWeeks: 4)
+        let build = StrengthPlanWeek(planID: planID, preset: PlanFixtures.phased, week: 2, lengthWeeks: 4)
+        #expect(base.phaseIndex == 0 && build.phaseIndex == 1)
+        #expect(base.joinsLabel(for: card) == "Joins wk 3 · Build")
+        #expect(build.joinsLabel(for: card) == nil, "in its phase")
+
+        var dropped = PlanFixtures.phased
+        dropped.strength?.base[1].phases = [0]
+        let after = StrengthPlanWeek(planID: planID, preset: dropped, week: 2, lengthWeeks: 4)
+        #expect(after.joinsLabel(for: card) == "Not in the rest of the plan")
+        #expect(base.joinsLabel(for: StrengthExercise(name: "Curl")) == nil, "not a plan card")
+    }
 }

@@ -96,4 +96,13 @@ struct HybridPlanCouplingTests {
         let layout = HybridPlanCoupling.attachedLayout(strength: runnersStrength, parent: parent, firstWeekday: 2, strategy: .stack, pinned: [], groups: PlanFixtures.groups, library: PlanFixtures.library)
         #expect(layout?.layout.sessions.isEmpty == true && layout?.layout.cards.count == 2)
     }
+
+    @Test func aPlanWithPhaseScopedLiftsKeepsItsOwnPhases() throws {
+        let context = ModelContext(TrainSchema.makeInMemoryContainer())
+        let parent = try PlanApplier.apply(racePlan, parameters: PlanParameters(startDate: PlanFixtures.monday, raceDate: PlanFixtures.day(20), longRunWeekday: nil, firstWeekday: 2), in: context).plan
+        #expect(HybridPlanCoupling.attachedLayout(strength: PlanFixtures.phased, parent: parent, firstWeekday: 2, strategy: .stack, pinned: [], groups: PlanFixtures.groups, library: PlanFixtures.library) == nil)
+        #expect(throws: PlanApplyError.cannotAttach) {
+            try PlanApplier.attach(PlanFixtures.phased, to: parent, firstWeekday: 2, strategy: .stack, pinned: [], in: context)
+        }
+    }
 }

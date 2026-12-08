@@ -29,6 +29,10 @@ public struct PlanPrescription: Equatable {
     /// Sets the light week took off (0 when it isn't light, or when the
     /// card was already down to one set).
     public var setsCut: Int = 0
+    /// Whether the lift isn't in this week's phase (a custom plan's
+    /// phase-scoped lift). Its card waits in the offloaded section
+    /// (`PlanPhaseBoard`); pulled in early, it keeps the base sets × reps.
+    public var isOutOfPhase: Bool = false
 
     /// Plan badge text, e.g. "2×5", or `nil` with no sets and reps. A light
     /// week that cut a set says so: "2×5 · −1 set".
@@ -59,7 +63,8 @@ public struct PlanPrescription: Equatable {
         target: Double? = nil,
         isLight: Bool,
         skipped: Bool,
-        setsCut: Int = 0
+        setsCut: Int = 0,
+        isOutOfPhase: Bool = false
     ) {
         self.sets = sets
         self.reps = reps
@@ -67,6 +72,7 @@ public struct PlanPrescription: Equatable {
         self.isLight = isLight
         self.skipped = skipped
         self.setsCut = setsCut
+        self.isOutOfPhase = isOutOfPhase
     }
 }
 
@@ -139,6 +145,10 @@ public struct StrengthPlanWeek: Equatable {
     /// This week's phase.
     public var phase: PlanPhase? { preset.phase(forWeek: week) }
 
+    /// This week's phase as an index into `preset.phases` (how
+    /// phase-scoped lifts name it).
+    public var phaseIndex: Int? { preset.phaseIndex(forWeek: week) }
+
     /// This week's strength rule.
     public var rule: PhaseStrengthRule { preset.strengthRule(for: phase?.name) }
 
@@ -174,8 +184,21 @@ public struct StrengthPlanWeek: Equatable {
         )
     }
 
-    /// The pure rule: base + progression + phase + light week (one fewer
-    /// set) + override.
+    /// When a plan card that isn't in this week's phase joins: "Joins wk 5 ·
+    /// Build" (the next phase it runs in), "Not in the rest of the plan",
+    /// or `nil` for a card in this phase or outside the plan.
+    public func joinsLabel(for card: StrengthExercise) -> String? {
+        guard owns(card), let item = preset.strength?.base.first(where: { $0.id == card.planItemID }),
+              let current = phaseIndex, !item.runs(inPhase: current) else { return nil }
+        guard let next = preset.phases.indices.first(where: { $0 > current && item.runs(inPhase: $0) }) else {
+            return "Not in the rest of the plan"
+        }
+        let phase = preset.phases[next]
+        return "Joins wk \(phase.from) · \(phase.name.displayName)"
+    }
+
+    /// The pure rule: base (or the phase's sets × reps) + progression +
+    /// phase rule + light week (one fewer set) + override.
     /// - Parameters:
     ///   - item: The preset item.
     ///   - preset: Its preset.
@@ -201,11 +224,16 @@ public struct StrengthPlanWeek: Equatable {
     ) -> PlanPrescription {
         let rule = preset.isSteady ? .full : preset.strengthRule(for: preset.phase(forWeek: week)?.name)
         let progressed = preset.isSteady ? 0 : progressedWeeks(before: week, in: preset)
-        var result = PlanPrescription(sets: sets, reps: reps, target: base, isLight: false, skipped: false)
+        // A phase's sets × reps beat the base (the card's copy of it).
+        let phaseIndex = preset.isSteady ? nil : preset.phaseIndex(forWeek: week)
+        let change = item.change(inPhase: phaseIndex)
+        let baseReps = change?.reps ?? reps
+        var result = PlanPrescription(sets: change?.sets ?? sets, reps: baseReps, target: base, isLight: false, skipped: false)
+        result.isOutOfPhase = !item.runs(inPhase: phaseIndex)
 
         if item.progression?.kind == .wave {
             let length = max(1, item.progression?.steps ?? 3)
-            result.reps = reps.map { $0 + progressed % length }
+            result.reps = baseReps.map { $0 + progressed % length }
         }
         let offset = progressionOffset(item: item, preset: preset, week: week, step: step)
         result.target = base.map { $0 + offset }
