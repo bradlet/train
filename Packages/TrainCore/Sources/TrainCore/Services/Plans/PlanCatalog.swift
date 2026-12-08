@@ -137,6 +137,17 @@ public enum PresetValidator {
         return []
     }
 
+    /// Whether phases run contiguously from week 1 to the plan's last week.
+    public static func phasesCover(_ phases: [PlanPhase], lengthWeeks: Int) -> Bool {
+        guard !phases.isEmpty else { return false }
+        var next = 1
+        for phase in phases {
+            guard phase.weeks.count == 2, phase.from == next, phase.from <= phase.to else { return false }
+            next = phase.to + 1
+        }
+        return next == lengthWeeks + 1
+    }
+
     private static func phaseProblems(_ preset: PlanPreset) -> [String] {
         guard !preset.phases.isEmpty else { return ["no phases"] }
         if preset.isSteady { return preset.phases.count == 1 ? [] : ["a steady plan has one phase"] }

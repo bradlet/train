@@ -2,9 +2,10 @@
 //  CustomPlanEditorView.swift
 //  Train
 //
-//  The lightweight editor for the athlete's own plans: name, length, each
-//  week's cardio sessions and the strength week. It doesn't author phases,
-//  progression or light weeks; a duplicated preset keeps its own. State and
+//  The editor for the athlete's own plans: name, repeating or fixed, a fixed
+//  plan's phases (their weeks are its length) and light weeks, each week's
+//  cardio sessions and the strength week. It doesn't author progression or
+//  phase strength rules; a duplicated preset keeps its own. State and
 //  rules live in `CustomPlanDraft` (TrainCore); saving goes through
 //  `CustomPlanStore`. Built-in presets never reach this screen; they are
 //  duplicated first.
@@ -27,6 +28,9 @@ struct CustomPlanEditorView: View {
     @State private var editingSession: SessionEdit?
     @State private var addingLift = false
     @State private var liftDay = 0
+    @State private var editingLightWeeks = false
+    /// The phase the strength week is shown for; `nil` = every phase.
+    @State private var strengthPhase: Int?
 
     /// Creates the editor for a custom plan.
     init(plan: CustomPlan) {
@@ -50,6 +54,7 @@ struct CustomPlanEditorView: View {
                         .accessibilityIdentifier("planEditor.name")
                 }
                 lengthSection
+                if !draft.isRepeating { phasesSection }
                 cardioSection
                 strengthSection
                 if !problems.isEmpty {
@@ -93,6 +98,9 @@ struct CustomPlanEditorView: View {
                     }
                 )
             }
+            .sheet(isPresented: $editingLightWeeks) {
+                LightWeeksSheet(draft: $draft)
+            }
             .sheet(isPresented: $addingLift) {
                 ExerciseLibrarySheet(
                     provider: .withUserLibrary(container: modelContext.container),
@@ -117,22 +125,111 @@ struct CustomPlanEditorView: View {
 
     private var lengthSection: some View {
         Section {
-            Stepper(value: Binding(get: { draft.lengthWeeks }, set: { draft.setLength($0); week = min(week, draft.weekCount - 1) }),
-                    in: 0...CustomPlanDraft.maxWeeks) {
-                Text(draft.isRepeating ? "Repeats every week" : "\(draft.lengthWeeks) week\(draft.lengthWeeks == 1 ? "" : "s")")
+            Picker("Length", selection: Binding(get: { draft.isRepeating }, set: { setRepeating($0) })) {
+                Text("Repeats weekly").tag(true)
+                Text("Fixed length").tag(false)
             }
+            .pickerStyle(.segmented)
             .accessibilityIdentifier("planEditor.length")
             if draft.isRepeating {
-                Button("Add a week to the cycle") { draft.addCycleWeek() }
-                    .disabled(draft.weekCount >= CustomPlanDraft.maxWeeks)
+                Stepper {
+                    Text("\(draft.weekCount)-week cycle")
+                } onIncrement: {
+                    draft.addCycleWeek()
+                } onDecrement: {
+                    draft.removeCycleWeek()
+                    clampWeek()
+                }
+                .accessibilityIdentifier("planEditor.cycle")
             }
         } header: {
             Text("Length")
         } footer: {
             Text(draft.isRepeating
                  ? "A repeating plan cycles through its \(draft.weekCount == 1 ? "week" : "\(draft.weekCount) weeks") until you stop it."
-                 : "Changing the length resets the plan's phases to one block.")
+                 : "A fixed plan runs once, through its phases.")
         }
+    }
+
+    private func setRepeating(_ repeating: Bool) {
+        draft.setRepeating(repeating)
+        strengthPhase = nil
+        clampWeek()
+    }
+
+    private func clampWeek() {
+        week = min(week, draft.weekCount - 1)
+    }
+
+    // MARK: Phases
+
+    private var phasesSection: some View {
+        Section {
+            PhaseTimeline(
+                segments: draft.phases.map { PlanTimelineSegment(phase: $0.name, weeks: ($0.from - 1)..<$0.to) },
+                lengthWeeks: draft.lengthWeeks,
+                currentWeek: nil,
+                lightWeeks: Set(draft.lightWeeks.map { $0 - 1 })
+            )
+            .padding(.vertical, 4)
+            ForEach(Array(draft.phases.enumerated()), id: \.offset) { index, phase in
+                phaseRow(phase, index: index)
+            }
+            .onDelete { offsets in
+                for index in offsets.sorted(by: >) { draft.removePhase(at: index) }
+                strengthPhase = nil
+                clampWeek()
+            }
+            .deleteDisabled(draft.phases.count == 1)
+            Menu {
+                ForEach(CustomPlanDraft.phaseKinds, id: \.self) { kind in
+                    Button(kind.displayName) { draft.addPhase(kind) }
+                }
+            } label: {
+                Label("Add Phase", systemImage: "plus")
+            }
+            .disabled(draft.lengthWeeks >= CustomPlanDraft.maxWeeks)
+            .accessibilityIdentifier("planEditor.addPhase")
+            Button {
+                editingLightWeeks = true
+            } label: {
+                LabeledContent("Light weeks", value: lightWeeksText)
+            }
+            .accessibilityIdentifier("planEditor.lightWeeks")
+        } header: {
+            Text("Phases")
+        } footer: {
+            Text("\(draft.lengthWeeks) week\(draft.lengthWeeks == 1 ? "" : "s") in all. A light week drops one set on every lift and keeps the weights.")
+        }
+    }
+
+    private func phaseRow(_ phase: PlanPhase, index: Int) -> some View {
+        Stepper(value: Binding(get: { draft.weeks(ofPhase: index) }, set: { draft.setWeeks($0, ofPhase: index); clampWeek() }),
+                in: 1...CustomPlanDraft.maxWeeks) {
+            HStack(spacing: 8) {
+                Image(systemName: "circle.fill")
+                    .font(.caption2)
+                    .foregroundStyle(phase.name.tint)
+                Menu {
+                    ForEach(CustomPlanDraft.phaseKinds, id: \.self) { kind in
+                        Button(kind.displayName) { draft.setPhaseKind(kind, at: index) }
+                    }
+                } label: {
+                    Text(phase.name.displayName).font(.body.weight(.semibold))
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("\(draft.weeks(ofPhase: index)) wk")
+                    Text(phase.from == phase.to ? "week \(phase.from)" : "weeks \(phase.from)–\(phase.to)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .accessibilityIdentifier("planEditor.phase.\(index)")
+    }
+
+    private var lightWeeksText: String {
+        draft.lightWeeks.isEmpty ? "None" : draft.lightWeeks.sorted().map(String.init).joined(separator: ", ")
     }
 
     // MARK: Cardio
@@ -141,7 +238,7 @@ struct CustomPlanEditorView: View {
         let sessions = draft.cardioWeeks.indices.contains(week) ? draft.cardioWeeks[week] : []
         return Section {
             if draft.weekCount > 1 {
-                Stepper("Week \(week + 1) of \(draft.weekCount)", value: $week, in: 0...(draft.weekCount - 1))
+                Stepper(weekTitle, value: $week, in: 0...(draft.weekCount - 1))
                     .accessibilityIdentifier("planEditor.week")
             }
             ForEach(Array(sessions.enumerated()), id: \.offset) { index, session in
@@ -165,6 +262,16 @@ struct CustomPlanEditorView: View {
         } header: {
             Text("Cardio")
         }
+    }
+
+    /// "Week 5 of 12 · Build" (a light week says so).
+    private var weekTitle: String {
+        var title = "Week \(week + 1) of \(draft.weekCount)"
+        if !draft.isRepeating, let index = draft.phaseIndex(forWeek: week) {
+            title += " · \(draft.phases[index].name.displayName)"
+        }
+        if draft.lightWeeks.contains(week + 1) { title += " · light" }
+        return title
     }
 
     private func sessionRow(_ session: PresetCardioSession) -> some View {
@@ -237,6 +344,41 @@ struct CustomPlanEditorView: View {
         let id = UUID()
         let session: PresetCardioSession
         let index: Int?
+    }
+}
+
+/// Pick a fixed plan's light weeks, grouped by phase.
+private struct LightWeeksSheet: View {
+    @Binding var draft: CustomPlanDraft
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                ForEach(Array(draft.phases.enumerated()), id: \.offset) { _, phase in
+                    Section(phase.name.displayName) {
+                        ForEach(phase.from...max(phase.from, phase.to), id: \.self) { week in
+                            Toggle(isOn: Binding(get: { draft.lightWeeks.contains(week) }, set: { _ in draft.toggleLightWeek(week) })) {
+                                Label("Week \(week)", systemImage: draft.lightWeeks.contains(week) ? "leaf.fill" : "leaf")
+                                    .foregroundStyle(draft.lightWeeks.contains(week) ? Color.lightSession : Color.primary)
+                            }
+                            .tint(.lightSession)
+                            .accessibilityIdentifier("lightWeeks.\(week)")
+                        }
+                    }
+                }
+                Section {
+                } footer: {
+                    Text("A light week drops one set on every lift and keeps the weights, so you recover without losing ground.")
+                }
+            }
+            .navigationTitle("Light Weeks")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
 

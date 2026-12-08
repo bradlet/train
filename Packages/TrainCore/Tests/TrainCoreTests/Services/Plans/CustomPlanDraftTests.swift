@@ -31,33 +31,87 @@ struct CustomPlanDraftTests {
         #expect(preset.disciplines == [.strength] && preset.isSteady && preset.cardio == nil)
     }
 
-    @Test func lengthChangesResizeWeeksAndResetPhases() {
+    @Test func switchingBetweenRepeatingAndFixed() {
         var draft = CustomPlanDraft(preset: PlanFixtures.race)
-        draft.setLength(5)
-        #expect(draft.weekCount == 5)
+        draft.setRepeating(true)
+        #expect(draft.isRepeating && draft.weekCount == 3 && draft.lengthWeeks == 0, "the cycle keeps its weeks")
         var preset = draft.makePreset()
-        #expect(preset.phases == [PlanPhase(name: .base, weeks: [1, 5])])
-        #expect(preset.lightWeeks == [2])
-        draft.setLength(1)
-        #expect(draft.weekCount == 1)
-        preset = draft.makePreset()
-        #expect(preset.lightWeeks == [])
-        draft.setLength(0)
-        #expect(draft.isRepeating && draft.weekCount == 1)
-        preset = draft.makePreset()
         #expect(preset.anchor == .start && preset.phases == [PlanPhase(name: .steady, weeks: [1, 1])])
         #expect(preset.event == nil, "a repeating plan is no longer race prep")
-        draft.setLength(99)
-        #expect(draft.lengthWeeks == CustomPlanDraft.maxWeeks)
+        #expect(preset.lightWeeks == nil)
+
+        draft.setRepeating(false)
+        #expect(draft.lengthWeeks == CustomPlanDraft.startingFixedWeeks)
+        #expect(draft.makePreset().phases == [PlanPhase(name: .base, weeks: [1, 4])])
+
+        var hybrid = CustomPlanDraft(preset: PlanFixtures.hybrid)
+        hybrid.setRepeating(false)
+        #expect(hybrid.weekCount == 4 && hybrid.cardioWeeks[0] == PlanFixtures.hybrid.cardio?.weeks[0].sessions)
+        #expect(hybrid.problems(libraryIDs: ids.0, groupIDs: ids.1).isEmpty)
     }
 
-    @Test func repeatingPlansGrowTheirCycle() {
+    @Test func repeatingPlansGrowAndShrinkTheirCycle() {
         var draft = CustomPlanDraft(preset: PlanFixtures.hybrid)
         draft.addCycleWeek()
         #expect(draft.weekCount == 2)
+        draft.removeCycleWeek()
+        draft.removeCycleWeek()
+        #expect(draft.weekCount == 1, "never below one week")
         var fixed = CustomPlanDraft(preset: PlanFixtures.race)
         fixed.addCycleWeek()
-        #expect(fixed.weekCount == 3, "a fixed plan's weeks follow its length")
+        fixed.removeCycleWeek()
+        #expect(fixed.weekCount == 3, "a fixed plan's weeks follow its phases")
+    }
+
+    @Test func theLengthIsTheSumOfThePhases() {
+        var draft = CustomPlanDraft(preset: PlanFixtures.race)  // build 1–2, taper 3
+        draft.addPhase(.race)
+        #expect(draft.lengthWeeks == 5 && draft.weeks(ofPhase: 2) == 2)
+        #expect(draft.phases.map(\.weeks) == [[1, 2], [3, 3], [4, 5]])
+        draft.setWeeks(4, ofPhase: 0)
+        #expect(draft.phases.map(\.weeks) == [[1, 4], [5, 5], [6, 7]])
+        draft.setPhaseKind(.base, at: 0)
+        #expect(draft.phases[0].name == .base)
+        draft.setWeeks(0, ofPhase: 1)
+        #expect(draft.weeks(ofPhase: 1) == 1, "at least a week")
+        draft.setWeeks(99, ofPhase: 0)
+        #expect(draft.lengthWeeks == CustomPlanDraft.maxWeeks, "capped")
+        #expect(draft.phaseIndex(forWeek: 0) == 0 && draft.phaseIndex(forWeek: draft.lengthWeeks - 1) == 2)
+        #expect(PresetValidator.phasesCover(draft.makePreset().phases, lengthWeeks: draft.lengthWeeks))
+    }
+
+    @Test func resizingAPhaseKeepsLaterWeeksSessionsAndLightWeeks() {
+        var draft = CustomPlanDraft(preset: PlanFixtures.race)  // light week 2; race in week 3
+        let raceWeek = draft.cardioWeeks[2]
+        draft.setWeeks(4, ofPhase: 0)
+        #expect(draft.weekCount == 5 && draft.cardioWeeks[4] == raceWeek, "taper moved, not trimmed")
+        #expect(draft.cardioWeeks[2].isEmpty && draft.cardioWeeks[3].isEmpty, "new build weeks start empty")
+        #expect(draft.lightWeeks == [2])
+        draft.setWeeks(1, ofPhase: 0)
+        #expect(draft.weekCount == 2 && draft.cardioWeeks[1] == raceWeek)
+        #expect(draft.lightWeeks.isEmpty, "week 2 was in the trimmed part of build")
+    }
+
+    @Test func removingAPhaseRemovesItsWeeks() {
+        var draft = CustomPlanDraft(preset: PlanFixtures.race)
+        let raceWeek = draft.cardioWeeks[2]
+        draft.removePhase(at: 0)
+        #expect(draft.phases == [PlanPhase(name: .taper, weeks: [1, 1])])
+        #expect(draft.cardioWeeks == [raceWeek] && draft.lightWeeks.isEmpty)
+        draft.removePhase(at: 0)
+        #expect(draft.phases.count == 1, "never the only phase")
+    }
+
+    @Test func lightWeeksToggleInsideThePlan() {
+        var draft = CustomPlanDraft(preset: PlanFixtures.race)
+        draft.toggleLightWeek(3)
+        draft.toggleLightWeek(2)
+        draft.toggleLightWeek(9)
+        #expect(draft.lightWeeks == [3])
+        #expect(draft.makePreset().lightWeeks == [3])
+        var steady = CustomPlanDraft(preset: PlanFixtures.hybrid)
+        steady.toggleLightWeek(1)
+        #expect(steady.lightWeeks.isEmpty, "a repeating plan has no light weeks")
     }
 
     @Test func sessionsAreEditedInDayOrder() {
