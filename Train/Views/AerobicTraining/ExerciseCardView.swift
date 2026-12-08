@@ -145,8 +145,8 @@ struct ExerciseCardView: View {
 
     /// The main card content (icon, name, metadata, record button). A
     /// recorded exercise reads like a done strength card: a filled green ✓
-    /// and the completed distance in green, with the planned distance as a
-    /// plain trailing label. Falling short of plan gets no special styling.
+    /// and the completed distance and duration in green, with the planned
+    /// distance and duration as a plain trailing label. Falling short of plan gets no special styling.
     private var cardContent: some View {
         // Read once — `exercise.workout` decodes `workoutData` on each access.
         let workout = hasRecordedWorkout ? exercise.workout : nil
@@ -160,14 +160,18 @@ struct ExerciseCardView: View {
                     .lineLimit(1)
                 HStack(spacing: 4) {
                     if let workout {
-                        Text(workout.distanceMiles.formattedDistance(metric: useMetricUnits))
-                            .bold()
-                            .foregroundStyle(.green)
+                        Group {
+                            Text(workout.distanceMiles.formattedDistance(metric: useMetricUnits))
+                            Text("·")
+                            Text(workout.durationSeconds.formattedDuration)
+                        }
+                        .bold()
+                        .foregroundStyle(.green)
                     } else {
                         Text(exercise.distanceMiles.formattedDistance(metric: useMetricUnits))
+                        Text("·")
+                        Text(exercise.durationSeconds.formattedDuration)
                     }
-                    Text("·")
-                    Text(exercise.durationSeconds.formattedDuration)
                 }
                 .font(.caption2)
                 .foregroundStyle(.secondary)
@@ -190,7 +194,7 @@ struct ExerciseCardView: View {
                     .font(.caption2)
             }
             if let workout {
-                plannedDistanceLabel(completedMiles: workout.distanceMiles)
+                plannedLabel(for: workout)
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.green)
                     .font(.callout)
@@ -208,20 +212,27 @@ struct ExerciseCardView: View {
         .background(exercise.type.color.opacity(0.1))
     }
 
-    /// Trailing "plan" label shown on a completed card, before its ✓.
-    private func plannedDistanceLabel(completedMiles: Double) -> some View {
-        VStack(alignment: .trailing, spacing: 0) {
+    /// Trailing "plan" label shown on a completed card, before its ✓:
+    /// the planned distance and duration, so a session recorded off-plan
+    /// still shows what was scheduled.
+    private func plannedLabel(for workout: Workout) -> some View {
+        let plannedDistance = exercise.distanceMiles.formattedDistance(metric: useMetricUnits)
+        let plannedDuration = exercise.durationSeconds.formattedDuration
+        let completedDistance = workout.distanceMiles.formattedDistance(metric: useMetricUnits)
+        let completedDuration = workout.durationSeconds.formattedDuration
+        return VStack(alignment: .trailing, spacing: 0) {
             Text("PLAN")
                 .font(.system(size: 8, weight: .medium))
-            Text(exercise.distanceMiles.formattedDistance(metric: useMetricUnits))
+            Text("\(plannedDistance) · \(plannedDuration)")
                 .font(.caption2)
+                .lineLimit(1)
         }
         .foregroundStyle(.secondary)
         .accessibilityElement(children: .ignore)
         // No identifier: the enclosing swimlane's accessibilityIdentifier
         // overrides descendants, so UI tests match on this label instead.
         .accessibilityLabel(
-            "Completed \(completedMiles.formattedDistance(metric: useMetricUnits)) of planned \(exercise.distanceMiles.formattedDistance(metric: useMetricUnits))"
+            "Completed \(completedDistance) in \(completedDuration) of planned \(plannedDistance) in \(plannedDuration)"
         )
     }
 
