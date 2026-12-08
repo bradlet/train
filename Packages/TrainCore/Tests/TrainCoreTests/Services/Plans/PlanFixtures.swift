@@ -37,8 +37,22 @@ enum PlanFixtures {
       "phaseRules":{"peak":"maintain"}}}
     """
 
+    /// A 4-week custom strength plan in two phases (Base 1–2, Build 3–4):
+    /// squat 3×8, then 5×5 in Build; deadlift only in Build; press throughout.
+    static let phasedJSON = """
+    {"schemaVersion":1,"id":"custom-phased","version":1,"name":"Phased","persona":"",
+     "disciplines":["strength"],"level":"foundational","prerequisites":[],
+     "tagline":"","summary":"","goodFit":[],"notFor":[],"anchor":"start","lengthWeeks":4,
+     "phases":[{"name":"base","weeks":[1,2]},{"name":"build","weeks":[3,4]}],
+     "strength":{"base":[
+       {"id":"sq","day":0,"lift":"back-squat","sets":3,"reps":8,"progression":{"kind":"stepEvery","weeks":1},"phaseChanges":[{"phase":1,"sets":5,"reps":5}]},
+       {"id":"dl","day":0,"lift":"conventional-deadlift","sets":3,"reps":5,"phases":[1]},
+       {"id":"press","day":2,"lift":"overhead-press","sets":3,"reps":8}]}}
+    """
+
     static var race: PlanPreset { try! PlanCatalog.decode(Data(raceJSON.utf8)) }
     static var hybrid: PlanPreset { try! PlanCatalog.decode(Data(hybridJSON.utf8)) }
+    static var phased: PlanPreset { try! PlanCatalog.decode(Data(phasedJSON.utf8)) }
 
     /// Monday 2026-11-30.
     static let monday = Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 30))!

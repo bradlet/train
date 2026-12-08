@@ -328,6 +328,25 @@ public struct PresetStrengthItem: Codable, Equatable {
     /// internal unit. Bundled presets never carry one (presets never invent
     /// weights); a backup keeps the targets the athlete had set.
     public var target: Double?
+    /// Custom plans only: the phases (0-based indices into
+    /// `PlanPreset.phases`) the lift runs in; `nil` = every phase. Outside
+    /// them its card waits in the offloaded section (`PlanPhaseBoard`).
+    public var phases: [Int]?
+    /// Custom plans only: different sets × reps in some phases. A phase
+    /// never changes the target (presets never invent weights).
+    public var phaseChanges: [PresetPhaseChange]?
+
+    /// Whether the lift runs in a phase (by index); `nil` phase = yes.
+    public func runs(inPhase phase: Int?) -> Bool {
+        guard let phase, let phases else { return true }
+        return phases.contains(phase)
+    }
+
+    /// The lift's sets × reps change in a phase, if any.
+    public func change(inPhase phase: Int?) -> PresetPhaseChange? {
+        guard let phase else { return nil }
+        return phaseChanges?.first { $0.phase == phase }
+    }
 
     /// Creates a value from each stored property (the memberwise initializer,
     /// made public for the app).
@@ -344,7 +363,9 @@ public struct PresetStrengthItem: Codable, Equatable {
         name: String? = nil,
         muscleGroup: String? = nil,
         metric: LiftMetric? = nil,
-        target: Double? = nil
+        target: Double? = nil,
+        phases: [Int]? = nil,
+        phaseChanges: [PresetPhaseChange]? = nil
     ) {
         self.id = id
         self.day = day
@@ -359,6 +380,25 @@ public struct PresetStrengthItem: Codable, Equatable {
         self.muscleGroup = muscleGroup
         self.metric = metric
         self.target = target
+        self.phases = phases
+        self.phaseChanges = phaseChanges
+    }
+}
+
+/// A strength item's sets × reps in one phase of a custom plan.
+public struct PresetPhaseChange: Codable, Equatable {
+    /// The phase, as a 0-based index into `PlanPreset.phases` (two phases
+    /// can share a name, so never by name).
+    public var phase: Int
+    public var sets: Int?
+    public var reps: Int?
+
+    /// Creates a value from each stored property (the memberwise initializer,
+    /// made public for the app).
+    public init(phase: Int, sets: Int? = nil, reps: Int? = nil) {
+        self.phase = phase
+        self.sets = sets
+        self.reps = reps
     }
 }
 
@@ -461,6 +501,19 @@ public struct PlanPreset: Codable, Equatable, Identifiable {
     public func phase(forWeek week: Int) -> PlanPhase? {
         if isSteady { return phases.first }
         return phases.first { $0.contains(week: week) }
+    }
+
+    /// The index into `phases` of a 0-based plan week, if any (steady: 0).
+    public func phaseIndex(forWeek week: Int) -> Int? {
+        if isSteady { return phases.isEmpty ? nil : 0 }
+        return phases.firstIndex { $0.contains(week: week) }
+    }
+
+    /// Whether any strength item is phase-scoped (`phases` or
+    /// `phaseChanges`). Such a plan keeps its own phases: it never lines up
+    /// with a cardio plan's.
+    public var hasPhaseChanges: Bool {
+        (strength?.base ?? []).contains { $0.phases != nil || !($0.phaseChanges ?? []).isEmpty }
     }
 
     /// Whether 0-based plan week `week` is a planned light week.

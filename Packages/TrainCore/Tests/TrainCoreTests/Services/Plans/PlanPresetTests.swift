@@ -98,6 +98,38 @@ struct PlanPresetTests {
         #expect(strengthProblems.contains("sq: sets and reps go together"))
     }
 
+    @Test func phaseScopedItemsDecodeAndAnswerQuestions() {
+        let plan = PlanFixtures.phased
+        let base = plan.strength!.base
+        #expect(plan.hasPhaseChanges)
+        #expect(!PlanFixtures.hybrid.hasPhaseChanges)
+        #expect(plan.phaseIndex(forWeek: 0) == 0 && plan.phaseIndex(forWeek: 3) == 1 && plan.phaseIndex(forWeek: 4) == nil)
+        #expect(PlanFixtures.hybrid.phaseIndex(forWeek: 40) == 0, "a steady plan is always in its one phase")
+        #expect(base[0].runs(inPhase: 0) && base[0].runs(inPhase: 1) && base[0].runs(inPhase: nil))
+        #expect(!base[1].runs(inPhase: 0) && base[1].runs(inPhase: 1))
+        #expect(base[0].change(inPhase: 1) == PresetPhaseChange(phase: 1, sets: 5, reps: 5))
+        #expect(base[0].change(inPhase: 0) == nil && base[0].change(inPhase: nil) == nil)
+        #expect(PresetValidator.problems(plan, libraryIDs: PlanFixtures.libraryIDs, groupIDs: PlanFixtures.groupIDs, mode: .custom).isEmpty)
+    }
+
+    @Test func validatorChecksPhaseScopedItems() {
+        var plan = PlanFixtures.phased
+        plan.strength?.base[0].phaseChanges = [PresetPhaseChange(phase: 1, sets: 5), PresetPhaseChange(phase: 1, sets: 4, reps: 4), PresetPhaseChange(phase: 7, sets: 1, reps: 1)]
+        plan.strength?.base[1].phases = []
+        plan.strength?.base[2].phases = [0, 3]
+        let problems = PresetValidator.problems(plan, libraryIDs: PlanFixtures.libraryIDs, groupIDs: PlanFixtures.groupIDs, mode: .custom)
+        #expect(problems.contains("sq: a phase's sets and reps go together"))
+        #expect(problems.contains("sq: changes a phase twice"))
+        #expect(problems.contains("sq: changes a phase the plan doesn't have"))
+        #expect(problems.contains("dl: runs in no phase"))
+        #expect(problems.contains("press: names a phase the plan doesn't have"))
+
+        var steady = PlanFixtures.hybrid
+        steady.strength?.base[0].phases = [0]
+        #expect(PresetValidator.problems(steady, libraryIDs: PlanFixtures.libraryIDs, groupIDs: PlanFixtures.groupIDs)
+            .contains("sq: a repeating plan has no phases to change"))
+    }
+
     @Test func everyBundledPresetIsValid() {
         for preset in PlanCatalog.bundled {
             let problems = PresetValidator.problems(preset, libraryIDs: PlanFixtures.libraryIDs, groupIDs: PlanFixtures.groupIDs)

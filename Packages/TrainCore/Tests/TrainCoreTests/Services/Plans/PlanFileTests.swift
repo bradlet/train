@@ -51,6 +51,16 @@ struct PlanFileTests {
         #expect(decoded.file == file)
     }
 
+    @Test func phaseScopedItemsRoundTripAndOldFilesStillRead() throws {
+        let file = PlanFile(exportedAt: now, plan: PlanFixtures.phased)
+        let decoded = try PlanFile.decode(try file.encoded())
+        #expect(decoded.file.plan.strength?.base[1].phases == [1])
+        #expect(decoded.file.plan.strength?.base[0].phaseChanges == [PresetPhaseChange(phase: 1, sets: 5, reps: 5)])
+
+        let old = try PlanFile.decode(try PlanFile(exportedAt: now, plan: PlanFixtures.hybrid).encoded())
+        #expect(old.file.plan.strength?.base.allSatisfy { $0.phases == nil && $0.phaseChanges == nil } == true)
+    }
+
     @Test func rejectsOversizedUnreadableAndNewerFiles() throws {
         #expect(throws: PlanFileError.tooLarge) { try PlanFile.decode(Data(count: PlanFile.maxBytes + 1)) }
         #expect(throws: PlanFileError.unreadable) { try PlanFile.decode(Data("not json".utf8)) }

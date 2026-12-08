@@ -174,6 +174,26 @@ public enum PresetValidator {
         return problems
     }
 
+    /// A phase-scoped item names real phases, runs in at least one, and
+    /// pairs sets with reps; a steady plan has no phases to scope to.
+    private static func phaseScopeProblems(_ item: PresetStrengthItem, preset: PlanPreset) -> [String] {
+        let changes = item.phaseChanges ?? []
+        guard item.phases != nil || !changes.isEmpty else { return [] }
+        if preset.isSteady { return ["\(item.id): a repeating plan has no phases to change"] }
+        var problems: [String] = []
+        let indices = preset.phases.indices
+        if let phases = item.phases {
+            if phases.isEmpty { problems.append("\(item.id): runs in no phase") }
+            if phases.contains(where: { !indices.contains($0) }) { problems.append("\(item.id): names a phase the plan doesn't have") }
+        }
+        for change in changes {
+            if !indices.contains(change.phase) { problems.append("\(item.id): changes a phase the plan doesn't have") }
+            if (change.sets == nil) != (change.reps == nil) { problems.append("\(item.id): a phase's sets and reps go together") }
+        }
+        if Set(changes.map(\.phase)).count != changes.count { problems.append("\(item.id): changes a phase twice") }
+        return problems
+    }
+
     private static func strengthProblems(_ preset: PlanPreset, libraryIDs: Set<String>, groupIDs: Set<String>, mode: Mode) -> [String] {
         guard let strength = preset.strength else { return [] }
         var problems: [String] = []
@@ -189,6 +209,7 @@ public enum PresetValidator {
             default: problems.append("\(item.id): needs exactly one of lift or group")
             }
             if (item.sets == nil) != (item.reps == nil) { problems.append("\(item.id): sets and reps go together") }
+            problems += phaseScopeProblems(item, preset: preset)
         }
         for key in (strength.phaseRules ?? [:]).keys where PlanPhaseName(rawValue: key) == nil {
             problems.append("unknown phase rule \(key)")
