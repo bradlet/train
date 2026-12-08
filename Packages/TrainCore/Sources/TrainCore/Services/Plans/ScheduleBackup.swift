@@ -513,7 +513,7 @@ public enum ScheduleSwap {
     ///   - disciplines: The tracks being taken over.
     ///   - plans: Every plan.
     public static func plansToStop(for disciplines: Set<PlanDiscipline>, in plans: [TrainingPlan]) -> [TrainingPlan] {
-        plans.filter { ($0.status == .active || $0.status == .paused) && !$0.disciplines.isDisjoint(with: disciplines) }
+        plans.filter { $0.status == .active && !$0.disciplines.isDisjoint(with: disciplines) }
     }
 
     /// Clears the way for a plan or a restored backup: stops the running

@@ -35,9 +35,9 @@ struct TrainingPlanModelTests {
 
     @Test func statusAndShiftsRoundTrip() {
         let plan = TrainingPlan(name: "P", startDate: start, lengthWeeks: 8, disciplines: [.cardio])
-        plan.status = .paused
+        plan.status = .finished
         plan.shifts = [PlanShift(fromWeek: 2, days: 7)]
-        #expect(plan.status == .paused)
+        #expect(plan.status == .finished)
         #expect(plan.shifts == [PlanShift(fromWeek: 2, days: 7)])
         #expect(plan.calendar.shifts == plan.shifts)
         plan.shifts = []

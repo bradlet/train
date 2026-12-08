@@ -173,16 +173,6 @@ struct PlanPresetTests {
         #expect(abs(PlanEvent.marathon.raceMiles - 26.219) < 0.01)
     }
 
-    @Test func eventLabelNamesRacePlansOnly() {
-        #expect(PlanFixtures.race.eventLabel == "10K")
-        #expect(PlanFixtures.race.isEventPlan)
-        var unnamed = PlanFixtures.race
-        unnamed.event = nil
-        #expect(unnamed.eventLabel == "Race", "a custom race plan still reads as race prep")
-        #expect(PlanFixtures.hybrid.eventLabel == nil)
-        #expect(!PlanFixtures.hybrid.isEventPlan)
-    }
-
     @Test func aSnapshotWithoutAnEventStillDecodes() throws {
         let legacy = PlanFixtures.raceJSON.replacingOccurrences(of: "\"event\":\"10k\",", with: "")
         #expect(!legacy.contains("event"))

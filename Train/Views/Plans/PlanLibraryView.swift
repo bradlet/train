@@ -220,7 +220,7 @@ struct PlanLibraryView: View {
     }
 
     private func isActive(_ preset: PlanPreset) -> Bool {
-        plans.contains { $0.presetID == preset.id && ($0.status == .active || $0.status == .paused) }
+        plans.contains { $0.presetID == preset.id && $0.status == .active }
     }
 }
 

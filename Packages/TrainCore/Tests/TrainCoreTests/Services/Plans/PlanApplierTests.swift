@@ -72,6 +72,16 @@ struct PlanApplierTests {
         #expect(PlanApplier.topUp(plan, sessions: sessions, in: context, now: threeWeeksOn) == 0, "idempotent")
     }
 
+    @Test func topUpSteadyPlansCoversEveryRunningRepeatingPlan() throws {
+        let context = context()
+        let params = PlanParameters(startDate: PlanFixtures.monday, raceDate: nil, longRunWeekday: nil, firstWeekday: 2)
+        let plan = try PlanApplier.apply(PlanFixtures.hybrid, parameters: params, in: context, now: PlanFixtures.monday).plan
+        #expect(PlanApplier.topUpSteadyPlans(in: context, now: PlanFixtures.day(21)) == 6)
+        #expect(PlanApplier.topUpSteadyPlans(in: context, now: PlanFixtures.day(21)) == 0, "idempotent")
+        PlanTransitions.stop(plan, keepSessions: true, now: PlanFixtures.day(21), useMetricUnits: false, in: context)
+        #expect(PlanApplier.topUpSteadyPlans(in: context, now: PlanFixtures.day(60)) == 0, "a stopped plan isn't topped up")
+    }
+
     @Test func undoRemovesUnrecordedWorkAndKeepsRecords() throws {
         let context = context()
         let outcome = try PlanApplier.apply(PlanFixtures.hybrid, parameters: raceParams(), in: context, now: PlanFixtures.monday)
@@ -151,13 +161,4 @@ struct PlanShifterTests {
         #expect(!PlanShifter.undoLastShift(plan, sessions: sessions))
     }
 
-    @Test func resetToPlanReturnsAMovedSession() throws {
-        let (_, plan, sessions) = try applied()
-        PlanShifter.shift(plan, fromWeek: 0, byDays: 7, sessions: sessions)
-        let session = sessions[2]
-        session.date = PlanCalendar.adding(days: -2, to: session.date)
-        PlanShifter.resetToPlan(session, plan: plan)
-        #expect(!PlanShifter.isMoved(session, plan: plan))
-        #expect(session.date == plan.calendar.expectedDate(week: session.planWeekIndex!, dayOffset: session.planDayOffset!))
-    }
 }

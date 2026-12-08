@@ -18,6 +18,7 @@ struct ContentView: View {
     @Query private var planOverrides: [PlanWeekOverride]
     @Environment(\.modelContext) private var modelContext
     @Environment(\.coachLauncher) private var coachLauncher
+    @Environment(\.scenePhase) private var scenePhase
 
     /// The selected tab, owned by the plan router so Home's week strip can
     /// open a day in Cardio or Strength (#19). Switches to Home when the
@@ -84,6 +85,11 @@ struct ContentView: View {
         .environment(\.isLightWeek, strengthPlanWeek?.isLightWeek == true)
         .environment(\.strengthPlanWeek, strengthPlanWeek)
         .environment(\.strengthPhaseWeek, strengthPhaseWeek)
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            // A repeating plan's cardio is scheduled a few weeks ahead;
+            // keep it topped up as weeks pass.
+            if phase == .active { PlanApplier.topUpSteadyPlans(in: modelContext) }
+        }
         .onAppear {
             ensureConfigurationExists()
             UITestFixtures.routeHealthNotificationIfRequested()

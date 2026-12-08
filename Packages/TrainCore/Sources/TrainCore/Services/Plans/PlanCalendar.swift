@@ -78,6 +78,14 @@ public struct PlanCalendar: Equatable {
         return week + 1 >= limit ? (isSteady ? .gap : .after) : .gap
     }
 
+    /// The latest plan week that has started by `date` (the current week,
+    /// the week before a gap, or the last week once the plan is over), or
+    /// `nil` before the plan starts.
+    public func lastWeekReached(now date: Date) -> Int? {
+        let limit = isSteady ? Self.steadySearchLimit : lengthWeeks
+        return (0..<max(1, limit)).last { weekStart($0) <= date.startOfDay }
+    }
+
     /// The plan week containing `date`, or `nil` outside the plan's weeks.
     public func weekIndex(containing date: Date) -> Int? {
         if case .week(let week) = position(of: date) { return week }

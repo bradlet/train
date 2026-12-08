@@ -55,12 +55,12 @@ public enum PlanApplier {
     /// The active (or paused) plans of a context.
     public static func livePlans(in context: ModelContext) -> [TrainingPlan] {
         ((try? context.fetch(FetchDescriptor<TrainingPlan>())) ?? [])
-            .filter { $0.status == .active || $0.status == .paused }
+            .filter { $0.status == .active }
     }
 
     /// The active plan filling a track, if any.
     public static func activePlan(for discipline: PlanDiscipline, in plans: [TrainingPlan]) -> TrainingPlan? {
-        plans.first { ($0.status == .active || $0.status == .paused) && $0.disciplines.contains(discipline) }
+        plans.first { $0.status == .active && $0.disciplines.contains(discipline) }
     }
 
     /// Applies a preset: records the plan, adds its cardio sessions and its
@@ -77,7 +77,8 @@ public enum PlanApplier {
         parameters: PlanParameters,
         in context: ModelContext,
         now: Date = Date(),
-        useMetricUnits: Bool = false
+        useMetricUnits: Bool = false,
+        reusing: [String: StrengthExercise] = [:]
     ) throws -> PlanApplyOutcome {
         if preset.anchor == .race, parameters.raceDate == nil { throw PlanApplyError.missingRaceDate }
         let live = livePlans(in: context)
@@ -99,7 +100,7 @@ public enum PlanApplier {
         )
         plan.rotation = layout.rotation
         plan.joinedWeek = layout.firstWeek
-        return write(plan, layout: layout, preset: preset, in: context, now: now, useMetricUnits: useMetricUnits)
+        return write(plan, layout: layout, preset: preset, in: context, now: now, useMetricUnits: useMetricUnits, reusing: reusing)
     }
 
     /// Bundled movement groups by id.
@@ -153,7 +154,11 @@ public enum PlanApplier {
     }
 
     /// Inserts a plan with its sessions and cards.
-    private static func write(_ plan: TrainingPlan, layout: PlanLayout, preset: PlanPreset, in context: ModelContext, now: Date, useMetricUnits: Bool) -> PlanApplyOutcome {
+    /// - Parameter reusing: Cards from an earlier run of the same plan, by
+    ///   item id ("Run it again"): they're linked again where they sit,
+    ///   instead of adding new ones, and their targets are rebased.
+    private static func write(_ plan: TrainingPlan, layout: PlanLayout, preset: PlanPreset, in context: ModelContext, now: Date,
+                              useMetricUnits: Bool, reusing: [String: StrengthExercise] = [:]) -> PlanApplyOutcome {
         context.insert(plan)
 
         let sessions = preset.isSteady
@@ -162,10 +167,25 @@ public enum PlanApplier {
         insert(sessions, plan: plan, in: context)
 
         let all = (try? context.fetch(FetchDescriptor<StrengthExercise>())) ?? []
+        var reused: [StrengthExercise] = []
         var adopted: [StrengthExercise] = []
         var toInsert: [ProposedCard] = []
         for proposed in layout.cards {
-            if let own = adoptable(proposed, in: all, excluding: adopted) {
+            if let card = reusing[proposed.id] {
+                // Back in the active lane where the athlete had it; the
+                // plan's first phase then places it afresh.
+                card.planID = plan.id
+                card.planItemID = proposed.id
+                card.planPhaseIndex = nil
+                if card.plannedSets == nil || card.plannedReps == nil {
+                    card.plannedSets = proposed.sets
+                    card.plannedReps = proposed.reps
+                }
+                if card.isOffloaded {
+                    StrengthBoardPlanner.move(card, toDay: card.weekdayIndex, offloaded: false, before: nil, in: all)
+                }
+                reused.append(card)
+            } else if let own = adoptable(proposed, in: all, excluding: adopted) {
                 own.planID = plan.id
                 own.planItemID = proposed.id
                 if own.plannedSets == nil || own.plannedReps == nil {
@@ -201,6 +221,7 @@ public enum PlanApplier {
             StrengthTargetEditor.setTarget(target, on: card, metric: proposed.metric, in: context, now: now)
         }
         seedTargets(inserted.inserted, preset: preset, week: plan.joinedWeek, useMetricUnits: useMetricUnits, in: context, now: now)
+        seedTargets(reused, preset: preset, week: plan.joinedWeek, useMetricUnits: useMetricUnits, replacing: true, in: context, now: now)
         // Lifts from a later phase start in the offloaded section, even when
         // the plan starts in the future (placed for its first week).
         if preset.hasPhaseChanges {
@@ -212,7 +233,7 @@ public enum PlanApplier {
             plan: plan,
             sessionsAdded: sessions.count,
             cardsAdded: inserted.inserted.map(\.name),
-            cardsAdopted: adopted.map(\.name),
+            cardsAdopted: (reused + adopted).map(\.name),
             cardsSkipped: inserted.skipped
         )
     }
@@ -240,6 +261,8 @@ public enum PlanApplier {
     ///   - preset: The applied preset, for each item's progression.
     ///   - week: The plan week the athlete joins at.
     ///   - useMetricUnits: Whether the athlete uses kg.
+    ///   - replacing: Whether to rebase a card that already has a target
+    ///     (a reused card); otherwise only cards without one are seeded.
     ///   - context: The context to write to.
     ///   - now: When the target is set.
     public static func seedTargets(
@@ -247,10 +270,11 @@ public enum PlanApplier {
         preset: PlanPreset,
         week: Int = 0,
         useMetricUnits: Bool = false,
+        replacing: Bool = false,
         in context: ModelContext,
         now: Date
     ) {
-        for card in cards where !card.isGroup && card.targetValue == nil {
+        for card in cards where !card.isGroup && (replacing || card.targetValue == nil) {
             let resolved = StrengthPrefill.resolve(for: card, in: context)
             guard let value = resolved.prefill.value else { continue }
             let base = StrengthPlanWeek.baseTarget(asking: value, for: card, preset: preset, week: week,
@@ -291,6 +315,17 @@ public enum PlanApplier {
         case .before, .gap, .after: current = (0..<PlanCalendar.steadySearchLimit).last { calendar.weekStart($0) <= now.startOfDay } ?? 0
         }
         return current + PlanMaterializer.steadyHorizonWeeks
+    }
+
+    /// Tops up every running steady plan's cardio (`topUp`); ContentView
+    /// calls it on launch and whenever the app comes back to the
+    /// foreground, so a repeating plan never runs out of sessions.
+    /// - Returns: How many sessions were added.
+    @discardableResult
+    public static func topUpSteadyPlans(in context: ModelContext, now: Date = Date()) -> Int {
+        livePlans(in: context).filter(\.isSteady).reduce(0) { added, plan in
+            added + topUp(plan, sessions: PlanShifter.sessions(of: plan, in: context), in: context, now: now)
+        }
     }
 
     /// Keeps a steady plan's cardio materialised `steadyHorizonWeeks` ahead,
@@ -409,12 +444,6 @@ public enum PlanShifter {
         plan.shifts.removeLast()
         move(sessions, of: plan, fromWeek: last.fromWeek, byDays: -last.days)
         return true
-    }
-
-    /// Puts a moved session back on its plan day.
-    public static func resetToPlan(_ session: Exercise, plan: TrainingPlan) {
-        guard session.planID == plan.id, let week = session.planWeekIndex, let day = session.planDayOffset else { return }
-        session.date = plan.calendar.expectedDate(week: week, dayOffset: day)
     }
 
     /// Whether a session sits somewhere other than its plan day.

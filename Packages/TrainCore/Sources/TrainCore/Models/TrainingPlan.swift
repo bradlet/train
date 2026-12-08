@@ -17,7 +17,6 @@ import SwiftData
 /// Where an applied plan is in its life.
 public enum PlanStatus: String, Codable, CaseIterable {
     case active
-    case paused
     case finished
     case stopped
 }

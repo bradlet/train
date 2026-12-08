@@ -162,6 +162,113 @@ struct PlanPhaseBoardTests {
         let deadlift = try #require(try context.fetch(FetchDescriptor<StrengthExercise>()).first { $0.planItemID == "dl" })
         #expect(upcoming.joinsLabel(for: deadlift) == "Joins wk 3 · Build", "the badge shows before the plan starts")
         #expect(StrengthPlanWeek.phaseWeek(plan: plan, overrides: [], now: PlanFixtures.day(22))?.week == 2)
-        #expect(StrengthPlanWeek.phaseWeek(plan: plan, overrides: [], now: PlanFixtures.day(60)) == nil, "over")
+        let over = StrengthPlanWeek.phaseWeek(plan: plan, overrides: [], now: PlanFixtures.day(60))
+        #expect(over?.week == 3 && over?.isHeld == false, "past the end, placement stays at the last week")
+    }
+
+    // MARK: Ending a phased plan
+
+    private func appliedPhased() throws -> (ModelContext, TrainingPlan) {
+        let context = ModelContext(TrainSchema.makeInMemoryContainer())
+        let plan = try PlanApplier.apply(
+            PlanFixtures.phased,
+            parameters: PlanParameters(startDate: PlanFixtures.monday, raceDate: nil, longRunWeekday: nil, firstWeekday: 2),
+            in: context, now: PlanFixtures.monday
+        ).plan
+        return (context, plan)
+    }
+
+    private func card(_ item: String, in context: ModelContext) -> StrengthExercise? {
+        try? context.fetch(FetchDescriptor<StrengthExercise>()).first { $0.planItemID == item || $0.name == item }
+    }
+
+    @Test func isParkedMeansOutOfPhaseOrWaitingInOffloaded() {
+        let cards = board()
+        PlanPhaseBoard.reconcile(cards, planWeek: week(0))
+        let deadlift = named("Deadlift", in: cards)
+        #expect(PlanPhaseBoard.isParked(deadlift, planWeek: week(0)), "out of phase")
+        PlanPhaseBoard.reconcile(cards, planWeek: week(2))
+        #expect(PlanPhaseBoard.isParked(deadlift, planWeek: week(2)), "waiting")
+        let press = named("Overhead Press", in: cards)
+        StrengthBoardPlanner.move(press, toDay: 3, offloaded: true, before: nil, in: cards)
+        PlanPhaseBoard.settle(press, planWeek: week(2))
+        #expect(!PlanPhaseBoard.isParked(press, planWeek: week(2)), "offloaded by the athlete, in its phase")
+        PlanPhaseBoard.add(deadlift, in: cards, planWeek: week(2))
+        #expect(!PlanPhaseBoard.isParked(deadlift, planWeek: week(2)))
+        #expect(!PlanPhaseBoard.isParked(named("Curl", in: cards), planWeek: week(2)))
+    }
+
+    @Test func stoppingRemovesOnlyTheLiftsTheAthleteNeverAdded() throws {
+        let (context, plan) = try appliedPhased()
+        context.insert(StrengthRecord(liftKey: "conventional-deadlift", date: PlanFixtures.day(1), value: 300, metric: .weight, measurement: .average))
+        let summary = PlanTransitions.stopSummary(plan, now: PlanFixtures.day(1), in: context)
+        #expect(summary.parkedLifts == 1 && summary.hasLifts && !summary.offersSessionChoice)
+        PlanTransitions.stop(plan, keepSessions: true, now: PlanFixtures.day(1), useMetricUnits: false, in: context)
+        #expect(card("dl", in: context) == nil && card("Conventional Deadlift", in: context) == nil, "the parked lift is gone")
+        let squat = try #require(card("Back Squat", in: context))
+        #expect(squat.planID == nil && !squat.isOffloaded, "the rest stay as the athlete's own")
+        #expect(try context.fetch(FetchDescriptor<StrengthRecord>()).count == 1, "records stay")
+    }
+
+    @Test func settlingRemovesWaitingLiftsToo() throws {
+        let (context, plan) = try appliedPhased()
+        let deadlift = try #require(card("dl", in: context))
+        let all = try context.fetch(FetchDescriptor<StrengthExercise>())
+        PlanPhaseBoard.reconcile(all, planWeek: StrengthPlanWeek.phaseWeek(plan: plan, overrides: [], now: PlanFixtures.day(15)))
+        #expect(deadlift.isOffloaded, "waiting in Build, never added")
+        PlanTransitions.settle(plan, now: PlanFixtures.day(30), useMetricUnits: false, in: context)
+        #expect(card("Conventional Deadlift", in: context) == nil)
+        #expect(plan.status == .finished)
+    }
+
+    @Test func pastTheEndTheBoardHoldsTheLastFullWeek() throws {
+        let (context, plan) = try appliedPhased()
+        let squat = try #require(card("sq", in: context))
+        squat.targetValue = 200
+        let lastWeek = try #require(StrengthPlanWeek(plan: plan, overrides: [], now: PlanFixtures.day(24)))
+        let after = try #require(StrengthPlanWeek(plan: plan, overrides: [], now: PlanFixtures.day(40)))
+        #expect(!lastWeek.isHeld && after.isHeld && after.week == 3)
+        let during = lastWeek.prescription(for: squat, metric: .weight, useMetricUnits: false)
+        let held = after.prescription(for: squat, metric: .weight, useMetricUnits: false)
+        #expect(held == during, "nothing falls back to week 1: 230 lb at 5×5")
+        #expect(held?.target == 230 && held?.sets == 5)
+        #expect(StrengthTargets.cardTarget(squat, lift: nil, records: [], changes: [], lowerBody: true, useMetricUnits: false,
+                                           now: PlanFixtures.day(40), planWeek: after)?.nudge == nil, "no nudges while held")
+        let record = StrengthRecord(liftKey: "back-squat")
+        after.stamp(record, slot: squat)
+        #expect(record.planID == nil, "a held week never stamps records")
+        #expect(StrengthPlanWeek(plan: plan, overrides: [], now: PlanFixtures.monday.addingTimeInterval(-86_400 * 3)) == nil, "before it starts")
+    }
+
+    @Test func aHeldWeekSkipsLightAndTaperWeeks() throws {
+        var preset = PlanFixtures.phased
+        preset.lightWeeks = [4]
+        let plan = TrainingPlan(name: "P", startDate: PlanFixtures.monday, lengthWeeks: 4, disciplines: [.strength],
+                                specData: try JSONEncoder().encode(preset))
+        let held = try #require(StrengthPlanWeek(plan: plan, overrides: [], now: PlanFixtures.day(40)))
+        #expect(held.week == 2 && !held.isLightWeek, "the last full week, not the light one")
+        #expect(StrengthPlanWeek.lastFullWeek(atOrBefore: 3, in: preset) == 2)
+        #expect(StrengthPlanWeek.lastFullWeek(atOrBefore: 0, in: preset) == 0)
+    }
+
+    @Test func runningAgainReusesTheCardsWhereTheAthleteHasThem() throws {
+        let (context, plan) = try appliedPhased()
+        let squat = try #require(card("sq", in: context))
+        squat.weekdayIndex = 5
+        squat.notes = "belt"
+        let deadlift = try #require(card("dl", in: context))
+        // Build reached and the deadlift added.
+        let all = try context.fetch(FetchDescriptor<StrengthExercise>())
+        PlanPhaseBoard.add(deadlift, in: all, planWeek: StrengthPlanWeek.phaseWeek(plan: plan, overrides: [], now: PlanFixtures.day(15)))
+        context.insert(StrengthRecord(liftKey: "back-squat", date: PlanFixtures.day(26), value: 250, metric: .weight, measurement: .average))
+
+        let again = try #require(try PlanTransitions.runAgain(plan, startDate: PlanFixtures.day(28), firstWeekday: 2, in: context))
+        let cards = try context.fetch(FetchDescriptor<StrengthExercise>())
+        #expect(cards.count == 3, "no duplicates")
+        #expect(squat.planID == again.plan.id && squat.weekdayIndex == 5 && squat.notes == "belt", "same card, same day")
+        #expect(squat.targetValue == 250, "rebased on what was lifted")
+        #expect(deadlift.planID == again.plan.id && deadlift.isOffloaded && deadlift.planPhaseIndex == 0,
+                "parked again for the new run's Base phase")
+        #expect(Set(again.cardsAdopted) == Set(cards.map(\.name)))
     }
 }

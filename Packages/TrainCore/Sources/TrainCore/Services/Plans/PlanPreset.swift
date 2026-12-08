@@ -483,11 +483,6 @@ public struct PlanPreset: Codable, Equatable, Identifiable {
     /// Whether the plan prepares for a race on a date the athlete picks.
     public var isEventPlan: Bool { anchor == .race }
 
-    /// The event's name for badges ("Marathon"), "Race" for a race plan
-    /// with no named event, or `nil` for a plan that isn't race prep.
-    public var eventLabel: String? {
-        event?.displayName ?? (isEventPlan ? "Race" : nil)
-    }
 
     /// The discipline mix: both disciplines are hybrid.
     public var category: PlanCategory {

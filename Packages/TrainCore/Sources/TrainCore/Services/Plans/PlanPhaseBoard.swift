@@ -60,6 +60,16 @@ public enum PlanPhaseBoard {
         return !(card.planPhaseIndex.map { item.runs(inPhase: $0) } ?? true)
     }
 
+    /// Whether the plan parked a card in Offloaded and the athlete never
+    /// added it: it's out of this phase, or waiting. Removed when the plan
+    /// is stopped or settled. A lift the athlete offloaded themselves, in
+    /// its phase, isn't parked.
+    public static func isParked(_ card: StrengthExercise, planWeek: StrengthPlanWeek?) -> Bool {
+        guard let planWeek, planWeek.owns(card), card.isOffloaded, let current = planWeek.phaseIndex,
+              let item = planWeek.preset.strength?.base.first(where: { $0.id == card.planItemID }) else { return false }
+        return !item.runs(inPhase: current) || isWaiting(card, planWeek: planWeek)
+    }
+
     /// The waiting cards, in board order (day, then position).
     public static func waiting(_ cards: [StrengthExercise], planWeek: StrengthPlanWeek?) -> [StrengthExercise] {
         cards.filter { isWaiting($0, planWeek: planWeek) }

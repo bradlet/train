@@ -85,7 +85,7 @@ struct HomeView: View {
     /// at most one missed-week banner.
     @ViewBuilder
     private var planSection: some View {
-        let live = plans.filter { $0.status == .active || $0.status == .paused }
+        let live = plans.filter { $0.status == .active }
         if !live.isEmpty {
             VStack(spacing: 8) {
                 if let missed = missedWeek(in: live) {

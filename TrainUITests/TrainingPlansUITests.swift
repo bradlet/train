@@ -297,6 +297,27 @@ final class TrainingPlansUITests: XCTestCase {
         XCTAssertFalse(add.exists)
     }
 
+    /// Stopping says what happens, then removes the lift the plan parked
+    /// and the athlete never added; the others stay as their own.
+    @MainActor
+    func testStoppingAPhasedPlanRemovesUnusedLifts() {
+        let app = launch(["-uiTestPhasedPlan"])
+        app.tabBars.buttons["Strength"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["strength.phaseWaiting"].firstMatch.waitForExistence(timeout: 5))
+        app.buttons["plan.menu"].firstMatch.tap()
+        let stop = app.buttons["plan.stop"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        stop.tap()
+        let message = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'waiting in Offloaded'")).firstMatch
+        XCTAssertTrue(message.waitForExistence(timeout: 5), "the dialog says the unused lift goes")
+        XCTAssertTrue(message.label.contains("Your lifts stay on the board"), message.label)
+        app.buttons["Stop Plan"].firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["strength.phaseWaiting"].firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["plan.menu"].exists, "the plan's header is gone")
+        XCTAssertFalse(app.staticTexts["Conventional Deadlift"].exists, "the never-added lift is removed")
+        XCTAssertTrue(app.staticTexts["Goblet Squat"].exists, "the rest stay as your own")
+    }
+
     /// Opens Training Plans from Strength → Plan.
     @MainActor
     private func openStrengthPlans(_ app: XCUIApplication) {

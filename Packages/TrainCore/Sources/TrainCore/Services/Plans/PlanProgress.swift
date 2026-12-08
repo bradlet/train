@@ -79,7 +79,7 @@ public struct PlanHeaderState: Equatable {
         case .after:
             currentWeek = nil
             nudgeFromWeek = max(0, calendar.lengthWeeks - 1)
-            detail = "Finished"
+            detail = "Finished · choose what’s next"
         }
         canNudgeEarlier = position != .after && calendar.canShift(fromWeek: nudgeFromWeek, byDays: -7)
         canUndoNudge = !calendar.shifts.isEmpty
@@ -184,7 +184,7 @@ public enum MissedWeekDetector {
         if let preset {
             let planCards = cards.filter { $0.planID == planID }
             let context = StrengthPlanWeek(planID: planID, preset: preset, week: week, lengthWeeks: calendar.lengthWeeks)
-            let active = planCards.filter { context.prescription(for: $0, metric: .weight, lowerBody: false, useMetricUnits: false)?.skipped != true }
+            let active = planCards.filter { context.prescription(for: $0, metric: .weight, lowerBody: false, useMetricUnits: false).map { !$0.skipped && !$0.isOutOfPhase } ?? true }
             let logged = Set(records.filter { $0.planID == planID && $0.planWeekIndex == week }.compactMap(\.slotID))
             planned += active.count
             done += active.filter { logged.contains($0.id) }.count
@@ -315,6 +315,66 @@ public enum PlanSessionEditor {
 
 // MARK: - Transitions
 
+/// What stopping a plan would do, worded for its confirmation dialog.
+public struct PlanStopSummary: Equatable {
+    public let planName: String
+    /// Unrecorded sessions from today on.
+    public let upcomingSessions: Int
+    /// Unrecorded sessions before today.
+    public let missedSessions: Int
+    /// Lifts parked in Offloaded that were never added (removed on stop).
+    public let parkedLifts: Int
+    /// Whether the plan has board cards.
+    public let hasLifts: Bool
+
+    public init(planName: String, upcomingSessions: Int, missedSessions: Int, parkedLifts: Int, hasLifts: Bool) {
+        self.planName = planName
+        self.upcomingSessions = upcomingSessions
+        self.missedSessions = missedSessions
+        self.parkedLifts = parkedLifts
+        self.hasLifts = hasLifts
+    }
+
+    /// Whether there are unrecorded sessions to keep or remove; without
+    /// any, the dialog offers a single Stop.
+    public var offersSessionChoice: Bool { upcomingSessions + missedSessions > 0 }
+
+    /// "Keep 6 Upcoming Sessions" (or "Keep Unrecorded Sessions" when
+    /// only missed ones remain).
+    public var keepTitle: String {
+        upcomingSessions > 0 ? "Keep \(Self.sessions(upcomingSessions, "Upcoming"))" : "Keep Unrecorded Sessions"
+    }
+
+    /// "Remove 8 Unrecorded Sessions".
+    public var removeTitle: String {
+        "Remove \(Self.sessions(upcomingSessions + missedSessions, "Unrecorded"))"
+    }
+
+    /// The dialog's explanation, one line per thing that happens.
+    public var message: String {
+        var lines: [String] = []
+        if offersSessionChoice {
+            var sessions = "Keep turns the plan's unrecorded sessions into your own."
+            sessions += missedSessions > 0
+                ? " Remove deletes them, including \(missedSessions) missed one\(missedSessions == 1 ? "" : "s") from past weeks."
+                : " Remove deletes them."
+            lines.append(sessions)
+        }
+        if hasLifts {
+            lines.append("Your lifts stay on the board with this week's targets and sets.")
+        }
+        if parkedLifts > 0 {
+            lines.append("\(parkedLifts) lift\(parkedLifts == 1 ? "" : "s") waiting in Offloaded for a phase you won't reach \(parkedLifts == 1 ? "is" : "are") removed.")
+        }
+        lines.append("Recorded workouts and lifts are never removed.")
+        return lines.joined(separator: " ")
+    }
+
+    private static func sessions(_ count: Int, _ kind: String) -> String {
+        "\(count) \(kind) Session\(count == 1 ? "" : "s")"
+    }
+}
+
 public enum PlanTransitions {
 
     /// Writes a strength plan's computed week into its cards — targets,
@@ -339,9 +399,7 @@ public enum PlanTransitions {
         useMetricUnits: Bool,
         in context: ModelContext
     ) {
-        let fullWeek = (0...max(0, week)).last { w in
-            !preset.isLightWeek(w) && preset.strengthRule(for: preset.phase(forWeek: w)?.name) == .full
-        } ?? 0
+        let fullWeek = StrengthPlanWeek.lastFullWeek(atOrBefore: week, in: preset)
         let planWeek = StrengthPlanWeek(planID: planID, preset: preset, week: fullWeek, lengthWeeks: lengthWeeks)
         for card in cards {
             let liftMetric = metric(card)
@@ -354,16 +412,22 @@ public enum PlanTransitions {
         }
     }
 
-    /// Stops a plan where the athlete is: strength cards keep this week's
-    /// computed targets and stay on the board as the athlete's own; cardio
-    /// sessions still to come are kept or removed.
+    /// Stops a plan where the athlete is. Lifts the plan parked in
+    /// Offloaded and the athlete never added are removed; every other card
+    /// keeps this week's computed values (the last full week's, in a light
+    /// week) and stays on the board as the athlete's own. Unrecorded cardio
+    /// sessions are kept or removed (`PlanStopSummary` words the choice).
     public static func stop(_ plan: TrainingPlan, keepSessions: Bool, now: Date, useMetricUnits: Bool, in context: ModelContext) {
+        removeParkedCards(of: plan, now: now, in: context)
         freezeCards(of: plan, now: now, useMetricUnits: useMetricUnits, in: context)
         PlanRemover.end(plan, sessions: keepSessions ? .keepAsOwn : .removeUnrecorded, cards: .keepAsOwn, in: context)
     }
 
-    /// "Settle into it": the final week becomes the athlete's steady week.
-    public static func settle(_ plan: TrainingPlan, useMetricUnits: Bool, in context: ModelContext) {
+    /// "Settle into it": the last full week becomes the athlete's steady
+    /// week (what the board already holds past the end), without the lifts
+    /// the plan parked and the athlete never added.
+    public static func settle(_ plan: TrainingPlan, now: Date = Date(), useMetricUnits: Bool, in context: ModelContext) {
+        removeParkedCards(of: plan, now: now, in: context)
         if let preset = plan.preset {
             freeze(cards(of: plan, in: context), preset: preset, planID: plan.id, atWeek: max(0, plan.lengthWeeks - 1),
                    lengthWeeks: plan.lengthWeeks, metric: { metric(for: $0, in: context) }, useMetricUnits: useMetricUnits, in: context)
@@ -372,27 +436,53 @@ public enum PlanTransitions {
     }
 
     /// "Run it again": finishes this plan and applies the same preset from
-    /// `startDate`, with targets rebased on what the athlete actually lifted.
-    public static func runAgain(_ plan: TrainingPlan, startDate: Date, firstWeekday: Int, in context: ModelContext) throws -> PlanApplyOutcome? {
+    /// `startDate`, reusing the plan's cards (their days, order and notes
+    /// stay the athlete's) with targets rebased on what they actually lifted.
+    public static func runAgain(_ plan: TrainingPlan, startDate: Date, firstWeekday: Int, useMetricUnits: Bool = false,
+                                in context: ModelContext) throws -> PlanApplyOutcome? {
         guard let preset = plan.preset else { return nil }
         let raceDate = plan.raceDate.map { _ in PlanCalendar.adding(days: 7 * preset.lengthWeeks - 1, to: startDate.startOfWeek(firstWeekday: firstWeekday)) }
-        PlanRemover.end(plan, sessions: .keepAsOwn, cards: .removeUnrecorded, status: .finished, in: context)
+        let reusable = Dictionary(cards(of: plan, in: context).compactMap { card in card.planItemID.map { ($0, card) } },
+                                  uniquingKeysWith: { first, _ in first })
+        PlanRemover.end(plan, sessions: .keepAsOwn, cards: .keepAsOwn, status: .finished, in: context)
         let parameters = PlanParameters(startDate: startDate, raceDate: raceDate, longRunWeekday: nil, firstWeekday: firstWeekday)
-        return try PlanApplier.apply(preset, parameters: parameters, in: context, now: startDate)
+        return try PlanApplier.apply(preset, parameters: parameters, in: context, now: startDate,
+                                     useMetricUnits: useMetricUnits, reusing: reusable)
     }
 
-    /// Freezes a plan's cards at the week containing `now` (or its last week).
+    /// Freezes a plan's cards at the latest week it reached by `now` (week
+    /// 0 before it starts).
     public static func freezeCards(of plan: TrainingPlan, now: Date, useMetricUnits: Bool, in context: ModelContext) {
         guard let preset = plan.preset, preset.strength != nil else { return }
-        let week: Int
-        switch plan.calendar.position(of: now) {
-        case .week(let w): week = w
-        case .before: week = 0
-        case .gap: week = max(0, PlanHeaderState.nextWeek(calendar: plan.calendar, now: now) - 1)
-        case .after: week = max(0, plan.lengthWeeks - 1)
-        }
-        freeze(cards(of: plan, in: context), preset: preset, planID: plan.id, atWeek: week, lengthWeeks: plan.lengthWeeks,
-               metric: { metric(for: $0, in: context) }, useMetricUnits: useMetricUnits, in: context)
+        freeze(cards(of: plan, in: context), preset: preset, planID: plan.id, atWeek: plan.calendar.lastWeekReached(now: now) ?? 0,
+               lengthWeeks: plan.lengthWeeks, metric: { metric(for: $0, in: context) }, useMetricUnits: useMetricUnits, in: context)
+    }
+
+    /// Deletes the lifts the plan parked in Offloaded that the athlete
+    /// never added (`PlanPhaseBoard.isParked`). Their records stay.
+    /// - Returns: The removed lifts' names.
+    @discardableResult
+    public static func removeParkedCards(of plan: TrainingPlan, now: Date, in context: ModelContext) -> [String] {
+        let planWeek = StrengthPlanWeek.phaseWeek(plan: plan, overrides: [], now: now)
+        let parked = cards(of: plan, in: context).filter { PlanPhaseBoard.isParked($0, planWeek: planWeek) }
+        parked.forEach(context.delete)
+        return parked.map(\.name)
+    }
+
+    /// What stopping a plan now would do, for its confirmation.
+    public static func stopSummary(_ plan: TrainingPlan, now: Date, in context: ModelContext) -> PlanStopSummary {
+        let planID = plan.id
+        let unrecorded = ((try? context.fetch(FetchDescriptor<Exercise>(predicate: #Predicate { $0.planID == planID }))) ?? [])
+            .filter { !$0.isCompleted }
+        let today = now.startOfDay
+        let planWeek = StrengthPlanWeek.phaseWeek(plan: plan, overrides: [], now: now)
+        return PlanStopSummary(
+            planName: plan.name,
+            upcomingSessions: unrecorded.filter { $0.date >= today }.count,
+            missedSessions: unrecorded.filter { $0.date < today }.count,
+            parkedLifts: cards(of: plan, in: context).filter { PlanPhaseBoard.isParked($0, planWeek: planWeek) }.count,
+            hasLifts: !cards(of: plan, in: context).isEmpty
+        )
     }
 
     private static func cards(of plan: TrainingPlan, in context: ModelContext) -> [StrengthExercise] {

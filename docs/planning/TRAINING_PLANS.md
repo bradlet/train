@@ -128,11 +128,23 @@ classDiagram
 4. **When life happens**, a missed or partial week is detected when the next week starts. A single non-blocking banner offers:
    - **Repeat the week**, which shifts the remaining plan out by a week. This is the default for strength.
    - **Carry on**, which keeps the dates. This is the default when the plan is anchored to a race.
-   - **Make it a light week.**
-5. **Finishing a program:** the last week opens a *What next?* card with three choices.
-   - **Settle into it.** The final week (with targets taken from actual records) becomes a **steady plan**.
-   - **Run it again.** The same program restarts with targets rebased on what was achieved.
-   - **Pick the next plan.**
+   - (The "Make it a light week" option was removed, with the manual light week; see research §2.5.)
+5. **Finishing a program (2026-12-08):** from the last week, the plan header's menu offers *What next?*
+   - **Past the end, nothing moves until the athlete chooses.** The plan stays active with the header "Finished · choose what's next".
+     - `StrengthPlanWeek` **holds** the last full week: the last week that isn't light and runs the full strength rule, so never the taper's cut.
+     - Cards keep showing that week's sets × reps and targets, with no nudges, and records aren't stamped.
+     - Placement (`phaseWeek`) stays on the plan's last week, so no card moves.
+     - The same hold covers a gap a nudge leaves between weeks.
+   - **Settle into it** writes that held week into the cards, which become the athlete's own (a steady week). Lifts the plan parked in Offloaded that were never added are removed, along with their cards; their records stay. Settle is how a finished plan ends; Stop isn't offered past the end.
+   - **Run it again** restarts the same program next week and **reuses the plan's cards**. Each card keeps its day, order and notes, goes back to the active lane, and its target is rebased on what was lifted. The new run's first phase then parks its later-phase lifts again.
+   - **Pick the next plan.** Applying it stops this one (keeping its sessions) and backs up what it replaces.
+6. **Stopping early:** the confirmation (`PlanStopSummary`) states what will happen, with counts.
+   - Keep turns the unrecorded sessions into the athlete's own.
+   - Remove deletes every unrecorded session, missed past ones included.
+   - Lifts stay with this week's targets and sets (or the last full week's, in a light week).
+   - Lifts parked for a phase the athlete won't reach are removed.
+   - Recorded workouts and lifts are never removed.
+   - A plan with no unrecorded sessions gets a single Stop.
 
 ## 6. Fluidity: moving between modes
 
@@ -142,11 +154,10 @@ stateDiagram-v2
     Empty --> Steady: build on the board / apply a steady preset
     Empty --> Program: apply a program preset
     Steady --> Program: "Make this a block" (choose length + preset progression;<br/>current targets become week 1)
-    Program --> Steady: "Settle into it" at the end, or "Stop program"<br/>(current week's computed targets become the base)
+    Program --> Steady: "Settle into it" at the end (held last full week),<br/>or "Stop plan" (this week's computed targets become the base)
     Program --> Program: "Run it again" (rebased) / pick next program
-    Steady --> Steady: nudges accepted, edits, one-off light week
-    Program --> Paused: injury / travel
-    Paused --> Program: resume (shift dates) or restart week
+    Steady --> Steady: nudges accepted, edits
+    Program --> Program: nudge a week later / earlier (dates shift)
 ```
 
 **Invariants that make moving between modes safe:**

@@ -109,40 +109,75 @@ public struct StrengthPlanWeek: Equatable {
     public let lengthWeeks: Int
     /// Overrides keyed by `"<itemID>#<week>"`.
     public let overrides: [String: PlanOverrideValues]
+    /// Whether the plan isn't in one of its weeks (past its end, or in a
+    /// gap a nudge left) and is holding the last full week it reached, so
+    /// the board stays as the plan left it until the athlete chooses what
+    /// comes next. A held week never stamps records.
+    public let isHeld: Bool
 
-    /// Builds the current week of a plan, or `nil` when the plan has no
-    /// strength track or `now` isn't inside one of its weeks.
+    /// Builds what a plan prescribes now: its current week; past its end
+    /// or in a nudge gap, the last full week it reached (held); `nil`
+    /// before it starts or when it has no strength track.
     /// - Parameters:
     ///   - plan: The active plan.
     ///   - overrides: Every override row (filtered to this plan here).
     ///   - now: The current moment.
     public init?(plan: TrainingPlan, overrides: [PlanWeekOverride], now: Date) {
         guard plan.status == .active, plan.disciplines.contains(.strength),
-              let preset = plan.preset, preset.strength != nil,
-              let week = plan.calendar.weekIndex(containing: now)
-        else { return nil }
-        self.init(planID: plan.id, preset: preset, week: week, lengthWeeks: plan.lengthWeeks, overrides: Self.values(overrides.filter { $0.planID == plan.id }))
+              let preset = plan.preset, preset.strength != nil else { return nil }
+        let calendar = plan.calendar
+        switch calendar.position(of: now) {
+        case .week(let week):
+            self.init(planID: plan.id, preset: preset, week: week, lengthWeeks: plan.lengthWeeks,
+                      overrides: Self.values(overrides.filter { $0.planID == plan.id }))
+        case .before:
+            return nil
+        case .gap, .after:
+            guard let reached = calendar.lastWeekReached(now: now) else { return nil }
+            // A one-week override belongs to its week, never to the hold.
+            self.init(planID: plan.id, preset: preset, week: Self.lastFullWeek(atOrBefore: reached, in: preset),
+                      lengthWeeks: plan.lengthWeeks, isHeld: true)
+        }
     }
 
     /// The week that places a plan's phase-scoped lifts on the board: this
-    /// week, or the first week of a plan that hasn't started yet (its
+    /// week; the first week of a plan that hasn't started yet (its
     /// later-phase lifts already wait offloaded, badged with when they
-    /// join). `nil` once the plan is over or when it has no strength.
+    /// join); or, past its end or in a gap, the last week it reached, so
+    /// nothing moves until the athlete chooses. Never held: placement
+    /// follows the real week, not the held prescription.
     public static func phaseWeek(plan: TrainingPlan, overrides: [PlanWeekOverride], now: Date) -> StrengthPlanWeek? {
-        if let current = StrengthPlanWeek(plan: plan, overrides: overrides, now: now) { return current }
         guard plan.status == .active, plan.disciplines.contains(.strength),
-              let preset = plan.preset, preset.strength != nil,
-              plan.calendar.weekStart(plan.joinedWeek) > now else { return nil }
-        return StrengthPlanWeek(planID: plan.id, preset: preset, week: plan.joinedWeek, lengthWeeks: plan.lengthWeeks)
+              let preset = plan.preset, preset.strength != nil else { return nil }
+        let calendar = plan.calendar
+        let week: Int
+        switch calendar.position(of: now) {
+        case .week(let current): week = current
+        case .before: week = plan.joinedWeek
+        case .gap, .after:
+            guard let reached = calendar.lastWeekReached(now: now) else { return nil }
+            week = reached
+        }
+        return StrengthPlanWeek(planID: plan.id, preset: preset, week: week, lengthWeeks: plan.lengthWeeks)
+    }
+
+    /// The last full week (not light, full strength rule) at or before a
+    /// week: what a finished or stopped plan leaves on the board.
+    public static func lastFullWeek(atOrBefore week: Int, in preset: PlanPreset) -> Int {
+        (0...max(0, week)).last { w in
+            !preset.isLightWeek(w) && preset.strengthRule(for: preset.phase(forWeek: w)?.name) == .full
+        } ?? 0
     }
 
     /// Memberwise, for tests and previews.
-    public init(planID: UUID, preset: PlanPreset, week: Int, lengthWeeks: Int, overrides: [String: PlanOverrideValues] = [:]) {
+    public init(planID: UUID, preset: PlanPreset, week: Int, lengthWeeks: Int,
+                overrides: [String: PlanOverrideValues] = [:], isHeld: Bool = false) {
         self.planID = planID
         self.preset = preset
         self.week = week
         self.lengthWeeks = lengthWeeks
         self.overrides = overrides
+        self.isHeld = isHeld
     }
 
     /// Override rows → values keyed by item and week.
@@ -165,7 +200,7 @@ public struct StrengthPlanWeek: Equatable {
     public var rule: PhaseStrengthRule { preset.strengthRule(for: phase?.name) }
 
     /// Whether the plan makes this whole week light (a planned cutback week).
-    public var isLightWeek: Bool { isProgram && preset.isLightWeek(week) }
+    public var isLightWeek: Bool { isProgram && !isHeld && preset.isLightWeek(week) }
 
     /// Header text, e.g. "Week 3 of 8 · Build" (steady: "Base Season").
     public var headline: String {
@@ -337,7 +372,7 @@ public struct StrengthPlanWeek: Equatable {
 
     /// Stamps a record with this plan week when it was logged from a plan card.
     public func stamp(_ record: StrengthRecord, slot: StrengthExercise?) {
-        guard let slot, owns(slot) else { return }
+        guard !isHeld, let slot, owns(slot) else { return }
         record.planID = planID
         record.planWeekIndex = week
     }

@@ -33,7 +33,7 @@ struct PlanHeaderStateTests {
         let last = PlanHeaderState(name: "P", preset: PlanFixtures.race, calendar: calendar, now: PlanFixtures.day(15))
         #expect(last.offersWhatNext && last.currentWeek == 2)
         let after = PlanHeaderState(name: "P", preset: PlanFixtures.race, calendar: calendar, now: PlanFixtures.day(30))
-        #expect(after.detail == "Finished" && after.offersWhatNext && !after.canNudgeEarlier)
+        #expect(after.detail == "Finished · choose what’s next" && after.offersWhatNext && !after.canNudgeEarlier)
     }
 
     @Test func steadyPlansHaveNoTimelineOrEnd() {
@@ -193,5 +193,19 @@ struct PlanTransitionsTests {
         let card = try squat(context)
         #expect(card.planID == again.plan.id && card.targetValue == 235)
         #expect(try context.fetch(FetchDescriptor<StrengthRecord>()).count == 2, "records untouched")
+    }
+
+    @Test func stopSummaryWordsTheDialog() {
+        let none = PlanStopSummary(planName: "P", upcomingSessions: 0, missedSessions: 0, parkedLifts: 0, hasLifts: true)
+        #expect(!none.offersSessionChoice)
+        #expect(none.message == "Your lifts stay on the board with this week's targets and sets. Recorded workouts and lifts are never removed.")
+        let both = PlanStopSummary(planName: "P", upcomingSessions: 6, missedSessions: 2, parkedLifts: 1, hasLifts: true)
+        #expect(both.keepTitle == "Keep 6 Upcoming Sessions" && both.removeTitle == "Remove 8 Unrecorded Sessions")
+        #expect(both.message.contains("including 2 missed ones from past weeks"))
+        #expect(both.message.contains("1 lift waiting in Offloaded for a phase you won't reach is removed."))
+        let missedOnly = PlanStopSummary(planName: "P", upcomingSessions: 0, missedSessions: 1, parkedLifts: 2, hasLifts: false)
+        #expect(missedOnly.keepTitle == "Keep Unrecorded Sessions" && missedOnly.removeTitle == "Remove 1 Unrecorded Session")
+        #expect(missedOnly.message.contains("including 1 missed one") && !missedOnly.message.contains("Your lifts"))
+        #expect(missedOnly.message.contains("2 lifts waiting in Offloaded for a phase you won't reach are removed."))
     }
 }

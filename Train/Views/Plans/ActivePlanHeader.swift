@@ -5,7 +5,9 @@
 //  The running plan's header (#33), shared by Cardio → Plan, Strength →
 //  Plan and Home: "Week 3 of 8 · Build" over a phase timeline, and a menu
 //  to nudge the whole plan a week later or earlier, undo a nudge, stop the
-//  plan, or — at the end — choose what comes next.
+//  plan, or — from its last week — choose what comes next. Past the end
+//  the board holds the last full week until the athlete chooses, so the
+//  menu then offers only What next? (Settle ends the plan).
 //
 
 import SwiftUI
@@ -21,7 +23,8 @@ struct ActivePlanHeader: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.useMetricUnits) private var useMetricUnits
     @Environment(\.weekStartDay) private var weekStartDay
-    @State private var confirmingStop = false
+    /// What stopping would do, while its confirmation shows.
+    @State private var stopSummary: PlanStopSummary?
     @State private var message: String?
 
     private var state: PlanHeaderState {
@@ -59,12 +62,21 @@ struct ActivePlanHeader: View {
         .background(.tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("plan.header")
-        .confirmationDialog("Stop \(plan.name)?", isPresented: $confirmingStop, titleVisibility: .visible) {
-            Button("Stop, Keep Remaining Sessions") { stop(keepSessions: true) }
-            Button("Stop, Remove Remaining Sessions", role: .destructive) { stop(keepSessions: false) }
+        .confirmationDialog(
+            "Stop \(plan.name)?",
+            isPresented: Binding(get: { stopSummary != nil }, set: { if !$0 { stopSummary = nil } }),
+            titleVisibility: .visible,
+            presenting: stopSummary
+        ) { summary in
+            if summary.offersSessionChoice {
+                Button(summary.keepTitle) { stop(keepSessions: true) }
+                Button(summary.removeTitle, role: .destructive) { stop(keepSessions: false) }
+            } else {
+                Button("Stop Plan", role: .destructive) { stop(keepSessions: true) }
+            }
             Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Strength cards stay on your board with this week's targets. Recorded workouts are never removed.")
+        } message: { summary in
+            Text(summary.message)
         }
     }
 
@@ -96,8 +108,14 @@ struct ActivePlanHeader: View {
             if let onViewPlan {
                 Button { onViewPlan() } label: { Label("View Plan", systemImage: "doc.text") }
             }
-            Button(role: .destructive) { confirmingStop = true } label: {
-                Label(state.offersWhatNext && state.position == .after ? "End Plan" : "Stop Plan", systemImage: "stop.circle")
+            // Past the end, Settle Into It is how a plan ends.
+            if state.position != .after {
+                Button(role: .destructive) {
+                    stopSummary = PlanTransitions.stopSummary(plan, now: Date(), in: modelContext)
+                } label: {
+                    Label("Stop Plan", systemImage: "stop.circle")
+                }
+                .accessibilityIdentifier("plan.stop")
             }
         } label: {
             Image(systemName: "ellipsis.circle")
@@ -132,7 +150,8 @@ struct ActivePlanHeader: View {
     private func runAgain() {
         let nextWeek = PlanCalendar.adding(days: 7, to: Date().startOfWeek(firstWeekday: weekStartDay))
         withAnimation {
-            _ = try? PlanTransitions.runAgain(plan, startDate: nextWeek, firstWeekday: weekStartDay, in: modelContext)
+            _ = try? PlanTransitions.runAgain(plan, startDate: nextWeek, firstWeekday: weekStartDay,
+                                              useMetricUnits: useMetricUnits, in: modelContext)
         }
     }
 
@@ -164,7 +183,7 @@ extension EnvironmentValues {
 extension Array where Element == TrainingPlan {
     /// Calendars of the active and paused plans, by id.
     var liveCalendars: [UUID: PlanCalendar] {
-        Dictionary(filter { $0.status == .active || $0.status == .paused }.map { ($0.id, $0.calendar) },
+        Dictionary(filter { $0.status == .active }.map { ($0.id, $0.calendar) },
                    uniquingKeysWith: { first, _ in first })
     }
 }
