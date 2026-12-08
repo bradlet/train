@@ -201,6 +201,13 @@ public enum PlanApplier {
             StrengthTargetEditor.setTarget(target, on: card, metric: proposed.metric, in: context, now: now)
         }
         seedTargets(inserted.inserted, preset: preset, week: plan.joinedWeek, useMetricUnits: useMetricUnits, in: context, now: now)
+        // Lifts from a later phase start in the offloaded section, even when
+        // the plan starts in the future (placed for its first week).
+        if preset.hasPhaseChanges {
+            let week = plan.calendar.weekIndex(containing: now) ?? plan.joinedWeek
+            let planWeek = StrengthPlanWeek(planID: plan.id, preset: preset, week: week, lengthWeeks: plan.lengthWeeks)
+            PlanPhaseBoard.reconcile(all + inserted.inserted, planWeek: planWeek)
+        }
         return PlanApplyOutcome(
             plan: plan,
             sessionsAdded: sessions.count,

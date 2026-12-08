@@ -59,6 +59,9 @@ struct ContentView: View {
         .onChange(of: coachLauncher.pending, initial: true) { _, pending in
             if pending != nil { planRouter.tab = .home }
         }
+        .onChange(of: planPhaseKey, initial: true) {
+            reconcilePlanPhase()
+        }
         .sheet(item: $planRouter.library) { request in
             PlanLibraryView(request: request)
         }
@@ -78,6 +81,20 @@ struct ContentView: View {
             UITestFixtures.routeHealthNotificationIfRequested()
             UITestFixtures.openPlanFileIfRequested()
         }
+    }
+
+    /// The active strength plan and its phase this week: when it changes,
+    /// phase-scoped lifts move between the active and offloaded sections.
+    private var planPhaseKey: String? {
+        strengthPlanWeek.flatMap { week in week.phaseIndex.map { "\(week.planID)#\($0)" } }
+    }
+
+    /// Parks lifts outside this week's phase in the offloaded section, and
+    /// brings back the ones whose phase started (`PlanPhaseBoard`).
+    private func reconcilePlanPhase() {
+        guard let strengthPlanWeek, strengthPlanWeek.preset.hasPhaseChanges,
+              let cards = try? modelContext.fetch(FetchDescriptor<StrengthExercise>()) else { return }
+        PlanPhaseBoard.reconcile(cards, planWeek: strengthPlanWeek)
     }
 
     /// Creates the singleton AppConfiguration if it doesn't exist yet.

@@ -115,6 +115,14 @@ struct StrengthExerciseCard: View {
                         .lineLimit(1)
                         .accessibilityIdentifier("strengthCard.member.\(exercise.name)")
                 }
+                // A phase-scoped lift outside this week's phase: it waits in
+                // the offloaded section (or was pulled in early).
+                if let joins = planWeek?.joinsLabel(for: exercise) {
+                    Label(joins, systemImage: "calendar.badge.clock")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("strengthCard.joins.\(exercise.name)")
+                }
                 HStack(spacing: 6) {
                     Text(exercise.muscleGroup.rawValue)
                         .font(.caption2.bold())

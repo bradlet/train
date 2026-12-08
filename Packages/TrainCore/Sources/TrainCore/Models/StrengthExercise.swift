@@ -60,6 +60,11 @@ public final class StrengthExercise {
     /// The preset item this card plans, so its week-by-week prescription
     /// can be computed (`PlanWeekPrescription`).
     public var planItemID: String? = nil
+    /// The plan phase (an index into its preset's phases) whose placement
+    /// the card last took, or `nil` before the first. `PlanPhaseBoard`
+    /// moves a phase-scoped lift only when this changes, so the athlete's
+    /// moves inside a phase stand.
+    public var planPhaseIndex: Int? = nil
 
     /// Primary muscle group, denormalized from the library for card display.
     /// Unknown stored raw values (e.g. synced from a newer app version) read
