@@ -318,6 +318,36 @@ final class TrainingPlansUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Goblet Squat"].exists, "the rest stay as your own")
     }
 
+    /// Settle Into It and Run It Again list exactly what they'll change,
+    /// and nothing happens until the athlete confirms.
+    @MainActor
+    func testFinishingAPlanAsksBeforeChangingAnything() {
+        let app = launch(["-uiTestFinishedPhasedPlan"])
+        app.tabBars.buttons["Strength"].tap()
+        let menu = app.buttons["plan.menu"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Finished · choose what’s next"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["strength.phaseWaiting"].exists, "no phase to join once the plan is over")
+
+        // Run It Again: read, then cancel.
+        menu.tap()
+        app.buttons["plan.runAgain"].tap()
+        let line = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Starts again'")).firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 5), "the sheet says when it restarts")
+        app.buttons["planChange.cancel"].tap()
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), "cancel changes nothing")
+
+        // Settle: it names the unused lift it removes.
+        menu.tap()
+        app.buttons["plan.settle"].tap()
+        let removed = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'is removed: Conventional Deadlift'")).firstMatch
+        XCTAssertTrue(removed.waitForExistence(timeout: 5))
+        app.buttons["planChange.confirm"].tap()
+        XCTAssertTrue(menu.waitForNonExistence(timeout: 5), "the plan has ended")
+        XCTAssertFalse(app.staticTexts["Conventional Deadlift"].exists)
+        XCTAssertTrue(app.staticTexts["Goblet Squat"].exists)
+    }
+
     /// Opens Training Plans from Strength → Plan.
     @MainActor
     private func openStrengthPlans(_ app: XCUIApplication) {

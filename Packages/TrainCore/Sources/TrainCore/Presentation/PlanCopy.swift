@@ -81,8 +81,22 @@ public enum PlanCopy {
     }
 
     /// "base", "base and build", "base, build and peak".
-    private static func listed(_ items: [String]) -> String {
+    public static func listed(_ items: [String]) -> String {
         guard items.count > 1 else { return items.first ?? "" }
         return items.dropLast().joined(separator: ", ") + " and " + items.last!
     }
+
+    /// "1 lift", "3 lifts".
+    public static func count(_ n: Int, _ noun: String) -> String {
+        "\(n) \(noun)\(n == 1 ? "" : "s")"
+    }
+
+    /// "Mon, Dec 14".
+    public static func dayText(_ date: Date) -> String { dayFormatter.string(from: date) }
+
+    private static let dayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.setLocalizedDateFormatFromTemplate("EEE MMM d")
+        return f
+    }()
 }

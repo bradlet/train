@@ -129,7 +129,7 @@ classDiagram
    - **Repeat the week**, which shifts the remaining plan out by a week. This is the default for strength.
    - **Carry on**, which keeps the dates. This is the default when the plan is anchored to a race.
    - (The "Make it a light week" option was removed, with the manual light week; see research §2.5.)
-5. **Finishing a program (2026-12-08):** from the last week, the plan header's menu offers *What next?*
+5. **Finishing a program (2026-12-08):** from the last week, the plan header's menu offers *What next?* Settle Into It and Run It Again each open a **confirmation sheet** that lists, line by line, what will change (`PlanSettleSummary`, `PlanRunAgainSummary`). Nothing happens until the athlete confirms.
    - **Past the end, nothing moves until the athlete chooses.** The plan stays active with the header "Finished · choose what's next".
      - `StrengthPlanWeek` **holds** the last full week: the last week that isn't light and runs the full strength rule, so never the taper's cut.
      - Cards keep showing that week's sets × reps and targets, with no nudges, and records aren't stamped.

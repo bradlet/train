@@ -163,7 +163,11 @@ struct PlanPhaseBoardTests {
         #expect(upcoming.joinsLabel(for: deadlift) == "Joins wk 3 · Build", "the badge shows before the plan starts")
         #expect(StrengthPlanWeek.phaseWeek(plan: plan, overrides: [], now: PlanFixtures.day(22))?.week == 2)
         let over = StrengthPlanWeek.phaseWeek(plan: plan, overrides: [], now: PlanFixtures.day(60))
-        #expect(over?.week == 3 && over?.isHeld == false, "past the end, placement stays at the last week")
+        #expect(over?.week == 3 && over?.isHeld == true, "past the end, placement stays at the last week")
+        let all = try context.fetch(FetchDescriptor<StrengthExercise>())
+        PlanPhaseBoard.reconcile(all, planWeek: StrengthPlanWeek.phaseWeek(plan: plan, overrides: [], now: PlanFixtures.day(15)))
+        #expect(PlanPhaseBoard.waiting(all, planWeek: over).isEmpty, "no invitations once the plan is over")
+        #expect(PlanPhaseBoard.isParked(deadlift, planWeek: over), "but Settle still knows to remove it")
     }
 
     // MARK: Ending a phased plan
@@ -270,5 +274,68 @@ struct PlanPhaseBoardTests {
         #expect(deadlift.planID == again.plan.id && deadlift.isOffloaded && deadlift.planPhaseIndex == 0,
                 "parked again for the new run's Base phase")
         #expect(Set(again.cardsAdopted) == Set(cards.map(\.name)))
+    }
+
+    // MARK: Settle / Run it again confirmations
+
+    @Test func settleSummaryListsWhatStaysAndWhatGoes() throws {
+        let (context, plan) = try appliedPhased()
+        let all = try context.fetch(FetchDescriptor<StrengthExercise>())
+        PlanPhaseBoard.reconcile(all, planWeek: StrengthPlanWeek.phaseWeek(plan: plan, overrides: [], now: PlanFixtures.day(15)))
+        let summary = PlanTransitions.settleSummary(plan, now: PlanFixtures.day(30), in: context)
+        #expect(summary.keptWeek == 4 && summary.keptLifts == 2 && summary.unrecordedSessions == 0)
+        #expect(summary.removedLifts == ["Conventional Deadlift"])
+        #expect(summary.message == """
+            Your 2 lifts become your own steady week, keeping week 4's targets and sets.
+
+            1 unused lift waiting in Offloaded is removed: Conventional Deadlift.
+
+            The plan ends. Recorded workouts and lifts are never removed.
+            """)
+        // What it says is what settling does.
+        PlanTransitions.settle(plan, now: PlanFixtures.day(30), useMetricUnits: false, in: context)
+        #expect(try context.fetch(FetchDescriptor<StrengthExercise>()).count == 2)
+    }
+
+    @Test func settleSummaryMentionsSessionsThatStay() {
+        let summary = PlanSettleSummary(planName: "P", keptWeek: 7, keptLifts: 1, removedLifts: ["A", "B"], unrecordedSessions: 3)
+        #expect(summary.message.hasPrefix("Your 1 lift becomes your own steady week, keeping week 7's target and sets."))
+        #expect(summary.message.contains("2 unused lifts waiting in Offloaded are removed: A and B."))
+        #expect(summary.message.contains("3 unrecorded sessions stay on your calendar as your own."))
+    }
+
+    @Test func runAgainSummaryListsWhatChanges() throws {
+        let (context, plan) = try appliedPhased()
+        let squat = try #require(card("sq", in: context))
+        squat.targetValue = 200
+        context.insert(StrengthRecord(liftKey: "back-squat", date: PlanFixtures.day(26), value: 250, metric: .weight, measurement: .average))
+        let summary = try #require(PlanTransitions.runAgainSummary(plan, startDate: PlanFixtures.day(35), useMetricUnits: false,
+                                                                   now: PlanFixtures.day(30), in: context))
+        #expect(summary.lengthWeeks == 4 && summary.sessionsAdded == 0 && summary.reusedLifts == 3)
+        #expect(summary.parkedAgain == 1, "the deadlift starts in Offloaded again")
+        #expect(summary.backToWeek == 0)
+        #expect(summary.targetChanges.map(\.name) == ["Back Squat"])
+        #expect(summary.targetChanges.first?.text.contains("230") == true && summary.targetChanges.first?.text.contains("250") == true,
+                "from what the board shows to the latest record")
+        #expect(summary.message.contains("Your 3 lifts are reused, keeping their days and notes."))
+        #expect(summary.message.contains("1 lift for later phases waits in Offloaded again."))
+        #expect(summary.message.hasPrefix("Starts again "))
+    }
+
+    @Test func runAgainSummaryCountsLiftsGoingBackIntoTheWeek() throws {
+        let (context, plan) = try appliedPhased()
+        let press = try #require(card("press", in: context))
+        let all = try context.fetch(FetchDescriptor<StrengthExercise>())
+        StrengthBoardPlanner.move(press, toDay: press.weekdayIndex, offloaded: true, before: nil, in: all)
+        let summary = try #require(PlanTransitions.runAgainSummary(plan, startDate: PlanFixtures.day(35), useMetricUnits: false,
+                                                                   now: PlanFixtures.day(30), in: context))
+        #expect(summary.backToWeek == 1)
+        #expect(summary.message.contains("1 lift in Offloaded goes back into your week, including any you moved there yourself."))
+        let many = PlanRunAgainSummary(planName: "P", startText: "Mon, Dec 14", lengthWeeks: 8, sessionsAdded: 24, reusedLifts: 6,
+                                       backToWeek: 0, parkedAgain: 0,
+                                       targetChanges: (1...6).map { .init(name: "L\($0)", text: "1 → 2") }, unrecordedSessions: 1)
+        #expect(many.message.hasPrefix("Starts again Mon, Dec 14 for 8 weeks, adding 24 cardio sessions."))
+        #expect(many.message.contains("L4 1 → 2; and 2 more."))
+        #expect(many.message.contains("1 unrecorded session from this run stays as your own."))
     }
 }

@@ -70,9 +70,12 @@ public enum PlanPhaseBoard {
         return !item.runs(inPhase: current) || isWaiting(card, planWeek: planWeek)
     }
 
-    /// The waiting cards, in board order (day, then position).
+    /// The waiting cards to invite in, in board order (day, then
+    /// position). None once the plan is past its end or in a gap
+    /// (`isHeld`): there's no phase to join, and Settle removes them.
     public static func waiting(_ cards: [StrengthExercise], planWeek: StrengthPlanWeek?) -> [StrengthExercise] {
-        cards.filter { isWaiting($0, planWeek: planWeek) }
+        guard planWeek?.isHeld != true else { return [] }
+        return cards.filter { isWaiting($0, planWeek: planWeek) }
             .sorted { ($0.weekdayIndex, $0.sortOrder) < ($1.weekdayIndex, $1.sortOrder) }
     }
 

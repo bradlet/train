@@ -375,6 +375,126 @@ public struct PlanStopSummary: Equatable {
     }
 }
 
+/// What "Settle into it" would do, worded for its confirmation.
+public struct PlanSettleSummary: Equatable {
+    public let planName: String
+    /// The 1-based week whose targets and sets the lifts keep.
+    public let keptWeek: Int
+    /// Lifts that stay, as the athlete's own.
+    public let keptLifts: Int
+    /// Names of parked lifts that are removed.
+    public let removedLifts: [String]
+    /// Unrecorded sessions that stay, as the athlete's own.
+    public let unrecordedSessions: Int
+
+    public init(planName: String, keptWeek: Int, keptLifts: Int, removedLifts: [String], unrecordedSessions: Int) {
+        self.planName = planName
+        self.keptWeek = keptWeek
+        self.keptLifts = keptLifts
+        self.removedLifts = removedLifts
+        self.unrecordedSessions = unrecordedSessions
+    }
+
+    /// One line per thing that happens, for the confirmation sheet.
+    public var lines: [String] {
+        var lines: [String] = []
+        if keptLifts > 0 {
+            lines.append(keptLifts == 1
+                ? "Your 1 lift becomes your own steady week, keeping week \(keptWeek)'s target and sets."
+                : "Your \(keptLifts) lifts become your own steady week, keeping week \(keptWeek)'s targets and sets.")
+        }
+        if !removedLifts.isEmpty {
+            lines.append("\(PlanCopy.count(removedLifts.count, "unused lift")) waiting in Offloaded \(removedLifts.count == 1 ? "is" : "are") removed: \(PlanCopy.listed(removedLifts)).")
+        }
+        if unrecordedSessions > 0 {
+            lines.append("\(PlanCopy.count(unrecordedSessions, "unrecorded session")) \(unrecordedSessions == 1 ? "stays" : "stay") on your calendar as your own.")
+        }
+        lines.append("The plan ends. Recorded workouts and lifts are never removed.")
+        return lines
+    }
+
+    /// The lines as one text.
+    public var message: String { lines.joined(separator: "\n\n") }
+}
+
+/// What "Run it again" would do, worded for its confirmation.
+public struct PlanRunAgainSummary: Equatable {
+    /// A lift whose target restarts from the athlete's latest record.
+    public struct TargetChange: Equatable {
+        public let name: String
+        /// "230 lb → 250 lb", or "250 lb" when there was no target.
+        public let text: String
+
+        public init(name: String, text: String) {
+            self.name = name
+            self.text = text
+        }
+    }
+
+    public let planName: String
+    /// "Mon, Dec 14".
+    public let startText: String
+    public let lengthWeeks: Int
+    /// Cardio sessions the new run adds.
+    public let sessionsAdded: Int
+    /// Plan lifts reused where they sit.
+    public let reusedLifts: Int
+    /// Lifts going from Offloaded back into the week.
+    public let backToWeek: Int
+    /// Lifts that start in Offloaded again, for a later phase.
+    public let parkedAgain: Int
+    /// Targets that restart from the athlete's records.
+    public let targetChanges: [TargetChange]
+    /// This run's unrecorded sessions, which stay as the athlete's own.
+    public let unrecordedSessions: Int
+
+    public init(planName: String, startText: String, lengthWeeks: Int, sessionsAdded: Int, reusedLifts: Int,
+                backToWeek: Int, parkedAgain: Int, targetChanges: [TargetChange], unrecordedSessions: Int) {
+        self.planName = planName
+        self.startText = startText
+        self.lengthWeeks = lengthWeeks
+        self.sessionsAdded = sessionsAdded
+        self.reusedLifts = reusedLifts
+        self.backToWeek = backToWeek
+        self.parkedAgain = parkedAgain
+        self.targetChanges = targetChanges
+        self.unrecordedSessions = unrecordedSessions
+    }
+
+    /// How many target changes the message lists before "and N more".
+    public static let listedTargets = 4
+
+    /// One line per thing that happens, for the confirmation sheet.
+    public var lines: [String] {
+        var lines: [String] = []
+        var start = "Starts again \(startText) for \(PlanCopy.count(lengthWeeks, "week"))"
+        start += sessionsAdded > 0 ? ", adding \(PlanCopy.count(sessionsAdded, "cardio session"))." : "."
+        lines.append(start)
+        if reusedLifts > 0 {
+            lines.append("Your \(PlanCopy.count(reusedLifts, "lift")) \(reusedLifts == 1 ? "is" : "are") reused, keeping their days and notes.")
+        }
+        if !targetChanges.isEmpty {
+            var targets = targetChanges.prefix(Self.listedTargets).map { "\($0.name) \($0.text)" }
+            if targetChanges.count > Self.listedTargets { targets.append("and \(targetChanges.count - Self.listedTargets) more") }
+            lines.append("Targets restart from your latest lifts: " + targets.joined(separator: "; ") + ".")
+        }
+        if backToWeek > 0 {
+            lines.append("\(PlanCopy.count(backToWeek, "lift")) in Offloaded \(backToWeek == 1 ? "goes" : "go") back into your week, including any you moved there yourself.")
+        }
+        if parkedAgain > 0 {
+            lines.append("\(PlanCopy.count(parkedAgain, "lift")) for later phases \(parkedAgain == 1 ? "waits" : "wait") in Offloaded again.")
+        }
+        if unrecordedSessions > 0 {
+            lines.append("\(PlanCopy.count(unrecordedSessions, "unrecorded session")) from this run \(unrecordedSessions == 1 ? "stays" : "stay") as your own.")
+        }
+        lines.append("Recorded workouts and lifts are never removed.")
+        return lines
+    }
+
+    /// The lines as one text.
+    public var message: String { lines.joined(separator: "\n\n") }
+}
+
 public enum PlanTransitions {
 
     /// Writes a strength plan's computed week into its cards — targets,
@@ -469,11 +589,69 @@ public enum PlanTransitions {
         return parked.map(\.name)
     }
 
+    /// What settling a plan now would do, for its confirmation (the same
+    /// steps as `settle`).
+    public static func settleSummary(_ plan: TrainingPlan, now: Date, in context: ModelContext) -> PlanSettleSummary {
+        let planWeek = StrengthPlanWeek.phaseWeek(plan: plan, overrides: [], now: now)
+        let cards = cards(of: plan, in: context)
+        let removed = cards.filter { PlanPhaseBoard.isParked($0, planWeek: planWeek) }
+        let kept = plan.preset.map { StrengthPlanWeek.lastFullWeek(atOrBefore: max(0, plan.lengthWeeks - 1), in: $0) } ?? 0
+        return PlanSettleSummary(
+            planName: plan.name,
+            keptWeek: kept + 1,
+            keptLifts: cards.count - removed.count,
+            removedLifts: removed.map(\.name),
+            unrecordedSessions: unrecordedSessions(of: plan, in: context).count
+        )
+    }
+
+    /// What running a plan again from `startDate` would do, for its
+    /// confirmation (the same steps as `runAgain`).
+    public static func runAgainSummary(_ plan: TrainingPlan, startDate: Date, useMetricUnits: Bool, now: Date = Date(),
+                                       in context: ModelContext) -> PlanRunAgainSummary? {
+        guard let preset = plan.preset else { return nil }
+        let cards = cards(of: plan, in: context)
+        let shown = StrengthPlanWeek(plan: plan, overrides: [], now: now)
+        let firstPhase = preset.phaseIndex(forWeek: 0)
+        var backToWeek = 0, parkedAgain = 0
+        var changes: [PlanRunAgainSummary.TargetChange] = []
+        for card in cards {
+            let item = preset.strength?.base.first { $0.id == card.planItemID }
+            let runsFirst = item?.runs(inPhase: firstPhase) ?? true
+            if !runsFirst { parkedAgain += 1 } else if card.isOffloaded { backToWeek += 1 }
+            guard !card.isGroup else { continue }
+            let resolved = StrengthPrefill.resolve(for: card, in: context)
+            guard let value = resolved.prefill.value else { continue }
+            let new = StrengthPlanWeek.baseTarget(asking: value, for: card, preset: preset, week: 0,
+                                                  metric: resolved.metric, useMetricUnits: useMetricUnits)
+            let current = shown?.prescription(for: card, metric: resolved.metric, useMetricUnits: useMetricUnits)?.target ?? card.targetValue
+            guard current != new else { continue }
+            let to = resolved.metric.formatted(new, metric: useMetricUnits)
+            changes.append(.init(name: card.name, text: current.map { "\(resolved.metric.formatted($0, metric: useMetricUnits)) → \(to)" } ?? to))
+        }
+        let sessions = preset.isSteady ? 0 : (preset.cardio?.weeks.reduce(0) { $0 + $1.sessions.count } ?? 0)
+        return PlanRunAgainSummary(
+            planName: plan.name,
+            startText: PlanCopy.dayText(startDate),
+            lengthWeeks: preset.lengthWeeks,
+            sessionsAdded: sessions,
+            reusedLifts: cards.count,
+            backToWeek: backToWeek,
+            parkedAgain: parkedAgain,
+            targetChanges: changes,
+            unrecordedSessions: unrecordedSessions(of: plan, in: context).count
+        )
+    }
+
+    private static func unrecordedSessions(of plan: TrainingPlan, in context: ModelContext) -> [Exercise] {
+        let planID = plan.id
+        return ((try? context.fetch(FetchDescriptor<Exercise>(predicate: #Predicate { $0.planID == planID }))) ?? [])
+            .filter { !$0.isCompleted }
+    }
+
     /// What stopping a plan now would do, for its confirmation.
     public static func stopSummary(_ plan: TrainingPlan, now: Date, in context: ModelContext) -> PlanStopSummary {
-        let planID = plan.id
-        let unrecorded = ((try? context.fetch(FetchDescriptor<Exercise>(predicate: #Predicate { $0.planID == planID }))) ?? [])
-            .filter { !$0.isCompleted }
+        let unrecorded = unrecordedSessions(of: plan, in: context)
         let today = now.startOfDay
         let planWeek = StrengthPlanWeek.phaseWeek(plan: plan, overrides: [], now: now)
         return PlanStopSummary(

@@ -174,13 +174,19 @@ enum UITestFixtures {
     /// strength plan whose Build phase starts this week.
     static let phasedPlanArgument = "-uiTestPhasedPlan"
 
+    /// Launch argument (with `-uiTestSeed`) that applies the same plan so
+    /// it finished last week: What next? is on offer.
+    static let finishedPhasedPlanArgument = "-uiTestFinishedPhasedPlan"
+
     /// Applies a two-phase custom plan that started last week (Base, then
     /// Build from this week): Goblet Squat runs throughout, Deadlift only
     /// in Build, both on today. Deadlift was parked when the plan started
     /// and now waits to be added.
-    static func seedPhasedPlan(into container: ModelContainer) {
+    /// - Parameter weeksAgo: When the plan started (1: Build starts this
+    ///   week; 5: the 4-week plan finished last week).
+    static func seedPhasedPlan(into container: ModelContainer, weeksAgo: Int = 1) {
         let context = container.mainContext
-        let lastWeek = PlanCalendar.adding(days: -7, to: Date())
+        let lastWeek = PlanCalendar.adding(days: -7 * weeksAgo, to: Date())
         let preset = PlanPreset(
             schemaVersion: PlanPreset.currentSchemaVersion, id: PlanPreset.customIDPrefix + "phased-fixture",
             version: 1, name: "Phased Fixture", persona: "", disciplines: [.strength], level: .foundational,

@@ -23,6 +23,8 @@ struct ActivePlanHeader: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.useMetricUnits) private var useMetricUnits
     @Environment(\.weekStartDay) private var weekStartDay
+    /// The Settle / Run It Again change list waiting for the athlete's OK.
+    @State private var pendingChange: PlanChangeConfirmation?
     /// What stopping would do, while its confirmation shows.
     @State private var stopSummary: PlanStopSummary?
     @State private var message: String?
@@ -62,6 +64,11 @@ struct ActivePlanHeader: View {
         .background(.tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("plan.header")
+        .sheet(item: $pendingChange) { change in
+            PlanChangeConfirmationSheet(change: change) {
+                withAnimation { change.perform() }
+            }
+        }
         .confirmationDialog(
             "Stop \(plan.name)?",
             isPresented: Binding(get: { stopSummary != nil }, set: { if !$0 { stopSummary = nil } }),
@@ -84,8 +91,10 @@ struct ActivePlanHeader: View {
         Menu {
             if state.offersWhatNext {
                 Section("What next?") {
-                    Button { settle() } label: { Label("Settle Into It", systemImage: "arrow.down.to.line") }
-                    Button { runAgain() } label: { Label("Run It Again", systemImage: "arrow.clockwise") }
+                    Button { confirmSettle() } label: { Label("Settle Into It", systemImage: "arrow.down.to.line") }
+                        .accessibilityIdentifier("plan.settle")
+                    Button { confirmRunAgain() } label: { Label("Run It Again", systemImage: "arrow.clockwise") }
+                        .accessibilityIdentifier("plan.runAgain")
                     if let onPickNext {
                         Button { onPickNext() } label: { Label("Pick the Next Plan", systemImage: "list.bullet.rectangle") }
                     }
@@ -143,16 +152,26 @@ struct ActivePlanHeader: View {
         }
     }
 
-    private func settle() {
-        withAnimation { PlanTransitions.settle(plan, useMetricUnits: useMetricUnits, in: modelContext) }
+    /// Lays out what settling changes, for the athlete to confirm.
+    private func confirmSettle() {
+        let summary = PlanTransitions.settleSummary(plan, now: Date(), in: modelContext)
+        pendingChange = PlanChangeConfirmation(
+            title: "Settle Into It?", planName: plan.name, lines: summary.lines, confirmTitle: "Settle",
+            perform: { PlanTransitions.settle(plan, useMetricUnits: useMetricUnits, in: modelContext) }
+        )
     }
 
-    private func runAgain() {
+    /// Lays out what running the plan again changes, for the athlete to confirm.
+    private func confirmRunAgain() {
         let nextWeek = PlanCalendar.adding(days: 7, to: Date().startOfWeek(firstWeekday: weekStartDay))
-        withAnimation {
-            _ = try? PlanTransitions.runAgain(plan, startDate: nextWeek, firstWeekday: weekStartDay,
-                                              useMetricUnits: useMetricUnits, in: modelContext)
-        }
+        guard let summary = PlanTransitions.runAgainSummary(plan, startDate: nextWeek, useMetricUnits: useMetricUnits, in: modelContext) else { return }
+        pendingChange = PlanChangeConfirmation(
+            title: "Run It Again?", planName: plan.name, lines: summary.lines, confirmTitle: "Run Again",
+            perform: {
+                _ = try? PlanTransitions.runAgain(plan, startDate: nextWeek, firstWeekday: weekStartDay,
+                                                  useMetricUnits: useMetricUnits, in: modelContext)
+            }
+        )
     }
 
     /// Shows a short confirmation in place of the detail line.
@@ -185,5 +204,55 @@ extension Array where Element == TrainingPlan {
     var liveCalendars: [UUID: PlanCalendar] {
         Dictionary(filter { $0.status == .active }.map { ($0.id, $0.calendar) },
                    uniquingKeysWith: { first, _ in first })
+    }
+}
+
+/// A plan change waiting for the athlete's OK: what it does, line by line.
+struct PlanChangeConfirmation: Identifiable {
+    let id = UUID()
+    let title: String
+    let planName: String
+    let lines: [String]
+    let confirmTitle: String
+    let perform: () -> Void
+}
+
+/// Lists exactly what a plan change will do; nothing happens until the
+/// athlete confirms.
+private struct PlanChangeConfirmationSheet: View {
+    let change: PlanChangeConfirmation
+    let onConfirm: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(Array(change.lines.enumerated()), id: \.offset) { _, line in
+                        Label(line, systemImage: "arrow.right.circle")
+                            .font(.subheadline)
+                            .accessibilityIdentifier("planChange.line")
+                    }
+                } header: {
+                    Text("\(change.planName): this will")
+                }
+            }
+            .navigationTitle(change.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                        .accessibilityIdentifier("planChange.cancel")
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(change.confirmTitle) {
+                        onConfirm()
+                        dismiss()
+                    }
+                    .accessibilityIdentifier("planChange.confirm")
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }

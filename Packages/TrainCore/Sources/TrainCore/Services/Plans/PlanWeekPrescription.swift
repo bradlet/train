@@ -144,21 +144,23 @@ public struct StrengthPlanWeek: Equatable {
     /// week; the first week of a plan that hasn't started yet (its
     /// later-phase lifts already wait offloaded, badged with when they
     /// join); or, past its end or in a gap, the last week it reached, so
-    /// nothing moves until the athlete chooses. Never held: placement
-    /// follows the real week, not the held prescription.
+    /// nothing moves until the athlete chooses. That last case is marked
+    /// `isHeld`, so the board stops inviting lifts in for a phase that's over.
     public static func phaseWeek(plan: TrainingPlan, overrides: [PlanWeekOverride], now: Date) -> StrengthPlanWeek? {
         guard plan.status == .active, plan.disciplines.contains(.strength),
               let preset = plan.preset, preset.strength != nil else { return nil }
         let calendar = plan.calendar
         let week: Int
+        var held = false
         switch calendar.position(of: now) {
         case .week(let current): week = current
         case .before: week = plan.joinedWeek
         case .gap, .after:
             guard let reached = calendar.lastWeekReached(now: now) else { return nil }
             week = reached
+            held = true
         }
-        return StrengthPlanWeek(planID: plan.id, preset: preset, week: week, lengthWeeks: plan.lengthWeeks)
+        return StrengthPlanWeek(planID: plan.id, preset: preset, week: week, lengthWeeks: plan.lengthWeeks, isHeld: held)
     }
 
     /// The last full week (not light, full strength rule) at or before a
