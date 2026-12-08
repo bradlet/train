@@ -239,7 +239,7 @@ struct PlanDetailView: View {
                 lightWeeks: Set((preset.lightWeeks ?? []).map { $0 - 1 })
             )
             HStack(spacing: 10) {
-                ForEach(preset.phases, id: \.name) { phase in
+                ForEach(Array(preset.phases.enumerated()), id: \.offset) { _, phase in
                     Label("\(phase.name.displayName) \(phase.to - phase.from + 1)w", systemImage: "circle.fill")
                         .font(.caption)
                         .foregroundStyle(phase.name.tint)
@@ -248,19 +248,30 @@ struct PlanDetailView: View {
         }
     }
 
+    /// A strength item's name: a custom plan's own, else its group's or lift's.
+    private func itemName(_ item: PresetStrengthItem) -> String {
+        item.name ?? item.group.flatMap { groups[$0]?.name } ?? item.lift.flatMap { MuscleBalance.bundledLibraryByID[$0]?.name } ?? item.id
+    }
+
     private func strengthWeek(_ strength: PresetStrength) -> some View {
         let byDay = Dictionary(grouping: strength.base, by: \.day)
         return VStack(alignment: .leading, spacing: 6) {
             Text("Strength week").font(.subheadline.bold())
             ForEach(byDay.keys.sorted(), id: \.self) { day in
                 let names = (byDay[day] ?? []).map { item in
-                    let name = item.group.flatMap { groups[$0]?.name } ?? item.lift.flatMap { MuscleBalance.bundledLibraryByID[$0]?.name } ?? item.id
+                    let name = itemName(item)
                     return item.sets.flatMap { sets in item.reps.map { "\(name) \(sets)×\($0)" } } ?? name
                 }
                 HStack(alignment: .top) {
                     Text(dayName(offset: day)).font(.caption.bold()).frame(width: 36, alignment: .leading)
                     Text(names.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
                 }
+            }
+            ForEach(PlanCopy.phaseStrengthLines(preset, name: itemName), id: \.self) { line in
+                Text(line)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("plans.phaseStrength")
             }
             if let rules = strength.phaseRules, !rules.isEmpty, !preset.isSteady {
                 Text(rules.sorted { $0.key < $1.key }.map { "\($0.key.capitalized): \(ruleText($0.value))" }.joined(separator: " · "))

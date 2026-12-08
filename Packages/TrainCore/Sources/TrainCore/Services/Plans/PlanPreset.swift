@@ -158,6 +158,16 @@ public struct PlanPhase: Codable, Equatable {
     /// Whether the 0-based plan week `week` falls in this phase.
     public func contains(week: Int) -> Bool { (from...max(from, to)).contains(week + 1) }
 
+    /// A phase's short label: its name, numbered when two phases share it
+    /// ("Build 2"), or `nil` for an index out of range.
+    public static func label(at index: Int, in phases: [PlanPhase]) -> String? {
+        guard phases.indices.contains(index) else { return nil }
+        let name = phases[index].name
+        let same = phases.indices.filter { phases[$0].name == name }
+        guard same.count > 1, let position = same.firstIndex(of: index) else { return name.displayName }
+        return "\(name.displayName) \(position + 1)"
+    }
+
     /// Creates a value from each stored property (the memberwise initializer,
     /// made public for the app).
     public init(

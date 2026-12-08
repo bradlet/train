@@ -31,6 +31,9 @@ struct CustomPlanEditorView: View {
     @State private var editingLightWeeks = false
     /// The phase the strength week is shown for; `nil` = every phase.
     @State private var strengthPhase: Int?
+    /// Whether a lift added while a phase is shown runs only in it.
+    @State private var addOnlyInPhase = true
+    @State private var editingPhaseItem: PhaseItemEdit?
 
     /// Creates the editor for a custom plan.
     init(plan: CustomPlan) {
@@ -108,15 +111,18 @@ struct CustomPlanEditorView: View {
                         draft.addItem(PresetStrengthItem(
                             id: "", day: liftDay, lift: entry.id, sets: plan.plannedSets, reps: plan.plannedReps,
                             name: entry.name, muscleGroup: entry.muscleGroup.rawValue, metric: entry.primaryMetric
-                        ))
+                        ), onlyInPhase: addingToPhase)
                     },
                     onSelectGroup: { group, plan in
                         draft.addItem(PresetStrengthItem(
                             id: "", day: liftDay, group: group.id, sets: plan.plannedSets, reps: plan.plannedReps,
                             name: group.name, muscleGroup: group.muscleGroup.rawValue
-                        ))
+                        ), onlyInPhase: addingToPhase)
                     }
                 )
+            }
+            .sheet(item: $editingPhaseItem) { edit in
+                PhaseItemSheet(draft: $draft, itemID: edit.itemID, phase: edit.phase, name: edit.name)
             }
         }
     }
@@ -290,35 +296,98 @@ struct CustomPlanEditorView: View {
 
     // MARK: Strength
 
+    /// Whether the strength week can be shown per phase.
+    private var showsPhases: Bool { !draft.isRepeating && draft.phases.count > 1 }
+
+    /// The phase shown, when it's still a phase of the plan.
+    private var shownPhase: Int? {
+        guard showsPhases, let strengthPhase, draft.phases.indices.contains(strengthPhase) else { return nil }
+        return strengthPhase
+    }
+
+    /// The phase a new lift is limited to, if any.
+    private var addingToPhase: Int? { addOnlyInPhase ? shownPhase : nil }
+
     private var strengthSection: some View {
         Section {
+            if showsPhases {
+                Picker("Show", selection: $strengthPhase) {
+                    Text("Every phase").tag(Int?.none)
+                    ForEach(draft.phases.indices, id: \.self) { index in
+                        Text("\(draft.phaseLabel(index) ?? "") · \(weeksText(draft.phases[index]))").tag(Int?.some(index))
+                    }
+                }
+                .accessibilityIdentifier("planEditor.strengthPhase")
+            }
             ForEach(0..<7, id: \.self) { day in
                 ForEach(draft.items(onDay: day), id: \.id) { item in
-                    HStack {
-                        Text(dayName(day)).font(.subheadline.bold()).frame(width: 40, alignment: .leading)
-                        Text(itemName(item))
-                        Spacer()
-                        if let sets = item.sets, let reps = item.reps {
-                            Text("\(sets)×\(reps)").foregroundStyle(.secondary)
+                    strengthRow(item, day: day)
+                        .swipeActions {
+                            Button("Remove", role: .destructive) { draft.removeItem(id: item.id) }
                         }
-                    }
-                    .swipeActions {
-                        Button("Remove", role: .destructive) { draft.removeItem(id: item.id) }
-                    }
                 }
             }
             Picker("Add to", selection: $liftDay) {
                 ForEach(0..<7, id: \.self) { Text(Calendar.current.weekdaySymbols[weekday($0)]).tag($0) }
+            }
+            if let shownPhase {
+                Toggle("Only in \(draft.phaseLabel(shownPhase) ?? "this phase")", isOn: $addOnlyInPhase)
+                    .accessibilityIdentifier("planEditor.addOnlyInPhase")
             }
             Button { addingLift = true } label: {
                 Label("Add Lift or Group", systemImage: "plus")
             }
             .accessibilityIdentifier("planEditor.addLift")
         } header: {
-            Text("Strength week")
+            if let shownPhase {
+                Text("Strength in \(draft.phaseLabel(shownPhase) ?? "") · \(weeksText(draft.phases[shownPhase]))")
+            } else {
+                Text("Strength week")
+            }
         } footer: {
-            Text("Targets start from your own recent lifts when you apply the plan.")
+            Text(shownPhase == nil
+                 ? (showsPhases ? "Pick a phase above to change a lift's sets × reps there, or keep it out of that phase. " : "")
+                    + "Targets start from your own recent lifts when you apply the plan."
+                 : "Tap a lift to change it in this phase. Lifts outside the current phase wait in the day's offloaded section until theirs starts.")
         }
+    }
+
+    private func strengthRow(_ item: PresetStrengthItem, day: Int) -> some View {
+        let phase = shownPhase
+        let runs = item.runs(inPhase: phase)
+        let plan = draft.plan(of: item, inPhase: phase)
+        let changed = phase.map { item.change(inPhase: $0) != nil } ?? false
+        let notes = phase == nil ? draft.phaseNotes(for: item) : []
+        return Button {
+            guard let phase else { return }
+            editingPhaseItem = PhaseItemEdit(itemID: item.id, phase: phase, name: itemName(item))
+        } label: {
+            HStack(alignment: .firstTextBaseline) {
+                Text(dayName(day)).font(.subheadline.bold()).frame(width: 40, alignment: .leading)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(itemName(item))
+                    ForEach(notes, id: \.self) { note in
+                        Text(note).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                Spacer()
+                if !runs, let phase {
+                    Text("Off in \(draft.phaseLabel(phase) ?? "")").font(.caption).foregroundStyle(.secondary)
+                } else if let sets = plan.sets, let reps = plan.reps {
+                    Text("\(sets)×\(reps)")
+                        .fontWeight(changed ? .semibold : .regular)
+                        .foregroundStyle(changed ? Color.primary : Color.secondary)
+                }
+            }
+            .opacity(runs ? 1 : 0.5)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("planEditor.item.\(itemName(item))")
+    }
+
+    private func weeksText(_ phase: PlanPhase) -> String {
+        phase.from == phase.to ? "wk \(phase.from)" : "wk \(phase.from)–\(phase.to)"
     }
 
     private func itemName(_ item: PresetStrengthItem) -> String {
@@ -339,11 +408,95 @@ struct CustomPlanEditorView: View {
         Calendar.current.shortWeekdaySymbols[weekday(day)]
     }
 
+    /// A lift being changed in one phase.
+    struct PhaseItemEdit: Identifiable {
+        let id = UUID()
+        let itemID: String
+        let phase: Int
+        let name: String
+    }
+
     /// A session being added (`index == nil`) or edited.
     struct SessionEdit: Identifiable {
         let id = UUID()
         let session: PresetCardioSession
         let index: Int?
+    }
+}
+
+/// One lift in one phase: whether it runs there, and its sets × reps.
+private struct PhaseItemSheet: View {
+    @Binding var draft: CustomPlanDraft
+    let itemID: String
+    let phase: Int
+    let name: String
+    @Environment(\.dismiss) private var dismiss
+    /// Shown as different from the base; kept here so the steppers stay put
+    /// while a value passes through the base (which the draft doesn't keep).
+    @State private var isDifferent: Bool?
+
+    private var item: PresetStrengthItem? { draft.strengthItems.first { $0.id == itemID } }
+    private var phaseName: String { draft.phaseLabel(phase) ?? "this phase" }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if let item {
+                    let runs = item.runs(inPhase: phase)
+                    let onlyPhase = (item.phases ?? Array(draft.phases.indices)) == [phase]
+                    Section {
+                        Toggle("Runs in \(phaseName)", isOn: Binding(
+                            get: { runs },
+                            set: { draft.setRuns($0, itemID: itemID, inPhase: phase) }
+                        ))
+                        .disabled(runs && onlyPhase)
+                        .accessibilityIdentifier("planItem.runsInPhase")
+                    } footer: {
+                        Text(runs && onlyPhase
+                             ? "This lift runs only in \(phaseName). Remove it from the plan instead."
+                             : "Outside its phases a lift waits in the day's offloaded section, marked with when it joins. You can still drag it in early.")
+                    }
+                    if runs, item.metric.map(StrengthPlanDraft.usesSetsAndReps) ?? true, let baseSets = item.sets, let baseReps = item.reps {
+                        changeSection(item, baseSets: baseSets, baseReps: baseReps)
+                    }
+                }
+            }
+            .navigationTitle(name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func changeSection(_ item: PresetStrengthItem, baseSets: Int, baseReps: Int) -> some View {
+        let plan = draft.plan(of: item, inPhase: phase)
+        let sets = plan.sets ?? baseSets
+        let reps = plan.reps ?? baseReps
+        let different = isDifferent ?? (item.change(inPhase: phase) != nil)
+        return Section {
+            Toggle("Different in \(phaseName)", isOn: Binding(
+                get: { different },
+                set: { on in
+                    isDifferent = on
+                    if !on { draft.setChange(sets: nil, reps: nil, itemID: itemID, inPhase: phase) }
+                }
+            ))
+            .accessibilityIdentifier("planItem.changed")
+            if different {
+                Stepper("Sets: \(sets)", value: Binding(get: { sets }, set: { draft.setChange(sets: $0, reps: reps, itemID: itemID, inPhase: phase) }),
+                        in: StrengthPlanDraft.setsRange)
+                    .accessibilityIdentifier("planItem.sets")
+                Stepper("Reps: \(reps)", value: Binding(get: { reps }, set: { draft.setChange(sets: sets, reps: $0, itemID: itemID, inPhase: phase) }),
+                        in: StrengthPlanDraft.repsRange)
+                    .accessibilityIdentifier("planItem.reps")
+            }
+        } header: {
+            Text("Sets × reps")
+        } footer: {
+            Text("Every other phase: \(baseSets)×\(baseReps). Targets carry on from week to week; only the volume changes.")
+        }
     }
 }
 

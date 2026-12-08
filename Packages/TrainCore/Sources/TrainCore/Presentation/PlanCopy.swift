@@ -20,6 +20,25 @@ public enum PlanCopy {
         return parts.isEmpty ? length : "\(length) · \(parts.joined(separator: " + ")) a week"
     }
 
+    /// A custom plan's per-phase strength, one line per phase that differs
+    /// from the strength week: "Build: Back Squat 5×5 · Deadlift off".
+    /// - Parameters:
+    ///   - preset: The plan.
+    ///   - name: Each item's display name.
+    public static func phaseStrengthLines(_ preset: PlanPreset, name: (PresetStrengthItem) -> String) -> [String] {
+        guard preset.hasPhaseChanges, !preset.isSteady else { return [] }
+        let items = preset.strength?.base ?? []
+        return preset.phases.indices.compactMap { phase in
+            let parts = items.compactMap { item -> String? in
+                if !item.runs(inPhase: phase) { return "\(name(item)) off" }
+                guard let change = item.change(inPhase: phase), let sets = change.sets, let reps = change.reps else { return nil }
+                return "\(name(item)) \(sets)×\(reps)"
+            }
+            guard !parts.isEmpty, let label = PlanPhase.label(at: phase, in: preset.phases) else { return nil }
+            return "\(label): " + parts.joined(separator: " · ")
+        }
+    }
+
     /// A race plan's badge, e.g. "Marathon", "Half"; "Race" for a race
     /// plan with no named event; `nil` for a plan that isn't race prep.
     public static func eventBadge(_ preset: PlanPreset) -> String? {

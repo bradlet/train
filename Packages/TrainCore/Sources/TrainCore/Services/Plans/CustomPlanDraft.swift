@@ -255,14 +255,77 @@ public struct CustomPlanDraft: Equatable {
 
     // MARK: Strength
 
-    /// Adds a strength item with a fresh id.
-    public mutating func addItem(_ item: PresetStrengthItem) {
+    /// Adds a strength item with a fresh id, optionally running only in one
+    /// phase of a fixed plan.
+    /// - Returns: The new item's id.
+    @discardableResult
+    public mutating func addItem(_ item: PresetStrengthItem, onlyInPhase phase: Int? = nil) -> String {
         var added = item
         let used = Set(strengthItems.map(\.id))
         var index = strengthItems.count + 1
         while used.contains("item-\(index)") { index += 1 }
         added.id = "item-\(index)"
+        added.phases = nil
+        added.phaseChanges = nil
+        if let phase, !isRepeating, phases.count > 1, phases.indices.contains(phase) { added.phases = [phase] }
         strengthItems.append(added)
+        return added.id
+    }
+
+    // MARK: Strength by phase
+
+    /// Whether a lift runs in a phase, or in every phase. Switching it off
+    /// drops its change there; a lift always keeps at least one phase.
+    public mutating func setRuns(_ runs: Bool, itemID: String, inPhase phase: Int) {
+        guard !isRepeating, phases.indices.contains(phase),
+              let index = strengthItems.firstIndex(where: { $0.id == itemID }) else { return }
+        var item = strengthItems[index]
+        var scoped = Set(item.phases ?? Array(phases.indices))
+        if runs { scoped.insert(phase) } else { scoped.remove(phase) }
+        guard !scoped.isEmpty else { return }
+        item.phases = scoped.count == phases.count ? nil : scoped.sorted()
+        if !runs { item.phaseChanges = item.phaseChanges?.filter { $0.phase != phase }.nilIfEmpty }
+        strengthItems[index] = item
+    }
+
+    /// A lift's sets × reps in one phase; `nil`s, or the base values, clear
+    /// the change.
+    public mutating func setChange(sets: Int?, reps: Int?, itemID: String, inPhase phase: Int) {
+        guard !isRepeating, phases.indices.contains(phase),
+              let index = strengthItems.firstIndex(where: { $0.id == itemID }) else { return }
+        var item = strengthItems[index]
+        var changes = (item.phaseChanges ?? []).filter { $0.phase != phase }
+        if let sets, let reps, sets != item.sets || reps != item.reps {
+            changes.append(PresetPhaseChange(phase: phase, sets: sets, reps: reps))
+        }
+        item.phaseChanges = changes.sorted { $0.phase < $1.phase }.nilIfEmpty
+        strengthItems[index] = item
+    }
+
+    /// A lift's sets × reps in a phase: its change there, else its base.
+    public func plan(of item: PresetStrengthItem, inPhase phase: Int?) -> (sets: Int?, reps: Int?) {
+        if let change = item.change(inPhase: phase) { return (change.sets, change.reps) }
+        return (item.sets, item.reps)
+    }
+
+    /// How a lift differs across phases, for the every-phase view: "Base,
+    /// Build only" and "Build 5×5", or empty when it never does.
+    public func phaseNotes(for item: PresetStrengthItem) -> [String] {
+        guard !isRepeating, phases.count > 1 else { return [] }
+        var notes: [String] = []
+        if let scoped = item.phases {
+            notes.append(scoped.compactMap { phaseLabel($0) }.joined(separator: ", ") + " only")
+        }
+        for change in item.phaseChanges ?? [] {
+            guard let label = phaseLabel(change.phase), let sets = change.sets, let reps = change.reps else { continue }
+            notes.append("\(label) \(sets)×\(reps)")
+        }
+        return notes
+    }
+
+    /// A phase's short label: its kind, numbered when two share it ("Build 2").
+    public func phaseLabel(_ index: Int) -> String? {
+        PlanPhase.label(at: index, in: phases)
     }
 
     /// Replaces the item with the same id.
@@ -314,4 +377,9 @@ public struct CustomPlanDraft: Equatable {
         if preset.disciplines.isEmpty { return ["Add at least one session or lift."] }
         return PresetValidator.problems(preset, libraryIDs: libraryIDs, groupIDs: groupIDs, mode: .custom)
     }
+}
+
+private extension Array {
+    /// `nil` for an empty array, so optional lists stay absent in JSON.
+    var nilIfEmpty: [Element]? { isEmpty ? nil : self }
 }

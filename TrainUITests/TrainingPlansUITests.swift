@@ -212,6 +212,67 @@ final class TrainingPlansUITests: XCTestCase {
         XCTAssertTrue(copy.exists, "the copy is listed in My Plans")
     }
 
+    /// A plan built from scratch gets phases, and a lift can sit a phase
+    /// out; the plan's page lists the change.
+    @MainActor
+    func testBuildAPhasedPlanFromScratch() {
+        let app = launch()
+        app.tabBars.buttons["Strength"].tap()
+        openStrengthPlans(app)
+        app.buttons["plans.new"].tap()
+
+        let name = app.textFields["planEditor.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12) + "Phased Test\n")
+        app.segmentedControls["planEditor.length"].buttons["Fixed length"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["planEditor.phase.0"].waitForExistence(timeout: 5), "a fixed plan starts with one phase")
+        let addPhase = app.buttons["planEditor.addPhase"]
+        let build = app.buttons["Build"]
+        for _ in 0..<3 where !build.exists {
+            addPhase.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).tap()
+            _ = build.waitForExistence(timeout: 2)
+        }
+        XCTAssertTrue(build.exists, "Add Phase offers the phase kinds")
+        build.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["planEditor.phase.1"].waitForExistence(timeout: 5))
+
+        let addLift = app.buttons["planEditor.addLift"]
+        for _ in 0..<4 where !addLift.isHittable { app.swipeUp() }
+        addLift.tap()
+        let chest = app.buttons["exerciseLibrary.filter.Chest"]
+        XCTAssertTrue(chest.waitForExistence(timeout: 5))
+        chest.tap()
+        app.staticTexts["Barbell Bench Press"].tap()
+        app.buttons["exerciseLibrary.add"].tap()
+
+        // Show Build and keep the bench out of it.
+        let phasePicker = app.buttons["planEditor.strengthPhase"]
+        for _ in 0..<4 where !phasePicker.isHittable { app.swipeUp() }
+        phasePicker.tap()
+        let buildOption = app.buttons["Build · wk 5–6"]
+        XCTAssertTrue(buildOption.waitForExistence(timeout: 5))
+        buildOption.tap()
+        let row = app.buttons["planEditor.item.Barbell Bench Press"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        let runs = app.switches["planItem.runsInPhase"]
+        XCTAssertTrue(runs.waitForExistence(timeout: 5))
+        XCTAssertEqual(runs.value as? String, "1")
+        runs.switches.firstMatch.tap()
+        XCTAssertEqual(runs.value as? String, "0")
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Off in Build"].waitForExistence(timeout: 5), "the row says it sits Build out")
+
+        app.buttons["planEditor.save"].tap()
+        let card = app.buttons["plans.card.custom.Phased Test"]
+        for _ in 0..<3 where !card.waitForExistence(timeout: 1) { app.swipeDown() }
+        card.tap()
+        let line = app.staticTexts["plans.phaseStrength"]
+        for _ in 0..<6 where !line.waitForExistence(timeout: 1) { app.swipeUp() }
+        XCTAssertEqual(line.label, "Build: Barbell Bench Press off")
+    }
+
     /// Opens Training Plans from Strength → Plan.
     @MainActor
     private func openStrengthPlans(_ app: XCUIApplication) {

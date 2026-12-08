@@ -146,4 +146,81 @@ struct CustomPlanDraftTests {
         #expect(draft.makePreset().strength?.phaseRules == ["peak": .maintain], "phase rules are kept")
         #expect(draft.problems(libraryIDs: ids.0, groupIDs: ids.1).isEmpty)
     }
+
+    // MARK: Strength by phase
+
+    @Test func aPhasedDraftRoundTrips() {
+        let draft = CustomPlanDraft(preset: PlanFixtures.phased)
+        #expect(draft.makePreset() == PlanFixtures.phased)
+        #expect(draft.problems(libraryIDs: ids.0, groupIDs: ids.1).isEmpty)
+    }
+
+    @Test func setRunsScopesALiftAndCollapsesToEveryPhase() {
+        var draft = CustomPlanDraft(preset: PlanFixtures.phased)
+        draft.setRuns(false, itemID: "sq", inPhase: 1)
+        let squat = draft.strengthItems.first { $0.id == "sq" }!
+        #expect(squat.phases == [0] && squat.phaseChanges == nil, "switching off drops its change there")
+        draft.setRuns(false, itemID: "sq", inPhase: 0)
+        #expect(draft.strengthItems.first { $0.id == "sq" }!.phases == [0], "a lift keeps at least one phase")
+        draft.setRuns(true, itemID: "dl", inPhase: 0)
+        #expect(draft.strengthItems.first { $0.id == "dl" }!.phases == nil, "every phase again")
+        var steady = CustomPlanDraft(preset: PlanFixtures.hybrid)
+        steady.setRuns(false, itemID: "sq", inPhase: 0)
+        #expect(steady.strengthItems.first { $0.id == "sq" }!.phases == nil, "a repeating plan has no phases")
+    }
+
+    @Test func setChangeDropsAChangeEqualToTheBase() {
+        var draft = CustomPlanDraft(preset: PlanFixtures.phased)
+        draft.setChange(sets: 4, reps: 6, itemID: "press", inPhase: 1)
+        let press = draft.strengthItems.first { $0.id == "press" }!
+        #expect(press.phaseChanges == [PresetPhaseChange(phase: 1, sets: 4, reps: 6)])
+        #expect(draft.plan(of: press, inPhase: 1) == (4, 6) && draft.plan(of: press, inPhase: 0) == (3, 8))
+        draft.setChange(sets: 3, reps: 8, itemID: "press", inPhase: 1)
+        #expect(draft.strengthItems.first { $0.id == "press" }!.phaseChanges == nil, "same as the base")
+        draft.setChange(sets: nil, reps: nil, itemID: "sq", inPhase: 1)
+        #expect(draft.strengthItems.first { $0.id == "sq" }!.phaseChanges == nil, "cleared")
+    }
+
+    @Test func addingALiftForOnePhase() {
+        var draft = CustomPlanDraft(preset: PlanFixtures.phased)
+        let id = draft.addItem(PresetStrengthItem(id: "", day: 4, lift: "pull-up", sets: 3, reps: 8, phases: [0, 1]), onlyInPhase: 1)
+        #expect(draft.strengthItems.first { $0.id == id }!.phases == [1])
+        let everywhere = draft.addItem(PresetStrengthItem(id: "", day: 4, lift: "push-up", sets: 3, reps: 8))
+        #expect(draft.strengthItems.first { $0.id == everywhere }!.phases == nil)
+        var steady = CustomPlanDraft(preset: PlanFixtures.hybrid)
+        let plain = steady.addItem(PresetStrengthItem(id: "", day: 4, lift: "pull-up", sets: 3, reps: 8), onlyInPhase: 0)
+        #expect(steady.strengthItems.first { $0.id == plain }!.phases == nil)
+    }
+
+    @Test func phaseEditsKeepLiftsInStep() {
+        var draft = CustomPlanDraft(preset: PlanFixtures.phased)  // base, build; dl only in build
+        draft.addPhase(.peak)
+        #expect(draft.strengthItems.first { $0.id == "dl" }!.phases == [1, 2], "a new phase continues the last")
+        draft.removePhase(at: 0)
+        let squat = draft.strengthItems.first { $0.id == "sq" }!
+        #expect(squat.phaseChanges == [PresetPhaseChange(phase: 0, sets: 5, reps: 5)], "re-indexed")
+        #expect(draft.strengthItems.first { $0.id == "dl" }!.phases == nil, "now runs in every remaining phase")
+        draft.setRuns(false, itemID: "press", inPhase: 0)
+        draft.removePhase(at: 1)
+        #expect(!draft.strengthItems.contains { $0.id == "press" }, "a lift that ran only in a removed phase goes with it")
+        #expect(draft.problems(libraryIDs: ids.0, groupIDs: ids.1).isEmpty)
+    }
+
+    @Test func repeatingClearsPhaseChanges() {
+        var draft = CustomPlanDraft(preset: PlanFixtures.phased)
+        draft.setRepeating(true)
+        #expect(draft.strengthItems.allSatisfy { $0.phases == nil && $0.phaseChanges == nil })
+        #expect(!draft.makePreset().hasPhaseChanges)
+    }
+
+    @Test func phaseNotesDescribeTheEveryPhaseView() {
+        var draft = CustomPlanDraft(preset: PlanFixtures.phased)
+        let items = Dictionary(uniqueKeysWithValues: draft.strengthItems.map { ($0.id, $0) })
+        #expect(draft.phaseNotes(for: items["sq"]!) == ["Build 5×5"])
+        #expect(draft.phaseNotes(for: items["dl"]!) == ["Build only"])
+        #expect(draft.phaseNotes(for: items["press"]!).isEmpty)
+        draft.addPhase(.build)
+        #expect(draft.phaseLabel(1) == "Build 1" && draft.phaseLabel(2) == "Build 2" && draft.phaseLabel(0) == "Base")
+        #expect(draft.phaseLabel(9) == nil)
+    }
 }
