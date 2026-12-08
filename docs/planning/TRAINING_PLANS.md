@@ -264,7 +264,22 @@ A **Plans** item in Cardio → Plan and Strength → Plan opens one shared libra
 
 ### Custom plans and schedule backups (2026-12-03)
 Built-in presets are **immutable**: bundled JSON that nothing writes. The athlete's own plans are `CustomPlan` rows. Each holds a `PlanPreset` snapshot with a `custom-<uuid>` id, so applying, previewing and the "Active" badge work exactly as for a preset. `CustomPlanStore` is their only write path.
-- **Duplicate** (any plan's page) copies it into a custom plan and opens the **lightweight editor** (`CustomPlanEditorView` over the pure `CustomPlanDraft`): name, length (or repeating), each week's cardio sessions, and the strength week (lifts or groups from the library, sets × reps). It doesn't author phases, progression or light weeks. A duplicate keeps its own until its length changes, which resets the phases to one block.
+- **Duplicate** (any plan's page) copies it into a custom plan and opens the **editor** (`CustomPlanEditorView` over the pure `CustomPlanDraft`). The editor covers:
+  - The name.
+  - Repeating or fixed. A fixed plan's length is the sum of its **phases** (built-in kinds only: Base, Build, Peak, Taper, Race). Resizing or removing a phase splices weeks at that phase, so later weeks keep their sessions.
+  - **Light weeks**: one fewer set on every lift, same weights (research §2.5).
+  - Each week's cardio sessions.
+  - The strength week: lifts or groups from the library, with sets × reps.
+
+  It doesn't author progression rules or phase strength rules; a duplicate keeps its own.
+- **Per-phase strength (2026-12-07).** In a fixed plan with phases, the strength week can be shown for one phase. A lift can then sit that phase out or take different sets × reps there, and a lift can be added for that phase only. This is stored on the item:
+  - `PresetStrengthItem.phases` lists the phases the lift runs in; `nil` means every phase.
+  - `phaseChanges` holds the sets × reps per phase. A phase never changes the target.
+
+  Both fields are keyed by **phase index**, because two phases can share a kind. Only `CustomPlanDraft` writes them, and it re-indexes when a phase is removed. `StrengthPlanWeek` applies a phase's sets × reps before progression, the phase rule, the light week and overrides.
+  - **On the board**, a lift outside this week's phase waits in its day's **offloaded** section with a "Joins wk N · Phase" badge (`StrengthPlanWeek.joinsLabel`). The badge shows even before the plan starts (`StrengthPlanWeek.phaseWeek`).
+  - **Phase changes**: `PlanPhaseBoard.reconcile` runs when the plan is applied and whenever the phase changes. It moves only cards whose membership changed, tracked by `StrengthExercise.planPhaseIndex`. Inside a phase, the athlete's own moves stand, such as dragging a lift in early.
+  - A plan with phase-scoped lifts keeps its own phases, so it never lines up with a cardio plan.
 - Custom items may carry what the bundled catalog can't supply: `name`, `muscleGroup` and `metric` for the athlete's own lifts, and `target`, which is the athlete's own week-0 number (presets still never invent weights). `PresetValidator(mode: .custom)` checks structure only, and hallmarks aren't enforced: the athlete decides.
 - Custom plans and backups are listed under **My Plans** at the top of the library.
 
