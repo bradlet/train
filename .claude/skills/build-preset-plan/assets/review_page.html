@@ -1,0 +1,210 @@
+<title>__TITLE__</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Review page for a built-in preset (build-preset-plan skill). Filled by scripts/make_review_page.py.
+   Layout: a training-log sheet. Summary, then the week as seven columns, the ladder, sets per region, then the evidence trail. */
+:root {
+  --bg: #f5f7fa; --surface: #ffffff; --ink: #14213a; --muted: #5b6678; --line: #dde3ec;
+  --run: #2456d6; --run-soft: #e3ebff; --lift: #7a4bd1; --lift-soft: #efe8fc;
+  --light: #0f8f86; --light-soft: #dcf3f1; --key: #b8860b;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "Inter", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1420; --surface: #161e2d; --ink: #e8edf6; --muted: #9aa6ba; --line: #283246;
+  --run: #7da2ff; --run-soft: #1d2a48; --lift: #b493f2; --lift-soft: #2a2142;
+  --light: #4fd1c5; --light-soft: #123533; --key: #e8b84a; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0e1420; --surface: #161e2d; --ink: #e8edf6; --muted: #9aa6ba; --line: #283246;
+  --run: #7da2ff; --run-soft: #1d2a48; --lift: #b493f2; --lift-soft: #2a2142;
+  --light: #4fd1c5; --light-soft: #123533; --key: #e8b84a; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--body); padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+main { max-width: 1180px; margin: 0 auto; display: grid; gap: 40px; }
+h1, h2 { font-family: var(--display); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.5rem); font-weight: 800; }
+h2 { font-size: 1.35rem; font-weight: 700; }
+p { margin: 0; max-width: 68ch; }
+.muted { color: var(--muted); }
+.eyebrow { font: 600 0.75rem var(--mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+section { display: grid; gap: 16px; min-width: 0; }
+.head { display: grid; gap: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font: 500 0.78rem var(--mono); padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+.toggle { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); width: max-content; max-width: 100%; }
+.toggle button { font: 600 0.85rem var(--body); color: var(--muted); background: none; border: 0; padding: 8px 14px; cursor: pointer; }
+.toggle button[aria-pressed="true"] { background: var(--run); color: var(--surface); }
+.toggle button:focus-visible { outline: 2px solid var(--run); outline-offset: -2px; }
+.week { display: grid; grid-template-columns: repeat(7, minmax(150px, 1fr)); gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+.day { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.day > header { display: flex; justify-content: space-between; align-items: baseline; }
+.day > header b { font-family: var(--display); font-size: 1rem; }
+.run { background: var(--run-soft); border-radius: 8px; padding: 8px; display: grid; gap: 2px; }
+.run .t { font-weight: 600; color: var(--run); font-size: 0.85rem; }
+.run .n { font-size: 0.75rem; color: var(--muted); }
+.key { color: var(--key); font-weight: 700; }
+.lift { display: grid; gap: 6px; }
+.lift .row { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; font-size: 0.8rem; align-items: baseline; }
+.pair { font: 600 0.66rem var(--mono); color: var(--lift); background: var(--lift-soft); padding: 0 5px; border-radius: 4px; }
+.sx { font: 0.72rem var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.wave { color: var(--lift); font-weight: 700; }
+.free { font-size: 0.8rem; color: var(--muted); font-style: italic; }
+.mins { font: 600 0.72rem var(--mono); color: var(--lift); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.78rem; color: var(--muted); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
+.chart { overflow-x: auto; }
+svg text { fill: var(--muted); font: 11px var(--mono); }
+.twocol { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 0.72rem var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+td a { color: var(--run); }
+.tbl { overflow-x: auto; padding: 0; }
+ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 72ch; }
+pre { font: 0.75rem/1.5 var(--mono); margin: 0; white-space: pre-wrap; color: var(--muted); }
+</style>
+
+<main>
+  <div class="head">
+    <span class="eyebrow" id="eyebrow"></span>
+    <h1 id="name"></h1>
+    <p id="persona"></p>
+    <div class="chips" id="prereq"></div>
+    <div class="toggle" role="group" aria-label="Version" id="toggle"></div>
+    <p id="summary" class="muted"></p>
+  </div>
+
+  <section>
+    <h2>The week</h2>
+    <div class="legend">
+      <span>Runs shown for week 1</span>
+      <span><span class="key">⚡</span> key session</span>
+      <span><span class="pair">A1</span> superset pair</span>
+      <span><span class="wave">↗</span> wave progression</span>
+      <span><span class="mins">~min</span> lift time from plan-lint</span>
+    </div>
+    <div class="week" id="week"></div>
+  </section>
+
+  <section id="ladder-section">
+    <h2>Weekly volume</h2>
+    <p class="muted">Miles per week (time-only sessions at 10 min/mi). Light weeks are teal. Dashed lines are sibling versions.</p>
+    <div class="panel chart"><svg id="ladder" viewBox="0 0 760 260" width="100%" style="min-width:600px" role="img" aria-label="Weekly volume"></svg></div>
+  </section>
+
+  <div class="twocol">
+    <section>
+      <h2>Weekly hard sets per region</h2>
+      <p class="muted" id="sets-caption"></p>
+      <div class="panel chart"><svg id="sets" viewBox="0 0 420 220" width="100%" role="img" aria-label="Sets per region"></svg></div>
+      <div class="panel tbl"><table><thead><tr><th>Muscle</th><th style="text-align:right">Sets / wk</th></tr></thead><tbody id="muscles"></tbody></table></div>
+    </section>
+    <section>
+      <h2>Choices</h2>
+      <ul id="notes"></ul>
+      <h2>plan-lint</h2>
+      <div class="panel"><pre id="lint"></pre></div>
+    </section>
+  </div>
+
+  <section>
+    <h2>Evidence trail</h2>
+    <div class="panel tbl">
+      <table>
+        <thead><tr><th>ID</th><th>Need</th><th>What the plan does</th><th>Evidence</th><th>Doc</th></tr></thead>
+        <tbody id="evidence"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+const DATA = /*DATA*/null;
+const REGIONS = ["Push", "Pull", "Quads", "Posterior", "Core"];
+let current = 0;
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $ = id => document.getElementById(id);
+
+function renderHead() {
+  const v = DATA.versions[current];
+  $("eyebrow").textContent = ["Built-in preset", v.level, v.length ? `${v.length} weeks` : "steady", v.anchor === "race" ? "race date" : "start date", v.cap ? `lift cap ${v.cap} min` : null].filter(Boolean).join(" · ");
+  $("name").textContent = v.name;
+  $("persona").textContent = v.persona;
+  $("summary").textContent = v.summary;
+  $("prereq").innerHTML = v.prereq.map(p => `<span class="chip">${esc(p)}</span>`).join("");
+  $("lint").textContent = v.lint.join("\n");
+}
+
+function renderToggle() {
+  $("toggle").hidden = DATA.versions.length < 2;
+  $("toggle").innerHTML = DATA.versions.map((v, i) => `<button type="button" id="v-${i}" aria-pressed="${i === current}">${esc(v.name)}</button>`).join("");
+  DATA.versions.forEach((_, i) => $(`v-${i}`).addEventListener("click", () => { current = i; render(); }));
+}
+
+function renderWeek() {
+  const v = DATA.versions[current];
+  $("week").innerHTML = v.days.map((day, i) => {
+    const runs = day.runs.map(r => `<div class="run"><span class="t">${r.key ? '<span class="key">⚡ </span>' : ""}${esc(r.type)}${r.mi ? ` · ${r.mi} mi` : r.min ? ` · ${r.min} min` : ""}</span><span class="n">${esc(r.notes)}</span></div>`).join("");
+    const lifts = day.lifts.length ? `<div class="lift">${day.lifts.map(l => `<div class="row">${l.pair ? `<span class="pair">${l.pair}</span>` : "<span></span>"}<span>${esc(l.name)}${l.wave ? ' <span class="wave">↗</span>' : ""}</span><span class="sx">${esc(l.sx)}</span></div>`).join("")}</div>` : `<span class="free">No lifting</span>`;
+    const mins = day.min ? `<span class="mins">~${day.min} min</span>` : "";
+    return `<article class="day"><header><b>${DATA.dayNames[i]}</b>${mins}</header>${runs || '<span class="free">No run</span>'}${lifts}</article>`;
+  }).join("");
+}
+
+function renderLadder() {
+  const v = DATA.versions[current];
+  $("ladder-section").hidden = !v.ladder.length;
+  if (!v.ladder.length) return;
+  const all = DATA.versions.flatMap(x => x.ladder.map(w => w.mi));
+  const W = 760, H = 260, L = 40, R = 10, T = 14, B = 34;
+  const max = Math.max(5, Math.ceil(Math.max(...all) / 5) * 5), n = v.ladder.length;
+  const bw = (W - L - R) / n, y = mi => T + (H - T - B) * (1 - mi / max);
+  const step = max <= 20 ? 5 : 10, every = Math.max(1, Math.round(n / 6));
+  let s = "";
+  for (let g = 0; g <= max; g += step) s += `<line x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}" stroke="var(--line)"/><text x="${L - 8}" y="${y(g) + 4}" text-anchor="end">${g}</text>`;
+  v.ladder.forEach((w, i) => {
+    const x = L + i * bw + 2, width = Math.max(bw - 4, 2), top = y(w.mi);
+    s += `<rect x="${x}" y="${top}" width="${width}" height="${y(0) - top}" rx="3" fill="${w.light ? "var(--light-soft)" : "var(--run)"}" stroke="${w.light ? "var(--light)" : "none"}"><title>Week ${w.w}: ${w.mi} mi${w.lr ? `, long run ${w.lr}` : ""}${w.light ? " (light)" : ""}</title></rect>`;
+    if (w.lr) s += `<rect x="${x}" y="${y(w.lr)}" width="${width}" height="${y(0) - y(w.lr)}" rx="3" fill="var(--ink)" opacity="0.18"/>`;
+    if (i % every === 0) s += `<text x="${x + width / 2}" y="${H - 14}" text-anchor="middle">wk ${w.w}</text>`;
+  });
+  DATA.versions.forEach((o, k) => {
+    if (k === current || !o.ladder.length) return;
+    s += `<polyline fill="none" stroke="var(--muted)" stroke-dasharray="4 4" stroke-width="1.5" points="${o.ladder.slice(0, n).map((w, i) => `${L + i * bw + bw / 2},${y(w.mi)}`).join(" ")}"><title>${esc(o.name)}</title></polyline>`;
+  });
+  $("ladder").innerHTML = s;
+}
+
+function renderSets() {
+  const v = DATA.versions[current], before = DATA.before;
+  $("sets-caption").textContent = (before ? "Before (grey) and this plan (purple). " : "") + "The dashed line is the 4-set weekly floor (H11, research §2.6).";
+  const L = 90, W = 420, R = 30, rh = 30;
+  const max = Math.max(8, ...REGIONS.map(r => Math.max(v.sets.regions[r] || 0, before ? before.regions[r] || 0 : 0)));
+  const x = n => L + (W - L - R) * n / max, h = REGIONS.length * rh;
+  let s = `<line x1="${x(4)}" x2="${x(4)}" y1="4" y2="${h + 4}" stroke="var(--muted)" stroke-dasharray="3 3"/><text x="${x(4)}" y="${h + 20}" text-anchor="middle">4</text>`;
+  REGIONS.forEach((r, i) => {
+    const y0 = 8 + i * rh, after = v.sets.regions[r] || 0;
+    s += `<text x="${L - 8}" y="${y0 + 14}" text-anchor="end">${r}</text>`;
+    if (before) s += `<rect x="${L}" y="${y0}" width="${Math.max(x(before.regions[r] || 0) - L, 1.5)}" height="8" rx="2" fill="var(--muted)" opacity="0.45"/>`;
+    s += `<rect x="${L}" y="${y0 + (before ? 10 : 4)}" width="${Math.max(x(after) - L, 1.5)}" height="10" rx="2" fill="var(--lift)"/>`;
+    s += `<text x="${x(after) + 5}" y="${y0 + (before ? 19 : 13)}" style="fill:var(--ink)">${after}</text>`;
+  });
+  $("sets").setAttribute("viewBox", `0 0 ${W} ${h + 28}`);
+  $("sets").innerHTML = s;
+  $("muscles").innerHTML = Object.entries(v.sets.muscles).sort((a, b) => b[1] - a[1])
+    .map(([m, n]) => `<tr><td>${esc(m)}</td><td class="num">${n}${before && before.muscles[m] !== undefined ? ` <span class="muted">(was ${before.muscles[m]})</span>` : ""}</td></tr>`).join("");
+}
+
+function renderEvidence() {
+  const ev = DATA.evidence || {};
+  $("notes").innerHTML = (ev.notes || []).map(n => `<li>${esc(n)}</li>`).join("");
+  $("evidence").innerHTML = (ev.items || []).map(it => `<tr><td>${esc(it.id)}</td><td>${esc(it.need)}</td><td>${esc(it.change)}</td><td>${(it.sources || []).map(src => `<a href="${esc(src.url)}">${esc(src.title)}</a>${src.strength ? ` <span class="muted">(${esc(src.strength)})</span>` : ""}`).join("<br>")}</td><td>${esc(it.section)}</td></tr>`).join("");
+}
+
+function render() { renderToggle(); renderHead(); renderWeek(); renderLadder(); renderSets(); }
+render(); renderEvidence();
+</script>

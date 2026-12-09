@@ -11,3 +11,6 @@ Train/Resources/*
 # Per-user Xcode state (schemes, breakpoints, UI state)
 xcuserdata/
 
+
+# Python bytecode (skill scripts)
+__pycache__/

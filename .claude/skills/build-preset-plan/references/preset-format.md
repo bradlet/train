@@ -1,0 +1,94 @@
+# Preset format cheat sheet
+
+A summary of `PlanPreset` (`Packages/TrainCore/Sources/TrainCore/Services/Plans/PlanPreset.swift`),
+the validator (`PresetValidator` in `PlanCatalog.swift`) and the hallmarks (`PresetHallmarks.swift`;
+the rules and their evidence are in research doc §4). When this sheet and the code disagree, the code
+wins, so update the sheet.
+
+## File
+
+- `Packages/TrainCore/Sources/TrainCore/Resources/plan-<id>.json`. It's picked up automatically and
+  needs no registration.
+- `schemaVersion: 1` (the format) and `version` (the content, starting at 1). Applied plans keep a snapshot, so editing a shipped preset only affects new applies.
+
+## Top-level fields
+
+| Field | Notes |
+|---|---|
+| `id`, `name` | Kebab-case id. The name is what the library shows. |
+| `persona` | One plain sentence on who wants this plan. Required for built-ins. |
+| `disciplines` | `["cardio"]`, `["strength"]` or both. Must match which tracks exist. Category is derived. |
+| `level` | `foundational` / `building` / `challenging`. Describes the plan, never ranks the athlete. One level per preset, never scaled. |
+| `prerequisites`, `goodFit`, `notFor` | Short lines. `notFor` should point to the better preset by name. |
+| `tagline`, `summary` | Required for built-ins ("missing promo copy"). |
+| `research` | Anchors into `docs/research/TRAINING_PLAN_RESEARCH.md`, e.g. `…md#27-time-efficient-sessions` (GitHub slug of the heading). |
+| `sources` | `[{title, url}]`, shown on the plan page as "Built on". |
+| `anchor` | `start` (athlete picks a start date) or `race` (counts back from race day). |
+| `event` | Required on bundled race plans: `5k`, `10k`, `half-marathon`, `marathon`. The final week must hold a `Race` session of that distance (±2 %). |
+| `lengthWeeks` | Weeks, or `0` for **steady** (repeats its cycle forever). |
+| `unit` | `mi` or `km`. |
+| `phases` | `[{name, weeks: [from, to]}]`, 1-based, inclusive, contiguous, covering every week. Names: `base`, `build`, `peak`, `taper`, `race`, `steady`. |
+| `lightWeeks` | 1-based weeks. **Fixed plans only**: a steady plan can't have light weeks or a progressive ladder. On a light week strength drops one set and keeps the target weight. |
+| `sessionCapMinutes` | Optional lift-day budget. H13 checks it against the lift-time estimate. |
+| `cardio.weeks` | `[{week, sessions: [...]}]`, numbered 1…lengthWeeks (steady: 1…n, cycled). |
+| `strength` | `{base: [...], phaseRules?: {phaseName: rule}}`. |
+
+## Cardio session
+
+`{day 0–6 from the athlete's week start, type, name?, distance? (in unit), duration? (min), key?, notes?}`
+- Needs a distance or a duration.
+- `type` is an `ExerciseType` raw value: `Run`, `Easy Run`, `Long Run`, `Tempo Run`, `Interval Run`,
+  `Recovery Run`, `Race`, `Walk`, `Bike`, `Swim`, `Hike`, `Elliptical`, `Other`.
+- `key: true` gives the ⚡ marker. The athlete can change it, and the app never infers it.
+
+## Strength item
+
+`{id (unique), day 0–6, lift | group (exactly one), sets, reps, progression?, primer?, notes?}`
+- `lift` is a library id from `StrengthExerciseLibrary.json`. `group` is a built-in group id from
+  `StrengthMovementGroups.json`.
+- Built-ins use the catalog only, never custom lifts, and **never invent weights**: targets come from
+  the athlete's own records.
+- `sets`/`reps` go together, with reps 1–20 (H10). Time and distance lifts (e.g. `ab-circuit`,
+  `plank`) plan a target instead and may leave them out.
+- `progression`:
+  - `{"kind": "hold"}`
+  - `{"kind": "stepEvery", "weeks": n}`: the target steps up every n weeks.
+  - `{"kind": "wave", "steps": n}`: reps +1 a week for n weeks, then the weight steps up. `steps: 3`
+    fits three build weeks and a light week.
+- `phaseRules` values: `full`, `maintain`, `lightOnce`, `primerOnly`, `off`. Hybrid plans default to
+  maintain at peak, a light day in the taper and the primer in race week.
+- **Superset pairs:** start the notes with `A1:` / `A2:` (`B1`/`B2`, …) on the same day. H13's time
+  estimate rests once per pair, and the review page shows the pair. This convention stands in for
+  proper pairing until #41.
+- **Phase-scoped items** (`phases`, `phaseChanges`) are for custom plans. Don't use them in built-ins.
+
+## Hallmarks at a glance (research §4 has the evidence)
+
+| Rule | What it checks | Foundational / building / challenging |
+|---|---|---|
+| H1 | Week-over-week volume ramp vs the higher of the previous two weeks | ≤ 20 / 25 / 25 % |
+| H2 | Building weeks before a light week or taper | 3 / 4 / 5 |
+| H3 | A light week is ≤ 90 % of the week before | all |
+| H4 | Race plans taper (length and 30–75 % volume) | all |
+| H5 | Long-run share of the week | ≤ 50 / 35 / 30 % |
+| H6 | ⚡ sessions per week (and one non-key if ≥ 3) | ≤ 2 / 3 / 3 |
+| H7 | Hybrid strength maintains (or less) at peak, taper and race | all |
+| H8 | No lower-body lift the day before a ⚡ session | all |
+| H9 | ≥ 2 lift days a week | all |
+| H10 | Sets × reps with reps 1–20 (time and distance lifts exempt) | all |
+| H11 | ≥ 4 direct sets per region (push, pull, quads, posterior); race-prep hybrids exempt | — / ≥ 4 / ≥ 4 |
+| H12 | *Advisory:* ≥ 6 pressing sets → include a shoulder-health item | all |
+| H13 | Each lift day fits `sessionCapMinutes` | when set |
+
+Lift-time model (H13): 3 min warm-up. A straight set is 45 s of work + 90 s rest. A superset pair is
+2 × 45 s + 15 s + 75 s per round. Region counting (H11): pattern first, then muscle group.
+Single-leg work counts toward both leg regions, and power lifts count toward pulling. Rear-delt and
+cuff work have no pattern, so they count as Push.
+
+## Checking a preset
+
+```bash
+cd Packages/TrainCore
+swift run plan-lint --bundled Sources/TrainCore/Resources/plan-<id>.json   # errors block; notes advise; prints lift-day minutes
+swift test                                                                 # validator + hallmarks over every bundled preset
+```

@@ -1,5 +1,5 @@
 """Example: generated the Weekday Hybrid Base Performance pair (shared strength week, two cardio ladders).
-Copy and adapt for a new preset or sibling pair. Run: python3 -I make_presets.py <TrainCore Resources dir>"""
+Pattern for a new preset or sibling pair: one strength week, per-version cardio ladders, written to Resources. Run: python3 -I make_presets.py <TrainCore Resources dir>"""
 import json, sys
 out = sys.argv[1]
 
