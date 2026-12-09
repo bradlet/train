@@ -477,6 +477,10 @@ public struct PlanPreset: Codable, Equatable, Identifiable {
     /// presets; `.race` exactly when race-anchored. `nil` on older snapshots
     /// and on custom plans that never chose one.
     public var goals: [PlanGoal]?
+    /// Who the plan is written for, as audience tags ("womens-health",
+    /// "womens-health.postpartum"). Optional: most plans suit anyone.
+    /// Shown as a badge, never used to hide a plan.
+    public var audience: [PlanAudience]?
 
     /// Whether the plan repeats forever.
     public var isSteady: Bool { lengthWeeks <= 0 }
@@ -593,7 +597,8 @@ public struct PlanPreset: Codable, Equatable, Identifiable {
         cardio: PresetCardio? = nil,
         strength: PresetStrength? = nil,
         sessionCapMinutes: Int? = nil,
-        goals: [PlanGoal]? = nil
+        goals: [PlanGoal]? = nil,
+        audience: [PlanAudience]? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.id = id
@@ -619,5 +624,6 @@ public struct PlanPreset: Codable, Equatable, Identifiable {
         self.strength = strength
         self.sessionCapMinutes = sessionCapMinutes
         self.goals = goals
+        self.audience = audience
     }
 }

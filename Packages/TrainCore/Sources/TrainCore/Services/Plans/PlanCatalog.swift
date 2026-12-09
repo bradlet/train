@@ -110,6 +110,7 @@ public enum PresetValidator {
         if preset.anchor == .race && preset.isSteady { problems.append("a steady plan can't be race-anchored") }
         problems += eventProblems(preset, mode: mode)
         problems += goalProblems(preset, mode: mode)
+        problems += audienceProblems(preset)
 
         problems += phaseProblems(preset)
         problems += cardioProblems(preset)
@@ -128,6 +129,13 @@ public enum PresetValidator {
         if preset.isEventPlan && !goals.contains(.race) { problems.append("a race plan needs the race goal") }
         if Set(goals).count != goals.count { problems.append("a goal is listed twice") }
         return problems
+    }
+
+    /// Audience tags are listed once each. (A focus outside its group can't
+    /// decode, so it never gets this far.)
+    static func audienceProblems(_ preset: PlanPreset) -> [String] {
+        let tags = preset.audience ?? []
+        return Set(tags).count == tags.count ? [] : ["an audience is listed twice"]
     }
 
     /// How far a race session's distance may sit from its event's.
