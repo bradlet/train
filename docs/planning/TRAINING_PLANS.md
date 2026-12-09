@@ -262,7 +262,7 @@ The applied preset is **snapshotted** on the `TrainingPlan`, so an app update ne
 - *Marathon + Strength Maintenance:* "Marathoners chasing a time who lift only to stay durable. Running comes first, at all costs."
 - *10K + Hypertrophy:* "Lifters who want a balanced week that still puts muscle gain first, with a 10K as the running goal."
 
-The library row and the plan page show this line under the tagline, so the athlete can tell whether a plan matches their priorities before reading the details. How it's built:
+The library row (under the name) and the plan page (under the tagline) show this line, so the athlete can tell whether a plan matches their priorities before reading the details. How it's built:
 - the discipline mix is `PlanPreset.category` (`PlanCategory`), **computed from `disciplines`** rather than stored, so the two can't disagree and the JSON doesn't repeat it;
 - `PresetValidator` requires a persona line ("no persona line");
 - the view reads `personaLine`, which hides a blank line and the category word ("endurance") that snapshots applied before the line existed hold in `persona`.
@@ -271,7 +271,29 @@ The library row and the plan page show this line under the tagline, so the athle
 `PresetValidator` checks structure (ids exist in the library, phases cover the length, sessions have a size). `PresetHallmarks` turns the research's findings into per-level lint rules (volume ramp, cutback cadence, taper, long-run share, easy share, strength maintenance at peak, no lower-body lane the day before a key session) and runs over every bundled preset in the unit tests.
 
 ### Library and preview
-A **Plans** item in Cardio → Plan and Strength → Plan opens one shared library, filtered to that discipline plus hybrids; Home's hybrid week shows the active plan's header. A plan's page is its promo (who it's for, prerequisites, volume by phase, sources) plus a **preview over the athlete's calendar**: the weekly calendar with the plan's sessions as dashed ghost cards beside existing ones, and neutral conflict / placement markers (never pressure colours). The preview and Apply share one materializer, so they can't drift.
+A **Plans** item in Cardio → Plan and Strength → Plan opens one shared library, filtered to that discipline plus hybrids; Home's hybrid week shows the active plan's header.
+
+### Plan discovery: goal first (2026-12-08)
+The library grew busy: discipline and race chips plus level chips, and 13 of 22 presets were race plans that filled the list for anyone not racing. More facets are coming (equipment, audience), so discovery now runs on one generic query.
+
+- **Goal first.** A goal picker (*All · Race · Endurance · Strength · Muscle · Durability · Health*, with counts) leads. Every preset names `goals` (`PlanGoal`, required on built-ins, primary first); `race` belongs to race-anchored plans alone (`PresetValidator.goalProblems`).
+- **Race prep shows only when asked for.** Browsing every goal lists plans by primary goal and collapses race prep into distance chips (5K · 10K · Half · Marathon, with counts). Any other goal never includes race plans.
+- **One Filters line.** A Filters button (badged with the count set) opens `PlanFiltersSheet`: discipline, level (its "describes the plan" caption moved here), days a week, length, equipment and audience. Under the goal picker, one summary line shows what's set and clears it.
+- **Equipment is derived, never tagged** (`PlanFacets.equipment`): from each lift's library `equipment`, each group card's members (any one member's gear covers the card), and cardio types (Bike, Elliptical, Swim → pool). Coarse items (`PlanEquipment`); a requirement another already implies is dropped; `extraEquipment` covers the rare miss. **Equipment never hides a plan**: with it set, plans the athlete can equip rank first and the rest say "Needs barbell & plates". The plan page lists "What you'll need".
+- **Audience is two-level and tags, never gates** (`PlanAudience`): a group (Women's health · Men's health · Life stage) optionally narrowed to a focus (Pregnancy, Postpartum, Perimenopause & menopause · Age 50+, Returning after a break, Teen athletes), stored as `womens-health.postpartum`. A plan can carry several. Picking a group matches every tag in it; a focus matches itself and the bare group tag. Audience describes who the athlete is; how hard or race-focused a plan is stays in Level and Goal. Tagged plans show to everyone, with a badge.
+- **Ready for a profile.** `PlanQuery` is Codable and UI-free. An onboarding questionnaire (planned) only has to produce the default query; matching won't change.
+- Lists of goal, audience and equipment values decode leniently (`LenientRawValue`): an unknown value from a newer `.trainplan` is dropped, not fatal.
+
+```mermaid
+flowchart LR
+    P[PlanPreset] --> F[PlanFacets<br/>goals · audience · category · level<br/>event · length · days · equipment]
+    Q[PlanQuery<br/>goal picker + Filters sheet<br/>later: onboarding profile] --> M[PlanMatcher]
+    F --> M
+    M --> S[sections · goal counts · race counts]
+    M --> R[rows: unmet equipment]
+    S --> V[PlanLibraryView]
+    R --> V
+``` A plan's page is its promo (who it's for, prerequisites, volume by phase, sources) plus a **preview over the athlete's calendar**: the weekly calendar with the plan's sessions as dashed ghost cards beside existing ones, and neutral conflict / placement markers (never pressure colours). The preview and Apply share one materializer, so they can't drift.
 
 ### Custom plans and schedule backups (2026-12-03)
 Built-in presets are **immutable**: bundled JSON that nothing writes. The athlete's own plans are `CustomPlan` rows. Each holds a `PlanPreset` snapshot with a `custom-<uuid>` id, so applying, previewing and the "Active" badge work exactly as for a preset. `CustomPlanStore` is their only write path.
@@ -315,7 +337,7 @@ flowchart TD
 - The backup is a custom plan of kind `backup`, anchored to its original first week. Its page offers **Restore Schedule**, which puts the sessions and cards back as the athlete's own (unlinked, with their targets) through the same confirm-and-back-up flow. Restoring can be undone the same way.
 
 ### Event plans (2026-12-04)
-A race-anchored preset (`anchor: race`) is **race prep**, and names its race in `event` (`PlanEvent`: `5k` · `10k` · `half-marathon` · `marathon`). `PresetValidator` requires the event on bundled race plans, refuses it on start-anchored ones, and checks that the final week's race matches its distance. A custom race plan may leave it out and reads as "Race". In the library, race plans carry a flag badge naming the event (`PlanCopy.eventBadge`), and a **Race prep** chip narrows the list, My Plans included. A plan's page names the date picker for its event ("Marathon day").
+A race-anchored preset (`anchor: race`) is **race prep**, and names its race in `event` (`PlanEvent`: `5k` · `10k` · `half-marathon` · `marathon`). `PresetValidator` requires the event on bundled race plans, refuses it on start-anchored ones, and checks that the final week's race matches its distance. A custom race plan may leave it out and reads as "Race". In the library, race plans carry a flag badge naming the event (`PlanCopy.eventBadge`), and race prep is a goal of its own with distance chips (see "Plan discovery: goal first"); My Plans follows it too. A plan's page names the date picker for its event ("Marathon day").
 
 There is a cardio marathon and a hybrid marathon at every level:
 

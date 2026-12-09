@@ -50,6 +50,9 @@ the preset's `persona`, `prerequisites`, `goodFit` and `notFor`, so it should be
 - **Category, level and shape:** endurance, strength or hybrid; foundational, building or
   challenging (the plan's demands, not the athlete's rank); fixed length or steady; start-dated or
   race-dated.
+- **Goals and audience:** the library's goal (race, endurance, strength, muscle, durability,
+  health; primary first) and, only if the plan is written with someone in mind, its audience tags
+  (e.g. `womens-health.postpartum`). These decide where athletes find it.
 - **Constraints:** equipment *with realistic limits* (a home dumbbell set tops out around 50 lb,
   which caps goblet squats and favours single-leg work), session time caps for each discipline,
   days that should stay free or light, common injuries or movements to avoid.
@@ -134,8 +137,10 @@ reviewer explicitly asks for it now.
   Set `sessionCapMinutes` when there's a time budget, label superset pairs `A1:`/`A2:` in notes,
   and fill `research` and `sources`.
 - **Validate:**
-  - `swift run plan-lint --bundled <plan-*.json>` must show no errors. Read the lift-day line and
-    any H12 note.
+  - `swift run plan-lint --bundled <plan-*.json>` must show no errors. Read the lift-day line,
+    any H12 note, and the `goals · audience · equipment` line: the equipment is derived from the
+    lifts, so check it matches the persona's kit (a "Gym machines" on a home-gym plan means a lift
+    needs swapping).
   - `swift test` runs the validator and hallmarks over every preset.
   - Add one focused test in `BundledPlanCatalogTests` for this preset's own promises (its free days,
     its ladder steps, sibling overlap), so a later edit can't quietly break them.

@@ -19,6 +19,9 @@ wins, so update the sheet.
 | `persona` | One plain sentence on who wants this plan. Required for built-ins. |
 | `disciplines` | `["cardio"]`, `["strength"]` or both. Must match which tracks exist. Category is derived. |
 | `level` | `foundational` / `building` / `challenging`. Describes the plan, never ranks the athlete. One level per preset, never scaled. |
+| `goals` | Required for built-ins: what the plan is for, primary first (its library section). `race`, `endurance`, `strength`, `muscle`, `durability`, `health`. `race` exactly when `anchor` is `race`; race plans show only under Race. |
+| `audience` | Optional audience tags, a group or `group.focus`: `womens-health` (`.pregnancy`, `.postpartum`, `.menopause`), `mens-health`, `life-stage` (`.age-50-plus`, `.returning`, `.teen`). Shown as badges; never hides a plan. |
+| `extraEquipment` | Optional, rare. Equipment is **derived** from the lifts (library `equipment`), group members (any one covers the card) and cardio types (Bike, Elliptical, Swim). List only what that misses: `dumbbells`, `kettlebell`, `barbell`, `machines`, `bench`, `pull-up-bar`, `bands`, `small-gear`, `bike`, `elliptical`, `pool`. |
 | `prerequisites`, `goodFit`, `notFor` | Short lines. `notFor` should point to the better preset by name. |
 | `tagline`, `summary` | Required for built-ins ("missing promo copy"). |
 | `research` | Anchors into `docs/research/TRAINING_PLAN_RESEARCH.md`, e.g. `…md#27-time-efficient-sessions` (GitHub slug of the heading). |
