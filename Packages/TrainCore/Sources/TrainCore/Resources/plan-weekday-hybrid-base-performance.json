@@ -15,7 +15,7 @@
     "Dumbbells and a cable station or bands"
   ],
   "tagline": "Five weekday runs and four short lift days that grow slowly for six months.",
-  "summary": "Easy runs Monday to Friday with one tempo run on Wednesday. Monday and Friday have no lifting, so those runs carry the growth. Weekly miles rise from 16 to 24 in Daniels-style steps: three weeks at one volume, then a light week. Four lift days of about 25 minutes, built from antagonist supersets: upper body Tuesday and Thursday, legs Wednesday (after the tempo) and Saturday. Every region gets at least 4 hard sets a week, with shoulder-health, hamstring and calf work included. Sunday is an optional 10-minute core circuit that rotates its moves. No barbell and no deadlifts.",
+  "summary": "Easy runs Monday to Friday with one tempo run on Wednesday. Monday and Friday have no lifting, so those runs carry the growth. Weekly miles rise from 16 to 24 in Daniels-style steps: three weeks at one volume, then a light week. Four lift days of about 25 minutes, built from antagonist supersets: upper body Tuesday and Thursday, legs Wednesday (after the tempo) and Saturday. Every region gets at least 4 hard sets a week, with shoulder-health, hamstring and calf work included. Sunday is an optional 15-minute core circuit that rotates its moves. No barbell and no deadlifts.",
   "goodFit": [
     "You want running and strength to improve together, with no race in view",
     "Your lifting has to fit in 30 minutes",
@@ -1197,7 +1197,7 @@
         "progression": {
           "kind": "hold"
         },
-        "notes": "Optional Sunday circuit: two easy rounds of the three core slots and external rotation, about 10 minutes."
+        "notes": "Optional Sunday circuit: two easy rounds of the three core slots and external rotation, about 15 minutes."
       },
       {
         "id": "core-2",
