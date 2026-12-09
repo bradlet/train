@@ -39,11 +39,27 @@ struct MovementGroupTests {
 
     @Test func bundledCatalogShipsTheDesignedGroups() {
         let groups = MovementGroupCatalog.bundled
-        #expect(groups.count == 10)
+        #expect(groups.count == 14)
         let chest = groups.first { $0.id == "group-chest-press" }
         #expect(chest?.members.count == 6, "every built-in member exists in the library")
         #expect(groups.allSatisfy { group in group.members.allSatisfy { _ in group.pattern != nil } })
         #expect(groups.first { $0.id == "group-power" }?.members.contains { $0.libraryID == "box-jump" } == true)
+    }
+
+    /// The deadlift-free hinge and the three core slots behind the Weekday
+    /// Hybrid Base Performance presets keep every member they were designed with.
+    @Test func bundledCatalogShipsTheHomeGymHingeAndCoreSlots() throws {
+        let byID = Dictionary(uniqueKeysWithValues: MovementGroupCatalog.bundled.map { ($0.id, $0) })
+        let hinge = try #require(byID["group-hinge-dumbbell-cable"])
+        #expect(hinge.pattern == .hinge)
+        #expect(hinge.members.map(\.libraryID) == ["dumbbell-romanian-deadlift", "cable-pull-through", "dumbbell-hip-thrust"])
+        #expect(!hinge.members.contains { $0.libraryID.contains("conventional") || $0.libraryID.contains("sumo") }, "no traditional deadlifts")
+        let core = ["group-core-anti-extension": 4, "group-core-flexion": 5, "group-core-rotation": 3]
+        for (id, size) in core {
+            let group = try #require(byID[id])
+            #expect(group.pattern == .core)
+            #expect(group.members.count == size, "every member of \(id) exists in the library")
+        }
     }
 
     @Test func userRowsOverrideBuiltInsAndAddTheirOwn() {

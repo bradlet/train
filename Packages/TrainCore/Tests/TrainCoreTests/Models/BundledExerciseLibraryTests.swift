@@ -28,6 +28,20 @@ struct BundledExerciseLibraryTests {
         #expect(library.count >= 200)
     }
 
+    /// The generic, time-based Ab Circuit lets an athlete log "x minutes of
+    /// abs" without naming moves; the specific moves back the core groups.
+    @Test func shipsAGenericTimedAbCircuitAndSpecificCoreMoves() throws {
+        let byID = Dictionary(uniqueKeysWithValues: MovementGroupCatalog.bundledLibrary.map { ($0.id, $0) })
+        let circuit = try #require(byID["ab-circuit"])
+        #expect(circuit.primaryMetric == .time)
+        #expect(circuit.muscleGroup == .core)
+        for id in ["crunch", "lying-leg-raise", "v-up", "flutter-kick", "side-plank-hip-dip"] {
+            let move = try #require(byID[id], "\(id) ships")
+            #expect(move.primaryMetric == .reps, "\(id) counts reps")
+            #expect(move.muscleGroup == .core)
+        }
+    }
+
     @Test func idsAndNamesAreUnique() {
         let library = MovementGroupCatalog.bundledLibrary
         #expect(Set(library.map(\.id)).count == library.count)

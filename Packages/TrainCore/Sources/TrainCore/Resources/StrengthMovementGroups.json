@@ -115,5 +115,48 @@
       "box-jump",
       "broad-jump"
     ]
+  },
+  {
+    "id": "group-hinge-dumbbell-cable",
+    "name": "Hinge (Dumbbell & Cable)",
+    "pattern": "hinge",
+    "memberIDs": [
+      "dumbbell-romanian-deadlift",
+      "cable-pull-through",
+      "dumbbell-hip-thrust"
+    ]
+  },
+  {
+    "id": "group-core-anti-extension",
+    "name": "Core: Anti-Extension",
+    "pattern": "core",
+    "memberIDs": [
+      "dead-bug",
+      "bird-dog",
+      "flutter-kick",
+      "stir-the-pot"
+    ]
+  },
+  {
+    "id": "group-core-flexion",
+    "name": "Core: Flexion",
+    "pattern": "core",
+    "memberIDs": [
+      "reverse-crunch",
+      "crunch",
+      "bicycle-crunch",
+      "lying-leg-raise",
+      "v-up"
+    ]
+  },
+  {
+    "id": "group-core-rotation",
+    "name": "Core: Rotation & Side",
+    "pattern": "core",
+    "memberIDs": [
+      "side-plank-hip-dip",
+      "russian-twist",
+      "woodchopper"
+    ]
   }
 ]
