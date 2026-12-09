@@ -1,5 +1,5 @@
 ---
-name: build-preset
+name: build-preset-plan
 description: Build a new built-in training plan (bundled preset) for Train, or review and improve an athlete's plan, through an evidence-backed, athlete-reviewed process. Use when asked to create a built-in plan, turn a .trainplan or schedule into a preset, review a plan's weaknesses, or design a plan for a persona.
 ---
 
