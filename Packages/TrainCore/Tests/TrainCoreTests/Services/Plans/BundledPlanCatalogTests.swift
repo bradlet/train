@@ -46,6 +46,10 @@ struct BundledPlanCatalogTests {
         let base = try #require(PlanCatalog.bundled.first { $0.id == "weekday-hybrid-base-performance" })
         let longRun = try #require(PlanCatalog.bundled.first { $0.id == "weekday-hybrid-base-performance-long-run" })
         #expect(base.strength == longRun.strength, "one strength week, two running ladders")
+        #expect(base.sessionCapMinutes == 30 && longRun.sessionCapMinutes == 30, "written for a 30-minute lift budget")
+        #expect(PlanFixtures.hybrid.sessionCapMinutes == nil, "an uncapped preset decodes as nil")
+        let roundTrip = try PlanCatalog.decode(try JSONEncoder().encode(base))
+        #expect(roundTrip.sessionCapMinutes == 30, "the cap survives encoding (snapshots, plan files)")
         let liftDays = Set(try #require(base.strength).base.map(\.day))
         #expect(!liftDays.contains(0) && !liftDays.contains(4), "Monday and Friday stay lift-free")
         for preset in [base, longRun] {

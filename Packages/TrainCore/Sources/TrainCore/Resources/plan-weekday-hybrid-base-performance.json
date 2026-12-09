@@ -78,6 +78,7 @@
     20,
     24
   ],
+  "sessionCapMinutes": 30,
   "cardio": {
     "weeks": [
       {
@@ -1197,7 +1198,7 @@
         "progression": {
           "kind": "hold"
         },
-        "notes": "Optional Sunday circuit: two easy rounds of the three core slots and external rotation, about 15 minutes."
+        "notes": "A1: optional Sunday circuit, about 15 minutes. Superset with the flexion move."
       },
       {
         "id": "core-2",
@@ -1207,7 +1208,8 @@
         "group": "group-core-flexion",
         "progression": {
           "kind": "hold"
-        }
+        },
+        "notes": "A2"
       },
       {
         "id": "core-3",
@@ -1217,7 +1219,8 @@
         "group": "group-core-rotation",
         "progression": {
           "kind": "hold"
-        }
+        },
+        "notes": "B1: superset with external rotation."
       },
       {
         "id": "sun-ext-rot",
@@ -1228,7 +1231,7 @@
         "progression": {
           "kind": "hold"
         },
-        "notes": "Light band work."
+        "notes": "B2: light band work."
       }
     ]
   }
