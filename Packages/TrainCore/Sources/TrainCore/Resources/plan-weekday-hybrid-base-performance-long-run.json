@@ -1,0 +1,1403 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "id": "weekday-hybrid-base-performance-long-run",
+  "name": "Weekday Hybrid Base Performance + Long Run",
+  "persona": "Experienced lifters with a home gym who run every weekday, are ready for a Saturday long run, and want both to keep improving in strength sessions under 30 minutes.",
+  "disciplines": [
+    "cardio",
+    "strength"
+  ],
+  "level": "building",
+  "prerequisites": [
+    "Running 5 days a week, about 20 miles",
+    "A year or more of regular lifting",
+    "Dumbbells and a cable station or bands"
+  ],
+  "tagline": "The weekday hybrid base, plus a Saturday long run that grows from 5 to 10 miles.",
+  "summary": "The same week as Weekday Hybrid Base Performance with a Saturday long run added. Saturday's leg session stacks after the run, so legs never fall the day before a key session. Weekly miles rise from about 20 to 29 in Daniels-style steps: three weeks at one volume, then a light week. The long run grows by a mile a block and stays under 35% of the week. Four lift days of about 25 minutes, built from antagonist supersets, plus an optional rotating Sunday core circuit. No barbell and no deadlifts.",
+  "goodFit": [
+    "You're ready to add a long run before a future marathon block",
+    "Your lifting has to fit in 30 minutes",
+    "You train at home with dumbbells and a cable station"
+  ],
+  "notFor": [
+    "You run under about 20 miles a week: start with Weekday Hybrid Base Performance",
+    "You have a race in under 6 months: pick a race plan",
+    "You want barbell lifts"
+  ],
+  "research": [
+    "docs/research/TRAINING_PLAN_RESEARCH.md#18-building-an-aerobic-base-at-low-to-moderate-volume",
+    "docs/research/TRAINING_PLAN_RESEARCH.md#26-weekly-volume-and-frequency-for-trained-lifters",
+    "docs/research/TRAINING_PLAN_RESEARCH.md#27-time-efficient-sessions",
+    "docs/research/TRAINING_PLAN_RESEARCH.md#36-targeted-injury-prevention-what-the-evidence-does-and-doesnt-support"
+  ],
+  "sources": [
+    {
+      "title": "Daniels' Running Formula (Jack Daniels): step-and-hold mileage",
+      "url": "https://us.humankinetics.com/products/daniels-running-formula-4th-edition"
+    },
+    {
+      "title": "Fokkema et al. 2020: training volume and recreational runners' performance",
+      "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7496388/"
+    },
+    {
+      "title": "Iversen et al. 2021: time-efficient strength training",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8449772/"
+    },
+    {
+      "title": "Zhang, Weakley et al. 2025: supersets vs traditional sets",
+      "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12011898/"
+    },
+    {
+      "title": "Lauersen et al. 2018: strength training prevents injuries, dose-dependently",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30131332/"
+    },
+    {
+      "title": "Andersson et al. 2017: shoulder injury prevention programme",
+      "url": "https://bjsm.bmj.com/content/51/14/1073"
+    }
+  ],
+  "anchor": "start",
+  "lengthWeeks": 24,
+  "unit": "mi",
+  "phases": [
+    {
+      "name": "base",
+      "weeks": [
+        1,
+        24
+      ]
+    }
+  ],
+  "lightWeeks": [
+    4,
+    8,
+    12,
+    16,
+    20,
+    24
+  ],
+  "cardio": {
+    "weeks": [
+      {
+        "week": 1,
+        "sessions": [
+          {
+            "day": 0,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. No lifting today, so this run grows."
+          },
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 3.5,
+            "key": true,
+            "notes": "10 min easy, 15 min comfortably hard, easy to finish."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. No lifting today, so this run grows."
+          },
+          {
+            "day": 5,
+            "type": "Long Run",
+            "distance": 5,
+            "key": true,
+            "notes": "Easy and relaxed. Lift after, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 2,
+        "sessions": [
+          {
+            "day": 0,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. No lifting today, so this run grows."
+          },
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 3.5,
+            "key": true,
+            "notes": "10 min easy, 15 min comfortably hard, easy to finish."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. No lifting today, so this run grows."
+          },
+          {
+            "day": 5,
+            "type": "Long Run",
+            "distance": 5,
+            "key": true,
+            "notes": "Easy and relaxed. Lift after, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 3,
+        "sessions": [
+          {
+            "day": 0,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. No lifting today, so this run grows."
+          },
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 3.5,
+            "key": true,
+            "notes": "10 min easy, 15 min comfortably hard, easy to finish."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. No lifting today, so this run grows."
+          },
+          {
+            "day": 5,
+            "type": "Long Run",
+            "distance": 5,
+            "key": true,
+            "notes": "Easy and relaxed. Lift after, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 4,
+        "sessions": [
+          {
+            "day": 0,
+            "type": "Easy Run",
+            "distance": 2.5,
+            "notes": "Easy, conversational."
+          },
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 2.5,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 3,
+            "key": true,
+            "notes": "10 min easy, 10 min comfortably hard, easy to finish."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 2,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 2.5,
+            "notes": "Easy, conversational."
+          },
+          {
+            "day": 5,
+            "type": "Long Run",
+            "distance": 3,
+            "key": true,
+            "notes": "Shorter this week. Easy."
+          }
+        ]
+      },
+      {
+        "week": 5,
+        "sessions": [
+          {
+            "day": 0,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational. No lifting today, so this run grows."
+          },
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 3.5,
+            "key": true,
+            "notes": "10 min easy, 18 min comfortably hard, easy to finish."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, then 6 × 20 s strides with full recovery. No lifting today, so this run grows."
+          },
+          {
+            "day": 5,
+            "type": "Long Run",
+            "distance": 6,
+            "key": true,
+            "notes": "Easy and relaxed. Lift after, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 6,
+        "sessions": [
+          {
+            "day": 0,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational. No lifting today, so this run grows."
+          },
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 3.5,
+            "key": true,
+            "notes": "10 min easy, 18 min comfortably hard, easy to finish."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, then 6 × 20 s strides with full recovery. No lifting today, so this run grows."
+          },
+          {
+            "day": 5,
+            "type": "Long Run",
+            "distance": 6,
+            "key": true,
+            "notes": "Easy and relaxed. Lift after, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 7,
+        "sessions": [
+          {
+            "day": 0,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational. No lifting today, so this run grows."
+          },
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 3.5,
+            "key": true,
+            "notes": "10 min easy, 18 min comfortably hard, easy to finish."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, then 6 × 20 s strides with full recovery. No lifting today, so this run grows."
+          },
+          {
+            "day": 5,
+            "type": "Long Run",
+            "distance": 6,
+            "key": true,
+            "notes": "Easy and relaxed. Lift after, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 8,
+        "sessions": [
+          {
+            "day": 0,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational."
+          },
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 2.5,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 3,
+            "key": true,
+            "notes": "10 min easy, 12 min comfortably hard, easy to finish."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 2,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 2.5,
+            "notes": "Easy, then 6 × 20 s strides with full recovery."
+          },
+          {
+            "day": 5,
+            "type": "Long Run",
+            "distance": 4,
+            "key": true,
+            "notes": "Shorter this week. Easy."
+          }
+        ]
+      },
+      {
+        "week": 9,
+        "sessions": [
+          {
+            "day": 0,
+            "type": "Easy Run",
+            "distance": 4,
+            "notes": "Easy, conversational. No lifting today, so this run grows."
+          },
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 3.5,
+            "key": true,
+            "notes": "10 min easy, 20 min comfortably hard, easy to finish."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 4,
+            "notes": "Easy, then 6 × 20 s strides with full recovery. No lifting today, so this run grows."
+          },
+          {
+            "day": 5,
+            "type": "Long Run",
+            "distance": 7,
+            "key": true,
+            "notes": "Easy and relaxed. Lift after, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 10,
+        "sessions": [
+          {
+            "day": 0,
+            "type": "Easy Run",
+            "distance": 4,
+            "notes": "Easy, conversational. No lifting today, so this run grows."
+          },
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 3.5,
+            "key": true,
+            "notes": "10 min easy, 20 min comfortably hard, easy to finish."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 4,
+            "notes": "Easy, then 6 × 20 s strides with full recovery. No lifting today, so this run grows."
+          },
+          {
+            "day": 5,
+            "type": "Long Run",
+            "distance": 7,
+            "key": true,
+            "notes": "Easy and relaxed. Lift after, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 11,
+        "sessions": [
+          {
+            "day": 0,
+            "type": "Easy Run",
+            "distance": 4,
+            "notes": "Easy, conversational. No lifting today, so this run grows."
+          },
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 3.5,
+            "key": true,
+            "notes": "10 min easy, 20 min comfortably hard, easy to finish."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 4,
+            "notes": "Easy, then 6 × 20 s strides with full recovery. No lifting today, so this run grows."
+          },
+          {
+            "day": 5,
+            "type": "Long Run",
+            "distance": 7,
+            "key": true,
+            "notes": "Easy and relaxed. Lift after, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 12,
+        "sessions": [
+          {
+            "day": 0,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational."
+          },
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 2.5,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 3,
+            "key": true,
+            "notes": "10 min easy, 12 min comfortably hard, easy to finish."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 2.5,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 2.5,
+            "notes": "Easy, then 6 × 20 s strides with full recovery."
+          },
+          {
+            "day": 5,
+            "type": "Long Run",
+            "distance": 5,
+            "key": true,
+            "notes": "Shorter this week. Easy."
+          }
+        ]
+      },
+      {
+        "week": 13,
+        "sessions": [
+          {
+            "day": 0,
+            "type": "Easy Run",
+            "distance": 4,
+            "notes": "Easy, conversational. No lifting today, so this run grows."
+          },
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 4,
+            "key": true,
+            "notes": "10 min easy, 22 min comfortably hard, easy to finish."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, then 6 × 20 s strides with full recovery. No lifting today, so this run grows."
+          },
+          {
+            "day": 5,
+            "type": "Long Run",
+            "distance": 8,
+            "key": true,
+            "notes": "Easy and relaxed. Lift after, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 14,
+        "sessions": [
+          {
+            "day": 0,
+            "type": "Easy Run",
+            "distance": 4,
+            "notes": "Easy, conversational. No lifting today, so this run grows."
+          },
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 4,
+            "key": true,
+            "notes": "10 min easy, 22 min comfortably hard, easy to finish."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, then 6 × 20 s strides with full recovery. No lifting today, so this run grows."
+          },
+          {
+            "day": 5,
+            "type": "Long Run",
+            "distance": 8,
+            "key": true,
+            "notes": "Easy and relaxed. Lift after, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 15,
+        "sessions": [
+          {
+            "day": 0,
+            "type": "Easy Run",
+            "distance": 4,
+            "notes": "Easy, conversational. No lifting today, so this run grows."
+          },
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 4,
+            "key": true,
+            "notes": "10 min easy, 22 min comfortably hard, easy to finish."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, then 6 × 20 s strides with full recovery. No lifting today, so this run grows."
+          },
+          {
+            "day": 5,
+            "type": "Long Run",
+            "distance": 8,
+            "key": true,
+            "notes": "Easy and relaxed. Lift after, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 16,
+        "sessions": [
+          {
+            "day": 0,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational."
+          },
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 3,
+            "key": true,
+            "notes": "10 min easy, 15 min comfortably hard, easy to finish."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, then 6 × 20 s strides with full recovery."
+          },
+          {
+            "day": 5,
+            "type": "Long Run",
+            "distance": 5,
+            "key": true,
+            "notes": "Shorter this week. Easy."
+          }
+        ]
+      },
+      {
+        "week": 17,
+        "sessions": [
+          {
+            "day": 0,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy, conversational. No lifting today, so this run grows."
+          },
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 4,
+            "key": true,
+            "notes": "10 min easy, 25 min comfortably hard, easy to finish."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 4,
+            "notes": "Easy, then 6 × 20 s strides with full recovery. No lifting today, so this run grows."
+          },
+          {
+            "day": 5,
+            "type": "Long Run",
+            "distance": 9,
+            "key": true,
+            "notes": "Easy and relaxed. Lift after, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 18,
+        "sessions": [
+          {
+            "day": 0,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy, conversational. No lifting today, so this run grows."
+          },
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 4,
+            "key": true,
+            "notes": "10 min easy, 25 min comfortably hard, easy to finish."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 4,
+            "notes": "Easy, then 6 × 20 s strides with full recovery. No lifting today, so this run grows."
+          },
+          {
+            "day": 5,
+            "type": "Long Run",
+            "distance": 9,
+            "key": true,
+            "notes": "Easy and relaxed. Lift after, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 19,
+        "sessions": [
+          {
+            "day": 0,
+            "type": "Easy Run",
+            "distance": 4.5,
+            "notes": "Easy, conversational. No lifting today, so this run grows."
+          },
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 4,
+            "key": true,
+            "notes": "10 min easy, 25 min comfortably hard, easy to finish."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 4,
+            "notes": "Easy, then 6 × 20 s strides with full recovery. No lifting today, so this run grows."
+          },
+          {
+            "day": 5,
+            "type": "Long Run",
+            "distance": 9,
+            "key": true,
+            "notes": "Easy and relaxed. Lift after, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 20,
+        "sessions": [
+          {
+            "day": 0,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational."
+          },
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 3,
+            "key": true,
+            "notes": "10 min easy, 15 min comfortably hard, easy to finish."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, then 6 × 20 s strides with full recovery."
+          },
+          {
+            "day": 5,
+            "type": "Long Run",
+            "distance": 6,
+            "key": true,
+            "notes": "Shorter this week. Easy."
+          }
+        ]
+      },
+      {
+        "week": 21,
+        "sessions": [
+          {
+            "day": 0,
+            "type": "Easy Run",
+            "distance": 5,
+            "notes": "Easy, conversational. No lifting today, so this run grows."
+          },
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 4,
+            "key": true,
+            "notes": "10 min easy, 25 min comfortably hard, easy to finish."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, then 6 × 20 s strides with full recovery. No lifting today, so this run grows."
+          },
+          {
+            "day": 5,
+            "type": "Long Run",
+            "distance": 10,
+            "key": true,
+            "notes": "Easy and relaxed. Lift after, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 22,
+        "sessions": [
+          {
+            "day": 0,
+            "type": "Easy Run",
+            "distance": 5,
+            "notes": "Easy, conversational. No lifting today, so this run grows."
+          },
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 4,
+            "key": true,
+            "notes": "10 min easy, 25 min comfortably hard, easy to finish."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, then 6 × 20 s strides with full recovery. No lifting today, so this run grows."
+          },
+          {
+            "day": 5,
+            "type": "Long Run",
+            "distance": 10,
+            "key": true,
+            "notes": "Easy and relaxed. Lift after, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 23,
+        "sessions": [
+          {
+            "day": 0,
+            "type": "Easy Run",
+            "distance": 5,
+            "notes": "Easy, conversational. No lifting today, so this run grows."
+          },
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 4,
+            "key": true,
+            "notes": "10 min easy, 25 min comfortably hard, easy to finish."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, then 6 × 20 s strides with full recovery. No lifting today, so this run grows."
+          },
+          {
+            "day": 5,
+            "type": "Long Run",
+            "distance": 10,
+            "key": true,
+            "notes": "Easy and relaxed. Lift after, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 24,
+        "sessions": [
+          {
+            "day": 0,
+            "type": "Easy Run",
+            "distance": 3.5,
+            "notes": "Easy, conversational."
+          },
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 2,
+            "type": "Tempo Run",
+            "name": "Tempo",
+            "distance": 3,
+            "key": true,
+            "notes": "10 min easy, 15 min comfortably hard, easy to finish."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, conversational. Lift after, or later in the day."
+          },
+          {
+            "day": 4,
+            "type": "Easy Run",
+            "distance": 3,
+            "notes": "Easy, then 6 × 20 s strides with full recovery."
+          },
+          {
+            "day": 5,
+            "type": "Long Run",
+            "distance": 6.5,
+            "key": true,
+            "notes": "Shorter this week. Easy."
+          }
+        ]
+      }
+    ]
+  },
+  "strength": {
+    "base": [
+      {
+        "id": "bench",
+        "day": 1,
+        "sets": 4,
+        "reps": 8,
+        "lift": "dumbbell-bench-press",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        },
+        "notes": "A1: superset with the cable row."
+      },
+      {
+        "id": "row",
+        "day": 1,
+        "sets": 4,
+        "reps": 10,
+        "lift": "seated-cable-row",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        },
+        "notes": "A2: superset with the bench press."
+      },
+      {
+        "id": "face-pull",
+        "day": 1,
+        "sets": 2,
+        "reps": 15,
+        "lift": "face-pull",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "B1: superset with external rotation. Shoulder health: light and smooth."
+      },
+      {
+        "id": "ext-rot",
+        "day": 1,
+        "sets": 2,
+        "reps": 15,
+        "lift": "band-external-rotation",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "B2: a band or a cable at elbow height."
+      },
+      {
+        "id": "curl",
+        "day": 1,
+        "sets": 2,
+        "reps": 10,
+        "lift": "dumbbell-curl",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "C1: superset with the pushdown."
+      },
+      {
+        "id": "pushdown",
+        "day": 1,
+        "sets": 2,
+        "reps": 12,
+        "lift": "triceps-pushdown",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "C2"
+      },
+      {
+        "id": "squat",
+        "day": 2,
+        "sets": 3,
+        "reps": 12,
+        "lift": "heels-elevated-goblet-squat",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        },
+        "notes": "After the tempo run. A1: superset with the ball leg curl."
+      },
+      {
+        "id": "ham-curl",
+        "day": 2,
+        "sets": 3,
+        "reps": 10,
+        "lift": "stability-ball-hamstring-curl",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "A2: a yoga or exercise ball works."
+      },
+      {
+        "id": "calf",
+        "day": 2,
+        "sets": 3,
+        "reps": 12,
+        "lift": "single-leg-calf-raise",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "B1: superset with the Pallof press."
+      },
+      {
+        "id": "pallof",
+        "day": 2,
+        "sets": 3,
+        "reps": 10,
+        "lift": "pallof-press",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "B2"
+      },
+      {
+        "id": "press",
+        "day": 3,
+        "sets": 3,
+        "reps": 8,
+        "lift": "seated-dumbbell-shoulder-press",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        },
+        "notes": "A1: superset with the pulldown."
+      },
+      {
+        "id": "pulldown",
+        "day": 3,
+        "sets": 3,
+        "reps": 10,
+        "lift": "lat-pulldown",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        },
+        "notes": "A2"
+      },
+      {
+        "id": "lateral",
+        "day": 3,
+        "sets": 3,
+        "reps": 15,
+        "lift": "lateral-raise",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "B1: superset with the rear-delt fly."
+      },
+      {
+        "id": "rear-delt",
+        "day": 3,
+        "sets": 3,
+        "reps": 15,
+        "lift": "rear-delt-fly",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "B2: shoulder health."
+      },
+      {
+        "id": "hammer",
+        "day": 3,
+        "sets": 2,
+        "reps": 12,
+        "lift": "hammer-curl",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "C1: superset with the overhead extension."
+      },
+      {
+        "id": "oh-triceps",
+        "day": 3,
+        "sets": 2,
+        "reps": 12,
+        "lift": "overhead-triceps-extension",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "C2"
+      },
+      {
+        "id": "split",
+        "day": 5,
+        "sets": 3,
+        "reps": 8,
+        "lift": "bulgarian-split-squat",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        },
+        "notes": "Per leg. Rest between legs, not between sets."
+      },
+      {
+        "id": "hinge",
+        "day": 5,
+        "sets": 3,
+        "reps": 10,
+        "group": "group-hinge-dumbbell-cable",
+        "progression": {
+          "kind": "wave",
+          "steps": 3
+        },
+        "notes": "B1: rotates the dumbbell RDL, cable pull-through and hip thrust. Superset with the calf raise."
+      },
+      {
+        "id": "soleus",
+        "day": 5,
+        "sets": 3,
+        "reps": 15,
+        "lift": "bent-knee-single-leg-calf-raise",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "B2: knee bent to work the soleus."
+      },
+      {
+        "id": "core-1",
+        "day": 6,
+        "sets": 2,
+        "reps": 10,
+        "group": "group-core-anti-extension",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "Optional Sunday circuit: two easy rounds of the three core slots and external rotation, about 10 minutes."
+      },
+      {
+        "id": "core-2",
+        "day": 6,
+        "sets": 2,
+        "reps": 12,
+        "group": "group-core-flexion",
+        "progression": {
+          "kind": "hold"
+        }
+      },
+      {
+        "id": "core-3",
+        "day": 6,
+        "sets": 2,
+        "reps": 10,
+        "group": "group-core-rotation",
+        "progression": {
+          "kind": "hold"
+        }
+      },
+      {
+        "id": "sun-ext-rot",
+        "day": 6,
+        "sets": 2,
+        "reps": 15,
+        "lift": "band-external-rotation",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "Light band work."
+      }
+    ]
+  }
+}

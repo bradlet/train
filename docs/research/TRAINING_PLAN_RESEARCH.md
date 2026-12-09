@@ -287,6 +287,8 @@ flowchart TB
       H5["Marathon Performance + Strength · challenging · 18 wk"]
       H6["Base Season Hybrid · building · steady"]
       H7["10K + Hypertrophy · building · 10 wk"]
+      H8["Weekday Hybrid Base Performance · building · 24 wk"]
+      H9["…+ Long Run · building · 24 wk"]
     end
 ```
 
@@ -299,6 +301,7 @@ How the evidence lands in the presets:
   - The minimum-dose plan follows §2.3, and the Olympic primer follows §2.4.
   - Weights always start from the athlete's own records.
 - **Hybrid presets** put lower-body lifting on easy or key days (stacked after the run), never the day before a key session (§3.2). They lift 2–3× a week in base and build, drop to maintenance at peak, and keep one light day in the taper (§3.4). The cardio and strength light weeks fall together.
+- **Weekday Hybrid Base Performance** (and its **+ Long Run** sibling) is the first preset built through the plan-review process, for a time-capped, experienced lifter running every weekday. Running uses step-and-hold blocks (§1.3, §1.8). Strength is four lift days of about 25 minutes built from antagonist supersets (§2.7), with at least 4 weekly sets per region (§2.6) and shoulder, hamstring and calf work (§3.6). Movements are dumbbell, cable and bodyweight only, with no deadlifts (§2.8). The two versions share one strength week, and the long-run version starts at a mileage the base version reaches, so an athlete can switch between them (#40).
 
 ## 6. Sources
 
