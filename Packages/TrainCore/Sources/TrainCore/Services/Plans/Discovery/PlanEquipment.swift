@@ -17,6 +17,7 @@ public enum PlanEquipment: String, Codable, CaseIterable, Identifiable, Comparab
     case dumbbells
     case kettlebell
     case barbell
+    case cableMachine = "cable-machine"
     case machines
     case bench
     case pullUpBar = "pull-up-bar"
@@ -60,6 +61,7 @@ public enum PlanEquipment: String, Codable, CaseIterable, Identifiable, Comparab
         case .dumbbells: "Dumbbells"
         case .kettlebell: "Kettlebell"
         case .barbell: "Barbell & plates"
+        case .cableMachine: "Cable machine / multi-gym"
         case .machines: "Gym machines"
         case .bench: "Bench"
         case .pullUpBar: "Pull-up & dip bars"
@@ -82,6 +84,7 @@ public enum PlanEquipment: String, Codable, CaseIterable, Identifiable, Comparab
         case .bodyweight: "figure.core.training"
         case .dumbbells, .barbell: "dumbbell"
         case .kettlebell: "scalemass"
+        case .cableMachine: "figure.strengthtraining.functional"
         case .machines: "gearshape.2"
         case .bench: "bed.double"
         case .pullUpBar: "figure.climbing"
@@ -102,7 +105,8 @@ public enum PlanEquipment: String, Codable, CaseIterable, Identifiable, Comparab
         case "dumbbells", "dumbbell": self = .dumbbells
         case "kettlebell", "kettlebells": self = .kettlebell
         case "barbell", "ez bar", "trap bar", "weight plate": self = .barbell
-        case "machine", "cable machine", "smith machine", "sled", "hyperextension bench": self = .machines
+        case "cable machine", "cable station", "multi-gym", "multi gym": self = .cableMachine
+        case "machine", "smith machine", "sled", "hyperextension bench": self = .machines
         case "bench": self = .bench
         case "pull-up bar", "dip bars": self = .pullUpBar
         case "resistance band", "resistance bands": self = .bands

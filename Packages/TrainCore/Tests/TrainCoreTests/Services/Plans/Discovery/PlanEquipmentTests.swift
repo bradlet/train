@@ -20,7 +20,9 @@ struct PlanEquipmentTests {
         #expect(PlanEquipment(libraryEquipment: "Barbell") == .barbell)
         #expect(PlanEquipment(libraryEquipment: "EZ Bar") == .barbell)
         #expect(PlanEquipment(libraryEquipment: "Smith Machine") == .machines)
-        #expect(PlanEquipment(libraryEquipment: " cable machine ") == .machines)
+        #expect(PlanEquipment(libraryEquipment: " cable machine ") == .cableMachine, "a home multi-gym is a cable stack")
+        #expect(PlanEquipment(libraryEquipment: "Multi-Gym") == .cableMachine)
+        #expect(PlanEquipment(libraryEquipment: "Machine") == .machines)
         #expect(PlanEquipment(libraryEquipment: "Pull-Up Bar") == .pullUpBar)
         #expect(PlanEquipment(libraryEquipment: "Plyo Box") == .smallGear)
         #expect(PlanEquipment(libraryEquipment: "Bodyweight") == .bodyweight)
@@ -49,6 +51,7 @@ struct PlanEquipmentTests {
         #expect(either.displayName == "Dumbbells or kettlebell")
         #expect(EquipmentRequirement([.bodyweight]).isCovered(by: []))
         #expect(EquipmentRequirement([.barbell]) < either, "single items sort first")
+        #expect(EquipmentRequirement([.cableMachine, .bands]).displayName == "Cable machine / multi-gym or resistance bands")
     }
 
     @Test func extraEquipmentDecodesLeniently() throws {
