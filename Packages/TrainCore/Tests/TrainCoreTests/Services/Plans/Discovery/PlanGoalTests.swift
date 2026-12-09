@@ -63,6 +63,25 @@ struct PlanGoalTests {
         #expect(draft.makePreset().goals == [.endurance])
     }
 
+    @Test func customDraftTogglesGoalsButNeverRace() {
+        var draft = CustomPlanDraft.blank()
+        #expect(draft.goals.isEmpty && draft.makePreset().goals == nil)
+        draft.toggleGoal(.muscle)
+        draft.toggleGoal(.strength)
+        draft.toggleGoal(.race)
+        #expect(draft.goals == [.muscle, .strength])
+        #expect(draft.makePreset().goals == [.muscle, .strength])
+        draft.toggleGoal(.muscle)
+        #expect(draft.makePreset().goals == [.strength])
+    }
+
+    @Test func customDraftOfARacePlanKeepsRaceFirst() {
+        var draft = CustomPlanDraft(preset: PlanFixtures.race)
+        #expect(draft.goals.isEmpty, "race isn't a choosable goal")
+        draft.toggleGoal(.endurance)
+        #expect(draft.makePreset().goals == [.race, .endurance])
+    }
+
     @Test func everyBundledPresetHasGoals() {
         for preset in PlanCatalog.bundled {
             #expect(!(preset.goals ?? []).isEmpty, "\(preset.id) has no goals")

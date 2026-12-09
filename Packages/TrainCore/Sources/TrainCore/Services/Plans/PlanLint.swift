@@ -101,6 +101,7 @@ public enum PlanLint {
         if let file, !file.groups.isEmpty || !file.customLifts.isEmpty {
             line += " (with \(file.groups.count) group\(file.groups.count == 1 ? "" : "s"), \(file.customLifts.count) custom lift\(file.customLifts.count == 1 ? "" : "s"))"
         }
+        line += "\n  " + discovery(preset)
         if let strength = preset.strength, !strength.base.isEmpty {
             let days = SessionTimeEstimate.byDay(strength).sorted { $0.key < $1.key }
                 .map { "day \($0.key) ~\(Int($0.value.rounded())) min" }
@@ -108,6 +109,16 @@ public enum PlanLint {
             if let cap = preset.sessionCapMinutes { line += " (cap \(cap))" }
         }
         return line
+    }
+
+    /// What the plan library sees: "goals: race · audience: none · equipment:
+    /// Barbell & plates · Dumbbells or kettlebell". Equipment is derived from
+    /// the bundled library and groups (`PlanFacets`), so check it reads right.
+    static func discovery(_ preset: PlanPreset) -> String {
+        let goals = (preset.goals ?? []).map(\.rawValue).joined(separator: ", ")
+        let audience = (preset.audience ?? []).map(\.rawValue).joined(separator: ", ")
+        let equipment = PlanFacets(preset).equipment.map(\.displayName).joined(separator: " · ")
+        return "goals: \(goals.isEmpty ? "none" : goals) · audience: \(audience.isEmpty ? "anyone" : audience) · equipment: \(equipment.isEmpty ? "none" : equipment)"
     }
 
     /// A decoding error as one readable line (the missing key or bad value).

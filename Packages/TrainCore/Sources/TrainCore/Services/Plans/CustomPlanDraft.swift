@@ -34,6 +34,9 @@ public struct CustomPlanDraft: Equatable {
     public private(set) var cardioWeeks: [[PresetCardioSession]]
     /// The strength week.
     public private(set) var strengthItems: [PresetStrengthItem]
+    /// What the plan is for, apart from race prep (which follows the race
+    /// anchor), in the order chosen; the first is its library section.
+    public private(set) var goals: [PlanGoal]
     /// The plan being edited, for everything the editor doesn't touch.
     private let source: PlanPreset
 
@@ -42,6 +45,7 @@ public struct CustomPlanDraft: Equatable {
     public init(preset: PlanPreset) {
         source = preset
         name = preset.name
+        goals = (preset.goals ?? []).filter { $0 != .race }
         isRepeating = preset.isSteady
         let weekCount = preset.isSteady ? max(1, preset.cardio?.weeks.count ?? 1) : preset.lengthWeeks
         cardioWeeks = (0..<weekCount).map { index in
@@ -76,6 +80,16 @@ public struct CustomPlanDraft: Equatable {
 
     /// Weeks shown in the cardio editor.
     public var weekCount: Int { cardioWeeks.count }
+
+    // MARK: Goals
+
+    /// Adds or removes a goal. Race prep isn't chosen here: it follows the
+    /// plan's race anchor.
+    /// - Parameter goal: The goal.
+    public mutating func toggleGoal(_ goal: PlanGoal) {
+        guard goal != .race else { return }
+        if let index = goals.firstIndex(of: goal) { goals.remove(at: index) } else { goals.append(goal) }
+    }
 
     // MARK: Length
 
@@ -365,7 +379,7 @@ public struct CustomPlanDraft: Equatable {
             preset.anchor = .start
             preset.event = nil
         }
-        preset.goals = PlanGoal.normalized(preset.goals, isEventPlan: preset.isEventPlan)
+        preset.goals = PlanGoal.normalized(goals.isEmpty && source.goals == nil ? nil : goals, isEventPlan: preset.isEventPlan)
         return preset
     }
 

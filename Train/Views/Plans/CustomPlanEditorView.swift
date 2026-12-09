@@ -56,6 +56,7 @@ struct CustomPlanEditorView: View {
                     TextField("Plan name", text: $draft.name)
                         .accessibilityIdentifier("planEditor.name")
                 }
+                goalsSection
                 lengthSection
                 if !draft.isRepeating { phasesSection }
                 cardioSection
@@ -128,6 +129,33 @@ struct CustomPlanEditorView: View {
     }
 
     // MARK: Length
+
+    /// What the plan is for, as chips; the first picked is its section in
+    /// the library. Race prep follows the race anchor, so it isn't offered.
+    private var goalsSection: some View {
+        Section {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(PlanGoal.nonRace) { goal in
+                        let on = draft.goals.contains(goal)
+                        Button { draft.toggleGoal(goal) } label: {
+                            Label(goal.displayName, systemImage: goal.systemImage)
+                                .font(.subheadline.weight(on ? .semibold : .regular))
+                                .padding(.horizontal, 12).padding(.vertical, 6)
+                                .background(on ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.1), in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                        .accessibilityIdentifier("planEditor.goal.\(goal.rawValue)")
+                    }
+                }
+            }
+        } header: {
+            Text("Goals")
+        } footer: {
+            Text("Optional. Goals decide where the plan shows when you browse by goal.")
+        }
+    }
 
     private var lengthSection: some View {
         Section {
