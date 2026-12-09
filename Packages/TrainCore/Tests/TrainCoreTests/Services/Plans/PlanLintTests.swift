@@ -20,7 +20,18 @@ struct PlanLintTests {
         #expect(report.passed, "\(report.problems)")
         #expect(report.summary == "First 5K — endurance, 8 weeks, 24 cardio sessions")
         #expect(report.lines.last == "OK")
-        #expect(PlanLint.summary(PlanFixtures.hybrid) == "Fixture Hybrid — hybrid, steady, 2 cardio sessions, 3 strength items")
+        #expect(PlanLint.summary(PlanFixtures.hybrid) == "Fixture Hybrid — hybrid, steady, 2 cardio sessions, 3 strength items\n  lift days: day 0 ~17 min, day 3 ~10 min")
+    }
+
+    /// Advisory hallmarks (H12) are notes even for a built-in, and a capped
+    /// plan prints its lift-day times against the cap.
+    @Test func builtInsReportAdvisoriesAsNotesAndLiftTimesAgainstTheCap() throws {
+        let preset = try #require(PlanCatalog.preset(id: "strength-block"))
+        let report = PlanLint.lint(try encoded(preset), bundled: true)
+        #expect(report.passed, "\(report.problems)")
+        #expect(report.notes.contains { $0.hasPrefix("H12:") })
+        let capped = try #require(PlanCatalog.preset(id: "weekday-hybrid-base-performance"))
+        #expect(PlanLint.summary(capped).hasSuffix("(cap 30)"))
     }
 
     @Test func aBarePresetWithoutPromoPassesAsCustomButNotAsBuiltIn() throws {
@@ -49,7 +60,9 @@ struct PlanLintTests {
         let file = PlanFile(exportedAt: PlanFixtures.monday, plan: preset, customLifts: [lift])
         let report = PlanLint.lint(try file.encoded())
         #expect(report.passed)
-        #expect(report.summary?.hasSuffix("4 strength items (with 0 groups, 1 custom lift)") == true)
+        let summaryLines = report.summary?.components(separatedBy: "\n") ?? []
+        #expect(summaryLines.first?.hasSuffix("4 strength items (with 0 groups, 1 custom lift)") == true)
+        #expect(summaryLines.last?.hasPrefix("  lift days:") == true, "the lift-day times follow the summary")
 
         let newer = PlanLint.lint(Data(#"{"formatVersion":5}"#.utf8))
         #expect(newer.problems == [PlanFileError.newerFormat(5).description])

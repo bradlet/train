@@ -62,7 +62,12 @@ public enum PlanLint {
         } catch {
             return PlanLintReport(summary: nil, problems: ["not a plan file or preset: \(describe(error))"], notes: [])
         }
-        if bundled { return PlanLintReport(summary: summary(preset), problems: bundledProblems(preset), notes: []) }
+        if bundled {
+            let library = MuscleBalance.bundledLibraryByID
+            let groups = StrengthSlotResolver.byID(MovementGroupCatalog.bundled)
+            let advisories = PresetHallmarks.violations(preset, groups: groups, library: library).filter(\.isAdvisory)
+            return PlanLintReport(summary: summary(preset), problems: bundledProblems(preset), notes: advisories.map(\.description))
+        }
         let library = MuscleBalance.bundledLibraryByID
         let groups = StrengthSlotResolver.byID(MovementGroupCatalog.bundled)
         return PlanLintReport(
@@ -77,7 +82,7 @@ public enum PlanLint {
         let library = MuscleBalance.bundledLibraryByID
         let groups = StrengthSlotResolver.byID(MovementGroupCatalog.bundled)
         return PresetValidator.problems(preset, libraryIDs: Set(library.keys), groupIDs: Set(groups.keys), mode: .bundled)
-            + PresetHallmarks.violations(preset, groups: groups, library: library).map(\.description)
+            + PresetHallmarks.violations(preset, groups: groups, library: library).filter { !$0.isAdvisory }.map(\.description)
     }
 
     /// Whether the JSON is a plan file (it has a `formatVersion`).
@@ -95,6 +100,12 @@ public enum PlanLint {
         var line = "\(preset.name) — \(parts.joined(separator: ", "))"
         if let file, !file.groups.isEmpty || !file.customLifts.isEmpty {
             line += " (with \(file.groups.count) group\(file.groups.count == 1 ? "" : "s"), \(file.customLifts.count) custom lift\(file.customLifts.count == 1 ? "" : "s"))"
+        }
+        if let strength = preset.strength, !strength.base.isEmpty {
+            let days = SessionTimeEstimate.byDay(strength).sorted { $0.key < $1.key }
+                .map { "day \($0.key) ~\(Int($0.value.rounded())) min" }
+            line += "\n  lift days: " + days.joined(separator: ", ")
+            if let cap = preset.sessionCapMinutes { line += " (cap \(cap))" }
         }
         return line
     }

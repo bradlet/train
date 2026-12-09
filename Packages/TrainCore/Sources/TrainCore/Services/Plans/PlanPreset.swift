@@ -469,6 +469,10 @@ public struct PlanPreset: Codable, Equatable, Identifiable {
     public var lightWeeks: [Int]?
     public var cardio: PresetCardio?
     public var strength: PresetStrength?
+    /// The longest a lift day may take, in minutes, for a plan written
+    /// around a time budget (e.g. 30). `nil` = no cap. Checked by hallmark
+    /// H13 against `SessionTimeEstimate`.
+    public var sessionCapMinutes: Int?
 
     /// Whether the plan repeats forever.
     public var isSteady: Bool { lengthWeeks <= 0 }
@@ -583,7 +587,8 @@ public struct PlanPreset: Codable, Equatable, Identifiable {
         phases: [PlanPhase],
         lightWeeks: [Int]? = nil,
         cardio: PresetCardio? = nil,
-        strength: PresetStrength? = nil
+        strength: PresetStrength? = nil,
+        sessionCapMinutes: Int? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.id = id
@@ -607,5 +612,6 @@ public struct PlanPreset: Codable, Equatable, Identifiable {
         self.lightWeeks = lightWeeks
         self.cardio = cardio
         self.strength = strength
+        self.sessionCapMinutes = sessionCapMinutes
     }
 }

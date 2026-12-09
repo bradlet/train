@@ -97,9 +97,80 @@ struct PresetHallmarksTests {
         #expect(lone.contains("H9") && lone.contains("H10"))
     }
 
+    /// A building hybrid whose week loads every region with 4+ sets.
+    private var balancedHybrid: PlanPreset {
+        var preset = PlanFixtures.hybrid
+        preset.strength?.base = [
+            PresetStrengthItem(id: "bench", day: 0, lift: "dumbbell-bench-press", sets: 4, reps: 8),
+            PresetStrengthItem(id: "row", day: 0, lift: "seated-cable-row", sets: 4, reps: 10),
+            PresetStrengthItem(id: "squat", day: 3, lift: "goblet-squat", sets: 4, reps: 10),
+            PresetStrengthItem(id: "rdl", day: 3, lift: "dumbbell-romanian-deadlift", sets: 4, reps: 10),
+        ]
+        return preset
+    }
+
+    @Test func h10ExemptsTimeAndDistanceLifts() {
+        var preset = balancedHybrid
+        preset.strength?.base.append(PresetStrengthItem(id: "abs", day: 3, lift: "ab-circuit"))
+        #expect(!rules(preset).contains("H10"), "a timed Ab Circuit plans a time, not sets × reps")
+        preset.strength?.base.append(PresetStrengthItem(id: "curl", day: 3, lift: "dumbbell-curl"))
+        #expect(rules(preset).contains("H10"), "a weight lift still needs sets × reps")
+    }
+
+    @Test func h11NeedsFourSetsPerRegionInBuildingPlans() {
+        let preset = balancedHybrid
+        #expect(!rules(preset).contains("H11"))
+        #expect(PresetHallmarks.regionSets(preset.strength!, groups: PlanFixtures.groups, library: PlanFixtures.library)[.push] == 4)
+        var thin = preset
+        thin.strength?.base[0].sets = 3
+        let found = PresetHallmarks.violations(thin, groups: PlanFixtures.groups, library: PlanFixtures.library).filter { $0.rule == "H11" }
+        #expect(found.map(\.message) == ["Push: 3 sets a week (min 4)"])
+        var foundational = thin
+        foundational.level = .foundational
+        #expect(!rules(foundational).contains("H11"), "foundational plans may go lighter")
+        var racePrep = thin
+        racePrep.anchor = .race
+        #expect(!rules(racePrep).contains("H11"), "race-prep hybrids lift to support the race")
+    }
+
+    @Test func h11CountsSingleLegWorkTwiceAndPowerAsPulling() {
+        var preset = balancedHybrid
+        preset.strength?.base = [
+            PresetStrengthItem(id: "split", day: 3, lift: "bulgarian-split-squat", sets: 3, reps: 8),
+            PresetStrengthItem(id: "clean", day: 3, group: "group-power", sets: 3, reps: 3),
+        ]
+        let sets = PresetHallmarks.regionSets(preset.strength!, groups: PlanFixtures.groups, library: PlanFixtures.library)
+        #expect(sets[.legsFront] == 6 && sets[.legsBack] == 6)
+        #expect(sets[.pull] == 3, "a clean pulls from the floor")
+    }
+
+    @Test func h12AdvisesShoulderHealthWorkAlongsideHeavyPressing() {
+        var preset = balancedHybrid
+        preset.strength?.base.append(PresetStrengthItem(id: "press", day: 3, lift: "seated-dumbbell-shoulder-press", sets: 3, reps: 8))
+        let found = PresetHallmarks.violations(preset, groups: PlanFixtures.groups, library: PlanFixtures.library)
+        let h12 = found.first { $0.rule == "H12" }
+        #expect(h12?.isAdvisory == true, "7 pressing sets and no cuff work: advised, not blocked")
+        #expect(!found.contains { $0.rule == "H12" && !$0.isAdvisory })
+        preset.strength?.base.append(PresetStrengthItem(id: "face", day: 3, lift: "face-pull", sets: 2, reps: 15))
+        #expect(!rules(preset).contains("H12"))
+        #expect(!rules(balancedHybrid).contains("H12"), "4 pressing sets is below the threshold")
+    }
+
+    @Test func h13HoldsEveryLiftDayToTheTimeCap() {
+        var preset = balancedHybrid
+        #expect(!rules(preset).contains("H13"), "no cap, no check")
+        preset.sessionCapMinutes = 20
+        // Day 0: 3 min + 8 straight sets × 2.25 min = 21 min.
+        let found = PresetHallmarks.violations(preset, groups: PlanFixtures.groups, library: PlanFixtures.library).filter { $0.rule == "H13" }
+        #expect(found.map(\.message) == ["day 0: about 21 min of lifting (cap 20)", "day 3: about 21 min of lifting (cap 20)"])
+        preset.strength?.base[0].notes = "A1"
+        preset.strength?.base[1].notes = "A2"
+        #expect(!found.isEmpty && PresetHallmarks.violations(preset, groups: PlanFixtures.groups, library: PlanFixtures.library).filter { $0.rule == "H13" }.count == 1, "a superset brings day 0 under the cap")
+    }
+
     @Test func everyBundledPresetPassesTheHallmarks() {
         for preset in PlanCatalog.bundled {
-            let found = PresetHallmarks.violations(preset, groups: PlanFixtures.groups, library: PlanFixtures.library)
+            let found = PresetHallmarks.violations(preset, groups: PlanFixtures.groups, library: PlanFixtures.library).filter { !$0.isAdvisory }
             #expect(found.isEmpty, "\(preset.id): \(found)")
         }
     }

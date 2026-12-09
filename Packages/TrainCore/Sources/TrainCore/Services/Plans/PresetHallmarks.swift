@@ -15,6 +15,9 @@ public struct HallmarkViolation: Equatable, CustomStringConvertible {
     /// The rule id from the research doc, e.g. "H1".
     public let rule: String
     public let message: String
+    /// Whether the rule only advises (its evidence is extrapolated), so a
+    /// built-in may still ship with it; a hard rule blocks a built-in.
+    public let isAdvisory: Bool
 
     public var description: String { "\(rule): \(message)" }
 
@@ -22,10 +25,12 @@ public struct HallmarkViolation: Equatable, CustomStringConvertible {
     /// made public for the app).
     public init(
         rule: String,
-        message: String
+        message: String,
+        isAdvisory: Bool = false
     ) {
         self.rule = rule
         self.message = message
+        self.isAdvisory = isAdvisory
     }
 }
 
@@ -69,6 +74,22 @@ public enum PresetHallmarks {
 
     /// H9: fewest lift days a week in a plan with strength.
     public static let minLiftDays = 2
+
+    /// H11: fewest direct weekly sets per region (push, pull, quads,
+    /// posterior) in a building or challenging plan with strength (§2.6).
+    public static let minRegionSets = 4
+
+    /// H11: the regions every building-or-harder strength week must load.
+    public static let requiredRegions: [BodyRegion] = [.push, .pull, .legsFront, .legsBack]
+
+    /// H12: weekly pressing sets at which a shoulder-health item is advised (§3.6).
+    public static let pressingSetsForShoulderHealth = 6
+
+    /// H12: library lifts that count as shoulder-health work (external
+    /// rotation, scapular and rear-delt work).
+    public static let shoulderHealthLifts: Set<String> = [
+        "face-pull", "band-external-rotation", "rear-delt-fly", "y-t-w-raise", "band-pull-apart",
+    ]
 
     /// Minutes of time-only sessions counted as one mile of volume (lint only).
     public static let minutesPerMile = 10.0
@@ -232,13 +253,72 @@ public enum PresetHallmarks {
         if Set(strength.base.map(\.day)).count < minLiftDays {
             found.append(HallmarkViolation(rule: "H9", message: "only \(Set(strength.base.map(\.day)).count) lift day(s) a week"))
         }
-        // H10: sets × reps on every item.
-        for item in strength.base {
+        // H10: sets × reps on every item planned in sets × reps. Time and
+        // distance lifts plan a target instead, so they're exempt.
+        for item in strength.base where usesSetsAndReps(item, groups: groups, library: library) {
             let valid = (item.sets ?? 0) >= 1 && (1...20).contains(item.reps ?? 0)
             if !valid {
                 found.append(HallmarkViolation(rule: "H10", message: "\(item.id) needs sets × reps (reps 1–20)"))
             }
         }
+        // H11: enough weekly sets per region in a building-or-harder plan.
+        // Race-prep hybrids are exempt: there, lifting supports the race (§3.3–3.4).
+        if preset.level >= .building && !(preset.isEventPlan && preset.cardio != nil) {
+            let sets = regionSets(strength, groups: groups, library: library)
+            for region in requiredRegions where sets[region, default: 0] < minRegionSets {
+                found.append(HallmarkViolation(rule: "H11", message: "\(region.rawValue): \(sets[region, default: 0]) sets a week (min \(minRegionSets))"))
+            }
+        }
+        // H12 (advisory): plenty of pressing and no shoulder-health work.
+        let pressing = strength.base.reduce(0) { total, item in
+            let pattern = item.group.flatMap { groups[$0]?.pattern } ?? item.lift.flatMap { library[$0]?.pattern }
+            return [.horizontalPush, .verticalPush].contains(pattern) ? total + (item.sets ?? 0) : total
+        }
+        let hasShoulderHealth = strength.base.contains { item in
+            item.lift.map(shoulderHealthLifts.contains) == true
+                || item.group.flatMap { groups[$0] }?.members.contains { shoulderHealthLifts.contains($0.libraryID) } == true
+        }
+        if pressing >= pressingSetsForShoulderHealth && !hasShoulderHealth {
+            found.append(HallmarkViolation(rule: "H12", message: "\(pressing) pressing sets a week and no shoulder-health item (face pull, external rotation, rear-delt fly…)", isAdvisory: true))
+        }
+        // H13: every lift day fits the plan's time budget.
+        if let cap = preset.sessionCapMinutes {
+            for (day, minutes) in SessionTimeEstimate.byDay(strength).sorted(by: { $0.key < $1.key }) where minutes > Double(cap) + 1e-9 {
+                found.append(HallmarkViolation(rule: "H13", message: "day \(day): about \(Int(minutes.rounded())) min of lifting (cap \(cap))"))
+            }
+        }
         return found
+    }
+
+    /// Whether an item is planned in sets × reps: anything but a time or
+    /// distance lift (for a group, unless every member is one).
+    private static func usesSetsAndReps(_ item: PresetStrengthItem, groups: [String: MovementGroup], library: [String: LibraryExercise]) -> Bool {
+        let targetOnly: Set<LiftMetric> = [.time, .distance]
+        if let metric = item.metric { return !targetOnly.contains(metric) }
+        if let lift = item.lift, let entry = library[lift] { return !targetOnly.contains(entry.primaryMetric) }
+        if let group = item.group.flatMap({ groups[$0] }), !group.members.isEmpty {
+            return !group.members.allSatisfy { targetOnly.contains($0.primaryMetric) }
+        }
+        return true
+    }
+
+    /// Direct weekly sets per region in the base week (H11). An item that
+    /// loads two regions (single-leg work) counts toward both, and a power
+    /// lift (a clean or snatch pull from the floor) also counts as pulling.
+    /// - Parameters:
+    ///   - strength: The strength track.
+    ///   - groups: Movement groups by id.
+    ///   - library: Library entries by id.
+    public static func regionSets(_ strength: PresetStrength, groups: [String: MovementGroup], library: [String: LibraryExercise]) -> [BodyRegion: Int] {
+        strength.base.reduce(into: [:]) { totals, item in
+            let card = StrengthExercise(name: item.id, libraryExerciseID: item.lift, groupID: item.group)
+            if let raw = item.muscleGroup, let muscle = MuscleGroup(rawValue: raw) { card.muscleGroup = muscle }
+            var regions = MuscleBalance.regions(for: card, groups: groups, library: library)
+            let pattern = item.group.flatMap { groups[$0]?.pattern } ?? item.lift.flatMap { library[$0]?.pattern }
+            if pattern == .power { regions.insert(.pull) }
+            for region in regions {
+                totals[region, default: 0] += item.sets ?? 0
+            }
+        }
     }
 }

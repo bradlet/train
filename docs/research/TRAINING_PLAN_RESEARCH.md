@@ -1,6 +1,6 @@
 # Training Plan Research: Endurance, Strength and Hybrid
 
-> Status: **living reference** for athletic-training evidence. Started for #10 (2026-11-30), last extended 2026-12-08 (aerobic base at low volume, trained-lifter volume and frequency, time-efficient sessions, exercise selection, targeted injury prevention). It informs the bundled presets in `Packages/TrainCore/Sources/TrainCore/Resources/plan-*.json`, the `PresetHallmarks` lint (§4) and any feature that prescribes training (light weeks, targets, placement).
+> Status: **living reference** for athletic-training evidence. Started for #10 (2026-11-30), last extended 2026-12-08 (hallmarks H11–H13 and the H10 time-lift exemption; aerobic base at low volume, trained-lifter volume and frequency, time-efficient sessions, exercise selection, targeted injury prevention). It informs the bundled presets in `Packages/TrainCore/Sources/TrainCore/Resources/plan-*.json`, the `PresetHallmarks` lint (§4) and any feature that prescribes training (light weeks, targets, placement).
 > **Keep adding to it.** When research is done for a training feature, put the findings here, under the section they belong to, with a **For Train:** line on what we decided, and add each source to §6. Prefer meta-analyses, trials and position stands, and label coach consensus and practitioner sources as such.
 > Every claim links to its source. Book summaries describe the books' **principles** in our own words. The presets are **original plans built on those principles, never copies** of the published schedules.
 > Evidence strength varies. Each section says when a guideline is coaching practice rather than a trial result.
@@ -241,7 +241,7 @@ flowchart TB
 
 ## 4. Hallmarks → lint rules
 
-`PresetHallmarks` (`Packages/TrainCore/Sources/TrainCore/Services/Plans/PresetHallmarks.swift`) runs these rules over every bundled preset in the unit tests. Thresholds are **per level**, because presets are never scaled. Train names its levels foundational · building · challenging, which map onto the literature's novice · intermediate · advanced.
+`PresetHallmarks` (`Packages/TrainCore/Sources/TrainCore/Services/Plans/PresetHallmarks.swift`) runs these rules over every bundled preset in the unit tests. Advisory rules (H12) print as `plan-lint` notes but never block a built-in. `plan-lint` also prints each lift day's estimated minutes (H13's estimate) for every plan with strength. Thresholds are **per level**, because presets are never scaled. Train names its levels foundational · building · challenging, which map onto the literature's novice · intermediate · advanced.
 
 **Weekly volume** = distance in miles + time-only minutes ÷ 10 (a nominal 10 min/mi, used only for the lint).
 
@@ -256,7 +256,10 @@ flowchart TB
 | H7 | Plans with cardio and strength move strength to maintenance or less in peak, taper and race phases | ✓ | ✓ | ✓ | §3.4 ([Rønnestad 2010](https://pubmed.ncbi.nlm.nih.gov/20799042/)) |
 | H8 | No lower-body strength lane the day before a ⚡ key session | ✓ | ✓ | ✓ | §3.2 ([Robineau](https://pubmed.ncbi.nlm.nih.gov/25546450/), [Schumann](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8891239/)) |
 | H9 | Strength and hybrid presets have ≥ 2 lift days a week | ✓ | ✓ | ✓ | §2.1, §3.5 ([ACSM](https://pubmed.ncbi.nlm.nih.gov/19204579/), [WHO](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7719906/)) |
-| H10 | Every strength item has sets × reps, with reps 1–20 | ✓ | ✓ | ✓ | low-friction recording (product rule) |
+| H10 | Every strength item planned in sets × reps has them, with reps 1–20. Time and distance lifts (e.g. Ab Circuit) plan a target instead and are exempt | ✓ | ✓ | ✓ | low-friction recording (product rule) |
+| H11 | Direct weekly sets per region (push, pull, quads, posterior) in the base week. Single-leg work counts for both leg regions, and power pulls count as pulling. Race-prep hybrids are exempt, because their lifting supports the race | — | ≥ 4 | ≥ 4 | §2.6 ([Iversen](https://pmc.ncbi.nlm.nih.gov/articles/PMC8449772/)) |
+| H12 | *Advisory:* ≥ 6 weekly pressing sets come with a shoulder-health item (face pull, external rotation, rear-delt fly, Y-T-W, pull-apart). Reported as a note, never a block, because the evidence is extrapolated | ✓ | ✓ | ✓ | §3.6 ([Andersson](https://bjsm.bmj.com/content/51/14/1073)) |
+| H13 | When a plan sets `sessionCapMinutes`, every lift day's estimate fits it. Estimate: 3 min warm-up; a straight set is 45 s of work + 90 s rest; a superset pair (notes labelled A1/A2 until #41) is 2 × 45 s + 15 s + 75 s per round | ✓ | ✓ | ✓ | §2.7 ([Iversen](https://pmc.ncbi.nlm.nih.gov/articles/PMC8449772/), [Zhang/Weakley](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12011898/)) |
 
 ## 5. How this shapes the presets
 
