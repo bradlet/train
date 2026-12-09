@@ -481,6 +481,9 @@ public struct PlanPreset: Codable, Equatable, Identifiable {
     /// "womens-health.postpartum"). Optional: most plans suit anyone.
     /// Shown as a badge, never used to hide a plan.
     public var audience: [PlanAudience]?
+    /// Equipment the plan needs beyond what its lifts and cardio types
+    /// imply (`PlanFacets` derives the rest). Rarely needed.
+    public var extraEquipment: [PlanEquipment]?
 
     /// Whether the plan repeats forever.
     public var isSteady: Bool { lengthWeeks <= 0 }
@@ -598,7 +601,8 @@ public struct PlanPreset: Codable, Equatable, Identifiable {
         strength: PresetStrength? = nil,
         sessionCapMinutes: Int? = nil,
         goals: [PlanGoal]? = nil,
-        audience: [PlanAudience]? = nil
+        audience: [PlanAudience]? = nil,
+        extraEquipment: [PlanEquipment]? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.id = id
@@ -625,5 +629,6 @@ public struct PlanPreset: Codable, Equatable, Identifiable {
         self.sessionCapMinutes = sessionCapMinutes
         self.goals = goals
         self.audience = audience
+        self.extraEquipment = extraEquipment
     }
 }
