@@ -109,10 +109,24 @@ public enum PresetValidator {
         if let unit = preset.unit, unit != "mi", unit != "km" { problems.append("unknown unit \(unit)") }
         if preset.anchor == .race && preset.isSteady { problems.append("a steady plan can't be race-anchored") }
         problems += eventProblems(preset, mode: mode)
+        problems += goalProblems(preset, mode: mode)
 
         problems += phaseProblems(preset)
         problems += cardioProblems(preset)
         problems += strengthProblems(preset, libraryIDs: libraryIDs, groupIDs: groupIDs, mode: mode)
+        return problems
+    }
+
+    /// A bundled preset names at least one goal; `.race` is a goal exactly
+    /// when the plan is race-anchored, for bundled and custom plans alike.
+    static func goalProblems(_ preset: PlanPreset, mode: Mode) -> [String] {
+        guard let goals = preset.goals, !goals.isEmpty else {
+            return mode == .bundled ? ["no goals"] : []
+        }
+        var problems: [String] = []
+        if goals.contains(.race) && !preset.isEventPlan { problems.append("only a race-anchored plan has the race goal") }
+        if preset.isEventPlan && !goals.contains(.race) { problems.append("a race plan needs the race goal") }
+        if Set(goals).count != goals.count { problems.append("a goal is listed twice") }
         return problems
     }
 

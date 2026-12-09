@@ -8,6 +8,7 @@
     "strength"
   ],
   "level": "building",
+  "goals": ["strength"],
   "prerequisites": [
     "Comfortable front squatting and deadlifting",
     "Some coaching or video review of the clean and snatch"

@@ -9,6 +9,7 @@
     "strength"
   ],
   "level": "building",
+  "goals": ["endurance", "strength"],
   "prerequisites": [
     "Running 3–4 days a week",
     "Lifting twice a week"

@@ -8,6 +8,7 @@
     "cardio"
   ],
   "level": "building",
+  "goals": ["endurance"],
   "prerequisites": [
     "Running 4 days a week, about 20 miles"
   ],

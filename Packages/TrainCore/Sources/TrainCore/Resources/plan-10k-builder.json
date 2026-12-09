@@ -8,6 +8,7 @@
     "cardio"
   ],
   "level": "building",
+  "goals": ["race"],
   "prerequisites": [
     "Running 4 days a week, about 15–20 miles",
     "A finished 5K or 10K"

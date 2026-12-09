@@ -8,6 +8,7 @@
     "strength"
   ],
   "level": "foundational",
+  "goals": ["health", "strength"],
   "prerequisites": [
     "Comfortable with basic lifts at light weights",
     "About 20 minutes, twice a week"

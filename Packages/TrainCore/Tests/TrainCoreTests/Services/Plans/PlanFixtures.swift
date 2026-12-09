@@ -14,7 +14,7 @@ enum PlanFixtures {
     /// A 3-week race-anchored cardio plan: easy Tue, key Thu, long Sun, race on the last Sunday.
     static let raceJSON = """
     {"schemaVersion":1,"id":"fixture-race","version":1,"name":"Fixture 10K","persona":"Novice runners racing a first 10K.",
-     "disciplines":["cardio"],"level":"foundational","prerequisites":["Running 3 days a week"],
+     "disciplines":["cardio"],"level":"foundational","goals":["race"],"prerequisites":["Running 3 days a week"],
      "tagline":"t","summary":"s","goodFit":["a"],"notFor":["b"],"anchor":"race","event":"10k","lengthWeeks":3,"unit":"km",
      "phases":[{"name":"build","weeks":[1,2]},{"name":"taper","weeks":[3,3]}],"lightWeeks":[2],
      "cardio":{"weeks":[
@@ -26,7 +26,7 @@ enum PlanFixtures {
     /// A steady hybrid plan: one cardio week repeated, two strength days.
     static let hybridJSON = """
     {"schemaVersion":1,"id":"fixture-hybrid","version":1,"name":"Fixture Hybrid","persona":"Runners who lift twice a week.",
-     "disciplines":["cardio","strength"],"level":"building","prerequisites":["Lifting twice a week"],
+     "disciplines":["cardio","strength"],"level":"building","goals":["endurance","strength"],"prerequisites":["Lifting twice a week"],
      "tagline":"t","summary":"s","goodFit":["a"],"notFor":["b"],"anchor":"start","lengthWeeks":0,
      "phases":[{"name":"steady","weeks":[1,1]}],
      "cardio":{"weeks":[{"week":1,"sessions":[{"day":2,"type":"Easy Run","distance":4},{"day":5,"type":"Long Run","distance":8,"key":true}]}]},

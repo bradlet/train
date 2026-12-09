@@ -365,6 +365,7 @@ public struct CustomPlanDraft: Equatable {
             preset.anchor = .start
             preset.event = nil
         }
+        preset.goals = PlanGoal.normalized(preset.goals, isEventPlan: preset.isEventPlan)
         return preset
     }
 

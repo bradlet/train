@@ -9,6 +9,7 @@
     "strength"
   ],
   "level": "building",
+  "goals": ["race"],
   "prerequisites": [
     "Running 5 days a week, about 30 miles",
     "Lifting twice a week",

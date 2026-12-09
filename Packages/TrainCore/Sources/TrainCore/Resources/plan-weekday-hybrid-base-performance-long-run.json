@@ -9,6 +9,7 @@
     "strength"
   ],
   "level": "building",
+  "goals": ["endurance", "strength"],
   "prerequisites": [
     "Running 5 days a week, about 20 miles",
     "A year or more of regular lifting",

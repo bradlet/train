@@ -8,6 +8,7 @@
     "cardio"
   ],
   "level": "building",
+  "goals": ["race"],
   "prerequisites": [
     "Running 5 days a week, about 25 miles",
     "A finished half marathon"

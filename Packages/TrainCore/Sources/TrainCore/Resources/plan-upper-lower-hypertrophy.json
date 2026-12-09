@@ -8,6 +8,7 @@
     "strength"
   ],
   "level": "building",
+  "goals": ["muscle"],
   "prerequisites": [
     "A year of consistent lifting",
     "Training 4 days a week"

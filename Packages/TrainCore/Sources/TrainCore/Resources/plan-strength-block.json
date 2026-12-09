@@ -8,6 +8,7 @@
     "strength"
   ],
   "level": "building",
+  "goals": ["strength"],
   "prerequisites": [
     "A year of consistent lifting",
     "Recent sessions logged for the squat, bench and deadlift"
