@@ -71,6 +71,7 @@ public struct PlanFacets: Equatable {
 
     /// Every requirement a plan's lifts, groups, cardio and extras imply,
     /// deduplicated and sorted. A requirement bodyweight covers is dropped,
+    /// so is one another requirement already implies (a superset of it),
     /// and so is a lift or member the library doesn't know (an athlete's
     /// custom lift says nothing about its gear).
     static func equipment(_ preset: PlanPreset, library: [String: LibraryExercise], groups: [String: MovementGroup]) -> [EquipmentRequirement] {
@@ -97,6 +98,10 @@ public struct PlanFacets: Equatable {
         for gear in preset.extraEquipment ?? [] {
             requirements.insert(EquipmentRequirement([gear]))
         }
-        return requirements.filter { !$0.options.contains(.bodyweight) }.sorted()
+        let needed = requirements.filter { !$0.options.contains(.bodyweight) }
+        // "Dumbbells or machines" is implied when dumbbells are needed anyway.
+        return needed.filter { requirement in
+            !needed.contains { $0 != requirement && $0.options.isSubset(of: requirement.options) }
+        }.sorted()
     }
 }

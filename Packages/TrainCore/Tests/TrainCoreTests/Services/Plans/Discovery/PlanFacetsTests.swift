@@ -55,6 +55,17 @@ struct PlanFacetsTests {
         #expect(facets.unmetEquipment(owned: Set([PlanEquipment.barbell])) == facets.equipment)
     }
 
+    @Test func anAlternativeAlreadyImpliedIsDropped() {
+        let group = MovementGroup(id: "group-test", name: "Test", members: [
+            GroupMember(libraryID: "dumbbell-bench-press", name: "DB Bench", muscleGroup: .chest, primaryMetric: .weight),
+            GroupMember(libraryID: "back-squat", name: "Squat", muscleGroup: .quads, primaryMetric: .weight),
+        ])
+        var preset = PlanFixtures.phased
+        preset.strength = PresetStrength(base: [lift("g", group: "group-test"), lift("db", lift: "dumbbell-bench-press")])
+        #expect(PlanFacets(preset, groups: ["group-test": group]).equipment == [EquipmentRequirement([.dumbbells])],
+                "needing dumbbells anyway covers 'dumbbells or barbell'")
+    }
+
     @Test func customLiftsAndUnknownGroupsAddNothing() {
         var preset = PlanFixtures.phased
         preset.strength = PresetStrength(base: [lift("c", name: "Sandbag Carry"), lift("u", group: "group-nope")])
