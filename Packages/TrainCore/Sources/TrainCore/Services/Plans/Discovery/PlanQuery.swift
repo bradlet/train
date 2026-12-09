@@ -112,6 +112,38 @@ public struct PlanQuery: Codable, Hashable {
         return query
     }
 
+    /// Whether any tag of an audience group is being looked for.
+    /// - Parameter group: The group.
+    public func looksFor(_ group: AudienceGroup) -> Bool {
+        audience.contains { $0.group == group }
+    }
+
+    /// This query with an audience group switched on (looking for the
+    /// whole group) or off (dropping it and any of its focuses).
+    /// - Parameter group: The group.
+    public func togglingAudience(_ group: AudienceGroup) -> PlanQuery {
+        var query = self
+        if looksFor(group) {
+            query.audience = audience.filter { $0.group != group }
+        } else {
+            query.audience.insert(PlanAudience(group))
+        }
+        return query
+    }
+
+    /// This query with a focus switched on or off. Picking a focus narrows
+    /// its group (the bare group tag goes); dropping the last focus widens
+    /// back to the whole group.
+    /// - Parameter focus: The focus.
+    public func togglingAudience(_ focus: AudienceFocus) -> PlanQuery {
+        var query = self
+        let tag = PlanAudience(focus)
+        query.audience.remove(PlanAudience(focus.group))
+        if query.audience.contains(tag) { query.audience.remove(tag) } else { query.audience.insert(tag) }
+        if !query.looksFor(focus.group) { query.audience.insert(PlanAudience(focus.group)) }
+        return query
+    }
+
     /// Short labels for the facets set, for the summary line under the goal
     /// picker, e.g. ["Hybrid", "Foundational", "≤ 3 days"].
     public var filterSummary: [String] {

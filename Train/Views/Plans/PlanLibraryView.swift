@@ -2,15 +2,19 @@
 //  PlanLibraryView.swift
 //  Train
 //
-//  The training-plan library (#38): the athlete's own plans and schedule
-//  backups (My Plans) above every bundled preset, filtered by category
-//  (Endurance · Strength · Hybrid), race prep and level; race plans carry
-//  an event badge ("Marathon"). Opened from Cardio →
-//  Plan and Strength → Plan (each pre-filtered to its discipline plus
-//  hybrids) and from Home. Owns its queries so a plan's preview sees the
-//  athlete's live calendar and board. Its share menu imports a `.trainplan`
-//  file (also how a file opened from Files or AirDrop arrives) and shares a
-//  stretch of the athlete's schedule as one.
+//  The training-plan library (#38), goal first. A goal picker ("All · Race ·
+//  Endurance · …") sits above one Filters line: a button that opens
+//  `PlanFiltersSheet` (discipline, level, equipment, days, length, audience)
+//  and a summary of what's set. Everything is one `PlanQuery`, applied by
+//  `PlanMatcher`. Browsing every goal lists plans by goal and collapses race
+//  prep into distance chips, so race plans only fill the list when asked
+//  for. Equipment never hides a plan: rows say what's missing. The
+//  athlete's own plans and backups (My Plans) sit on top. Opened from
+//  Cardio → Plan and Strength → Plan (each pre-filtered to its discipline
+//  plus hybrids) and from Home. Owns its queries so a plan's preview sees
+//  the athlete's live calendar and board. Its share menu imports a
+//  `.trainplan` file (also how a file opened from Files or AirDrop arrives)
+//  and shares a stretch of the athlete's schedule as one.
 //
 
 import SwiftUI
@@ -33,73 +37,39 @@ struct PlanLibraryView: View {
     @State private var importing: PlanFileURL?
     @State private var pickingFile = false
     @State private var sharingSchedule = false
+    @State private var editingFilters = false
 
-    @State private var categories: Set<PlanCategory> = []
-    @State private var level: PlanLevel?
-    /// Show only race-prep plans.
-    @State private var raceOnly = false
+    /// What the athlete is looking for.
+    @State private var query = PlanQuery()
     @State private var path: [String] = []
 
     /// The presets shown (bundled, unless a test passes its own).
     var presets: [PlanPreset] = PlanCatalog.bundled
 
+    private var groupsByID: [String: MovementGroup] {
+        StrengthSlotResolver.byID(StrengthSlotResolver.orderedGroups(rows: userGroups))
+    }
+
     var body: some View {
+        let matcher = PlanMatcher(presets, groups: groupsByID)
         NavigationStack(path: $path) {
             List {
                 Section {
-                    filters
-                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                }
-                myPlans
-                let shown = PlanCatalog.filter(presets, categories: categories, level: level, raceOnly: raceOnly)
-                if shown.isEmpty {
-                    ContentUnavailableView("No plans match", systemImage: "list.bullet.clipboard",
-                                           description: Text("Try another category or level."))
-                }
-                ForEach(PlanCategory.allCases) { category in
-                    let inCategory = shown.filter { $0.category == category }
-                    if !inCategory.isEmpty {
-                        Section(category.displayName) {
-                            ForEach(inCategory) { preset in
-                                NavigationLink(value: preset.id) {
-                                    PlanRow(preset: preset, isActive: isActive(preset))
-                                }
-                                .accessibilityIdentifier("plans.card.\(preset.id)")
-                            }
-                        }
+                    goalPicker(counts: matcher.goalCounts(query))
+                    filterLine
+                    if query.goal == .race {
+                        raceChips(counts: matcher.raceCounts(query), includeAll: true)
                     }
                 }
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                myPlans
+                results(matcher)
             }
             .navigationTitle("Training Plans")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        let draft = CustomPlanDraft.blank()
-                        creating = CustomPlanStore.insert(draft.makePreset(), kind: .custom, in: modelContext)
-                    } label: {
-                        Label("New Plan", systemImage: "plus")
-                    }
-                    .accessibilityIdentifier("plans.new")
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    Menu {
-                        Button { pickingFile = true } label: {
-                            Label("Import Plan…", systemImage: "square.and.arrow.down")
-                        }
-                        .accessibilityIdentifier("plans.import")
-                        Button { sharingSchedule = true } label: {
-                            Label("Share My Schedule…", systemImage: "square.and.arrow.up")
-                        }
-                        .accessibilityIdentifier("plans.shareSchedule")
-                    } label: {
-                        Label("Share and Import", systemImage: "arrow.up.arrow.down.circle")
-                    }
-                    .accessibilityIdentifier("plans.transferMenu")
-                }
+            .toolbar { toolbar }
+            .sheet(isPresented: $editingFilters) {
+                PlanFiltersSheet(query: $query, resultCount: matcher.matches(query).count)
             }
             .sheet(item: $creating) { plan in
                 CustomPlanEditorView(plan: plan)
@@ -121,7 +91,7 @@ struct PlanLibraryView: View {
                         exercises: exercises,
                         cards: cards,
                         plans: plans,
-                        groups: StrengthSlotResolver.byID(StrengthSlotResolver.orderedGroups(rows: userGroups)),
+                        groups: groupsByID,
                         customPlan: custom,
                         onApplied: { dismiss() }
                     )
@@ -130,9 +100,40 @@ struct PlanLibraryView: View {
             }
         }
         .onAppear {
-            categories = request.categories
+            query = request.query
             if let id = request.presetID, path.isEmpty { path = [id] }
             if let url = request.importURL { importing = PlanFileURL(url: url) }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .confirmationAction) {
+            Button("Done") { dismiss() }
+        }
+        ToolbarItem(placement: .primaryAction) {
+            Button {
+                let draft = CustomPlanDraft.blank()
+                creating = CustomPlanStore.insert(draft.makePreset(), kind: .custom, in: modelContext)
+            } label: {
+                Label("New Plan", systemImage: "plus")
+            }
+            .accessibilityIdentifier("plans.new")
+        }
+        ToolbarItem(placement: .primaryAction) {
+            Menu {
+                Button { pickingFile = true } label: {
+                    Label("Import Plan…", systemImage: "square.and.arrow.down")
+                }
+                .accessibilityIdentifier("plans.import")
+                Button { sharingSchedule = true } label: {
+                    Label("Share My Schedule…", systemImage: "square.and.arrow.up")
+                }
+                .accessibilityIdentifier("plans.shareSchedule")
+            } label: {
+                Label("Share and Import", systemImage: "arrow.up.arrow.down.circle")
+            }
+            .accessibilityIdentifier("plans.transferMenu")
         }
     }
 
@@ -141,45 +142,129 @@ struct PlanLibraryView: View {
         path = [plan.presetID]
     }
 
-    private var filters: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    chip("All", selected: categories.isEmpty && !raceOnly) { categories = []; raceOnly = false }
-                    chip("Race prep", systemImage: "flag.checkered", selected: raceOnly) { raceOnly.toggle() }
-                        .accessibilityIdentifier("plans.filter.race")
-                    ForEach(PlanCategory.allCases) { category in
-                        chip(category.displayName, selected: categories.contains(category)) { toggle(category) }
-                            .accessibilityIdentifier("plans.filter.\(category.rawValue)")
+    // MARK: Goal and filters
+
+    /// "All · Race · Endurance · …", each with how many plans it would show.
+    private func goalPicker(counts: [PlanGoal: Int]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                chip("All", selected: query.goal == nil) { query = query.choosing(nil) }
+                    .accessibilityIdentifier("plans.goal.all")
+                ForEach(PlanGoal.allCases) { goal in
+                    let count = counts[goal] ?? 0
+                    chip(goal.displayName, systemImage: goal.systemImage, count: count, selected: query.goal == goal) {
+                        query = query.choosing(query.goal == goal ? nil : goal)
                     }
+                    .opacity(count == 0 && query.goal != goal ? 0.45 : 1)
+                    .accessibilityIdentifier("plans.goal.\(goal.rawValue)")
                 }
             }
-            // Chips rather than a segmented control: "Foundational" doesn't
-            // fit a quarter of a phone's width.
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    chip("Any level", selected: level == nil) { level = nil }
-                    ForEach(PlanLevel.allCases) { option in
-                        chip(option.displayName, selected: level == option) { level = level == option ? nil : option }
-                            .accessibilityIdentifier("plans.level.\(option.rawValue)")
+        }
+        .accessibilityIdentifier("plans.goalPicker")
+    }
+
+    /// The Filters button and a one-line summary of what's set, with a
+    /// clear button. This is the line a future training profile will set.
+    private var filterLine: some View {
+        HStack(spacing: 8) {
+            Button { editingFilters = true } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "line.3.horizontal.decrease.circle")
+                    Text("Filters")
+                    if query.activeFilterCount > 0 {
+                        Text("\(query.activeFilterCount)")
+                            .font(.caption2.bold())
+                            .padding(.horizontal, 5).padding(.vertical, 1)
+                            .background(Color.accentColor, in: Capsule())
+                            .foregroundStyle(.white)
                     }
                 }
+                .font(.subheadline.weight(.medium))
             }
-            .accessibilityIdentifier("plans.levelFilter")
-            Text("Levels describe how demanding a plan is, not how experienced you are. Plenty of seasoned athletes pick a Foundational plan to fit a busy life.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier("plans.filters")
+            if query.activeFilterCount > 0 {
+                Text(query.filterSummary.joined(separator: " · "))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .accessibilityIdentifier("plans.filterSummary")
+                Spacer(minLength: 0)
+                Button { query = query.withoutFilters } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Clear filters")
+                .accessibilityIdentifier("plans.clearFilters")
+            }
         }
     }
 
-    /// The athlete's own plans, then backups (newest first), narrowed by
-    /// category and race prep but not level — a backup has no level to
-    /// speak of.
+    /// Race distances with their plan counts; tapping one narrows to it.
+    private func raceChips(counts: [PlanEvent: Int], includeAll: Bool) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                if includeAll {
+                    chip("All distances", selected: query.event == nil) { query = query.choosing(event: nil) }
+                        .accessibilityIdentifier("plans.race.all")
+                }
+                ForEach(PlanEvent.allCases.sorted().filter { counts[$0] != nil || query.event == $0 }) { event in
+                    chip(event.displayName, count: counts[event], selected: includeAll && query.event == event) {
+                        query = query.choosing(event: includeAll && query.event == event ? nil : event)
+                    }
+                    .accessibilityIdentifier("plans.race.\(event.rawValue)")
+                }
+            }
+        }
+        .accessibilityIdentifier("plans.raceChips")
+    }
+
+    // MARK: Results
+
+    @ViewBuilder
+    private func results(_ matcher: PlanMatcher) -> some View {
+        let sections = matcher.sections(query)
+        let raceCounts = query.goal == nil ? matcher.raceCounts(query) : [:]
+        ForEach(sections) { section in
+            Section(section.title) {
+                ForEach(section.matches) { match in
+                    NavigationLink(value: match.id) {
+                        PlanRow(preset: match.preset, isActive: isActive(match.preset), unmet: match.unmetEquipment)
+                    }
+                    .accessibilityIdentifier("plans.card.\(match.id)")
+                }
+            }
+        }
+        if !raceCounts.isEmpty {
+            Section {
+                raceChips(counts: raceCounts, includeAll: false)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+            } header: {
+                Text(PlanGoal.race.heading)
+            } footer: {
+                Text("Pick a distance to see plans that count down to your race day.")
+            }
+        }
+        if sections.isEmpty && raceCounts.isEmpty {
+            ContentUnavailableView {
+                Label("No plans match", systemImage: "list.bullet.clipboard")
+            } description: {
+                Text(query.activeFilterCount > 0 ? "Try loosening a filter." : "Try another goal.")
+            } actions: {
+                if query.activeFilterCount > 0 {
+                    Button("Clear Filters") { query = query.withoutFilters }
+                }
+            }
+        }
+    }
+
+    /// The athlete's own plans, then backups (newest first), through the
+    /// same query (`PlanMatcher.matchesOwn`).
     @ViewBuilder
     private var myPlans: some View {
         let shown = CustomPlanStore.ordered(customPlans).filter { plan in
-            guard let preset = plan.preset else { return false }
-            return (categories.isEmpty || categories.contains(preset.category)) && (!raceOnly || preset.isEventPlan)
+            plan.preset.map { PlanMatcher.matchesOwn($0, query) } ?? false
         }
         if !shown.isEmpty {
             Section("My Plans") {
@@ -198,25 +283,24 @@ struct PlanLibraryView: View {
         }
     }
 
-    private func chip(_ title: String, systemImage: String? = nil, selected: Bool, action: @escaping () -> Void) -> some View {
+    private func chip(_ title: String, systemImage: String? = nil, count: Int? = nil, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Group {
+            HStack(spacing: 4) {
                 if let systemImage {
-                    Label(title, systemImage: systemImage)
-                } else {
-                    Text(title)
+                    Image(systemName: systemImage).imageScale(.small)
+                }
+                Text(title)
+                if let count {
+                    Text("\(count)").foregroundStyle(.secondary)
                 }
             }
-                .font(.subheadline.weight(selected ? .semibold : .regular))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(selected ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.1), in: Capsule())
+            .font(.subheadline.weight(selected ? .semibold : .regular))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(selected ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.1), in: Capsule())
         }
         .buttonStyle(.plain)
-    }
-
-    private func toggle(_ category: PlanCategory) {
-        if categories.contains(category) { categories.remove(category) } else { categories.insert(category) }
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func isActive(_ preset: PlanPreset) -> Bool {
@@ -224,12 +308,16 @@ struct PlanLibraryView: View {
     }
 }
 
-/// A library row: name, tagline, who it's for, level, length and weekly shape.
+/// A library row: name, who it's for, the facts line, audience tags and
+/// any equipment the athlete is missing. The tagline lives on the plan's
+/// page.
 private struct PlanRow: View {
     let preset: PlanPreset
     let isActive: Bool
     /// "Custom" or "Backup" in place of the level, for the athlete's own.
     var badge: String? = nil
+    /// Requirements the athlete's equipment doesn't cover.
+    var unmet: [EquipmentRequirement] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -243,21 +331,42 @@ private struct PlanRow: View {
                         .foregroundStyle(.green)
                 }
             }
-            if !preset.tagline.isEmpty {
-                Text(preset.tagline)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-            }
             if let persona = preset.personaLine {
-                Label(persona, systemImage: "person")
-                    .font(.caption)
+                Text(persona)
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(3)
             }
             PlanFacts(preset: preset, badge: badge)
+            PlanAudienceBadges(audience: preset.audience ?? [])
+            if let needs = PlanCopy.equipmentNeeds(unmet) {
+                Label(needs, systemImage: "wrench.and.screwdriver")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("plans.needs")
+            }
         }
         .padding(.vertical, 2)
+    }
+}
+
+/// A plan's audience tags as quiet badges ("Postpartum", "Age 50+").
+struct PlanAudienceBadges: View {
+    let audience: [PlanAudience]
+
+    var body: some View {
+        if !audience.isEmpty {
+            HStack(spacing: 6) {
+                ForEach(audience) { tag in
+                    Label(tag.displayName, systemImage: "person.2")
+                        .font(.caption.bold())
+                        .lineLimit(1)
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(.secondary.opacity(0.12), in: Capsule())
+                }
+            }
+            .accessibilityIdentifier("plans.audience")
+        }
     }
 }
 

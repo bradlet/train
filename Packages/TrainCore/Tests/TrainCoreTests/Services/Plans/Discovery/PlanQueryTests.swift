@@ -62,3 +62,28 @@ struct PlanQueryTests {
         #expect(decoded == query)
     }
 }
+
+// MARK: - PlanQuery Audience Toggle Tests
+
+struct PlanQueryAudienceToggleTests {
+
+    @Test func aGroupTogglesOnWholeAndOffWithItsFocuses() {
+        let on = PlanQuery().togglingAudience(.womensHealth)
+        #expect(on.audience == [PlanAudience(.womensHealth)] && on.looksFor(.womensHealth))
+        let narrowed = on.togglingAudience(.postpartum).togglingAudience(.lifeStage)
+        #expect(narrowed.togglingAudience(.womensHealth).audience == [PlanAudience(.lifeStage)])
+    }
+
+    @Test func aFocusNarrowsItsGroupAndTheLastOneWidensBack() {
+        let one = PlanQuery().togglingAudience(.womensHealth).togglingAudience(.postpartum)
+        #expect(one.audience == [PlanAudience(.postpartum)])
+        let two = one.togglingAudience(.pregnancy)
+        #expect(two.audience == [PlanAudience(.postpartum), PlanAudience(.pregnancy)])
+        #expect(two.togglingAudience(.pregnancy).togglingAudience(.postpartum).audience == [PlanAudience(.womensHealth)])
+    }
+
+    @Test func aFocusOnItsOwnSwitchesItsGroupOn() {
+        let query = PlanQuery().togglingAudience(.teen)
+        #expect(query.audience == [PlanAudience(.teen)] && query.looksFor(.lifeStage) && !query.looksFor(.womensHealth))
+    }
+}

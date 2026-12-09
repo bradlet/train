@@ -35,13 +35,9 @@ struct PlanPresetTests {
         #expect(PlanLevel.challenging.displayName == "Challenging")
     }
 
-    @Test func catalogSortsAndFilters() {
+    @Test func catalogSortsAndFindsPresets() {
         let presets = PlanCatalog.sorted([PlanFixtures.hybrid, PlanFixtures.race])
         #expect(presets.map(\.id) == ["fixture-race", "fixture-hybrid"], "endurance before hybrid")
-        #expect(PlanCatalog.filter(presets, categories: [.hybrid], level: nil).map(\.id) == ["fixture-hybrid"])
-        #expect(PlanCatalog.filter(presets, categories: [], level: .foundational).map(\.id) == ["fixture-race"])
-        #expect(PlanCatalog.categories(for: .cardio) == [.endurance, .hybrid])
-        #expect(PlanCatalog.categories(for: .strength) == [.strength, .hybrid])
         #expect(PlanCatalog.preset(id: "fixture-hybrid", in: presets)?.name == "Fixture Hybrid")
     }
 
@@ -199,12 +195,5 @@ struct PlanPresetTests {
         var steadyEvent = PlanFixtures.hybrid
         steadyEvent.event = .fiveK
         #expect(PresetValidator.problems(steadyEvent, libraryIDs: PlanFixtures.libraryIDs, groupIDs: PlanFixtures.groupIDs).contains("an event needs a race anchor"))
-    }
-
-    @Test func filterCanShowRacePrepOnly() {
-        let presets = [PlanFixtures.race, PlanFixtures.hybrid]
-        #expect(PlanCatalog.filter(presets, categories: [], level: nil, raceOnly: true).map(\.id) == ["fixture-race"])
-        #expect(PlanCatalog.filter(presets, categories: [], level: nil).count == 2)
-        #expect(PlanCatalog.filter(presets, categories: [.hybrid], level: nil, raceOnly: true).isEmpty)
     }
 }

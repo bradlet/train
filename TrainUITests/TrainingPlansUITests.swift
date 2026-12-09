@@ -24,14 +24,17 @@ final class TrainingPlansUITests: XCTestCase {
         return app
     }
 
-    /// Opens a plan's page from Cardio → Plan.
+    /// Opens a plan's page from Cardio → Plan. A race plan is reached
+    /// through its distance chip (`distance`, e.g. "5k"): browsing every
+    /// goal collapses race prep into those chips.
     @MainActor
-    private func openPlan(_ id: String, in app: XCUIApplication) {
+    private func openPlan(_ id: String, distance: String? = nil, in app: XCUIApplication) {
         app.tabBars.buttons["Cardio"].tap()
         let plans = app.buttons["cardio.plans"]
         XCTAssertTrue(plans.waitForExistence(timeout: 5), "Cardio → Plan offers Training Plans")
         plans.tap()
         XCTAssertTrue(app.navigationBars["Training Plans"].waitForExistence(timeout: 5))
+        if let distance { tapRaceChip(distance, in: app) }
         // The list is lazy: scroll until the row is built.
         let card = app.buttons["plans.card.\(id)"]
         for _ in 0..<8 where !card.waitForExistence(timeout: 1) { app.swipeUp() }
@@ -39,7 +42,17 @@ final class TrainingPlansUITests: XCTestCase {
         card.tap()
     }
 
-    /// "Race prep" narrows the library to badged race plans; a marathon
+    /// Scrolls to a race-distance chip on the library's landing and taps it.
+    @MainActor
+    private func tapRaceChip(_ distance: String, in app: XCUIApplication) {
+        let chip = app.buttons["plans.race.\(distance)"]
+        for _ in 0..<8 where !chip.waitForExistence(timeout: 1) { app.swipeUp() }
+        XCTAssertTrue(chip.exists, "race prep offers a \(distance) chip")
+        chip.tap()
+    }
+
+    /// Browsing every goal leaves race plans out; a distance chip narrows
+    /// the library to badged race plans; a marathon
     /// whose race is only six weeks away joins mid-plan, says so, and
     /// applies from the join week.
     @MainActor
@@ -49,9 +62,9 @@ final class TrainingPlansUITests: XCTestCase {
         let plans = app.buttons["cardio.plans"]
         XCTAssertTrue(plans.waitForExistence(timeout: 5))
         plans.tap()
-        let racePrep = app.buttons["plans.filter.race"]
-        XCTAssertTrue(racePrep.waitForExistence(timeout: 5), "the library offers a Race prep filter")
-        racePrep.tap()
+        XCTAssertTrue(app.buttons["plans.goal.race"].waitForExistence(timeout: 5), "the goal picker offers Race")
+        XCTAssertFalse(app.buttons["plans.card.marathon-builder"].exists, "race plans don't fill the landing")
+        tapRaceChip("marathon", in: app)
         XCTAssertFalse(app.buttons["plans.card.aerobic-base"].waitForExistence(timeout: 1), "ongoing plans are filtered out")
         XCTAssertTrue(app.descendants(matching: .any)["plans.eventBadge"].firstMatch.waitForExistence(timeout: 5), "race plans carry an event badge")
 
@@ -75,7 +88,7 @@ final class TrainingPlansUITests: XCTestCase {
     @MainActor
     func testPlanPageShowsPromoAndPreview() {
         let app = launch()
-        openPlan("first-5k", in: app)
+        openPlan("first-5k", distance: "5k", in: app)
         XCTAssertTrue(app.staticTexts["Before you start"].waitForExistence(timeout: 5), "prerequisites are on the page")
         let ghost = app.descendants(matching: .any)["plans.preview.ghost"].firstMatch
         for _ in 0..<8 where !ghost.exists { app.swipeUp() }
@@ -198,7 +211,7 @@ final class TrainingPlansUITests: XCTestCase {
     @MainActor
     func testDuplicateABuiltInIntoACustomPlan() {
         let app = launch()
-        openPlan("first-5k", in: app)
+        openPlan("first-5k", distance: "5k", in: app)
         app.buttons["plans.menu"].tap()
         XCTAssertFalse(app.buttons["plans.edit"].exists, "built-ins are never edited in place")
         app.buttons["plans.duplicate"].tap()
@@ -346,6 +359,38 @@ final class TrainingPlansUITests: XCTestCase {
         XCTAssertTrue(menu.waitForNonExistence(timeout: 5), "the plan has ended")
         XCTAssertFalse(app.staticTexts["Conventional Deadlift"].exists)
         XCTAssertTrue(app.staticTexts["Goblet Squat"].exists)
+    }
+
+    /// Strength → Plan opens pre-filtered; the Filters sheet's equipment
+    /// never hides a plan but marks what's missing, and the summary line
+    /// clears everything.
+    @MainActor
+    func testFiltersMarkMissingEquipmentWithoutHidingPlans() {
+        let app = launch()
+        app.tabBars.buttons["Strength"].tap()
+        openStrengthPlans(app)
+        XCTAssertTrue(app.descendants(matching: .any)["plans.filterSummary"].waitForExistence(timeout: 5),
+                      "Strength opens filtered to strength and hybrid plans")
+        app.buttons["plans.goal.strength"].tap()
+        app.buttons["plans.filters"].tap()
+        XCTAssertTrue(app.navigationBars["Filters"].waitForExistence(timeout: 5), "Filters opens a sheet")
+        let equipment = app.switches["planFilters.equipment"]
+        for _ in 0..<6 where !equipment.waitForExistence(timeout: 1) { app.swipeUp() }
+        XCTAssertTrue(equipment.exists)
+        equipment.switches.firstMatch.tap()
+        let dumbbells = app.buttons["planFilters.equipment.dumbbells"]
+        XCTAssertTrue(dumbbells.waitForExistence(timeout: 5))
+        dumbbells.tap()
+        app.buttons["planFilters.done"].tap()
+
+        let barbellPlan = app.buttons["plans.card.strength-foundations"]
+        for _ in 0..<8 where !barbellPlan.waitForExistence(timeout: 1) { app.swipeUp() }
+        XCTAssertTrue(barbellPlan.exists, "a plan needing a barbell still shows")
+        XCTAssertTrue(app.descendants(matching: .any)["plans.needs"].firstMatch.exists, "and says what it needs")
+
+        for _ in 0..<8 where !app.buttons["plans.clearFilters"].isHittable { app.swipeDown() }
+        app.buttons["plans.clearFilters"].tap()
+        XCTAssertFalse(app.descendants(matching: .any)["plans.needs"].firstMatch.waitForExistence(timeout: 1), "clearing drops the marks")
     }
 
     /// Opens Training Plans from Strength → Plan.

@@ -30,3 +30,22 @@ struct PlanCopyTests {
         #expect(PlanPhase.label(at: 5, in: plan.phases) == nil)
     }
 }
+
+// MARK: - PlanCopy Equipment Tests
+
+struct PlanCopyEquipmentTests {
+
+    @Test func needsListsEachUnmetRequirement() {
+        #expect(PlanCopy.equipmentNeeds([]) == nil)
+        #expect(PlanCopy.equipmentNeeds([EquipmentRequirement([.barbell])]) == "Needs barbell & plates")
+        #expect(PlanCopy.equipmentNeeds([EquipmentRequirement([.barbell]), EquipmentRequirement([.kettlebell, .dumbbells])])
+                == "Needs barbell & plates, dumbbells or kettlebell")
+    }
+
+    @Test func summaryNamesWhatAPlanNeeds() {
+        #expect(PlanCopy.equipmentSummary([], hasStrength: false) == nil)
+        #expect(PlanCopy.equipmentSummary([], hasStrength: true) == "Bodyweight only")
+        #expect(PlanCopy.equipmentSummary([EquipmentRequirement([.bike]), EquipmentRequirement([.dumbbells, .kettlebell])], hasStrength: true)
+                == "Bike · Dumbbells or kettlebell")
+    }
+}

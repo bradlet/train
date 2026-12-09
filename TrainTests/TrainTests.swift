@@ -1437,7 +1437,7 @@ struct PlanRouterTests {
         router.openPlanFile(url)
         #expect(router.tab == .home)
         #expect(router.library?.importURL == url)
-        #expect(router.library?.categories.isEmpty == true && router.library?.presetID == nil)
+        #expect(router.library?.query.isEmpty == true && router.library?.presetID == nil)
     }
 
     @Test func planFileTypeMatchesTheDeclaredExtension() {
@@ -3537,10 +3537,10 @@ struct PlanLibraryRoutingTests {
         await MainActor.run {
             let router = PlanRouter()
             router.openLibrary(for: .strength, presetID: "x")
-            #expect(router.library?.categories == [.strength, .hybrid])
+            #expect(router.library?.query.categories == [.strength, .hybrid])
             #expect(router.library?.presetID == "x")
             router.openLibrary(for: nil)
-            #expect(router.library?.categories.isEmpty == true)
+            #expect(router.library?.query.isEmpty == true)
         }
     }
 }

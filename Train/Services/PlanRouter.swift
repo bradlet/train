@@ -31,17 +31,14 @@ final class PlanRouter {
     /// Opens the plan library, filtered to a discipline's plans plus
     /// hybrids (all plans for `nil`), optionally on one plan's page.
     func openLibrary(for discipline: PlanDiscipline?, presetID: String? = nil) {
-        library = PlanLibraryRequest(
-            categories: discipline.map(PlanCatalog.categories(for:)) ?? [],
-            presetID: presetID
-        )
+        library = PlanLibraryRequest(query: .opening(for: discipline), presetID: presetID)
     }
 
     /// Opens the plan library on a shared `.trainplan` file's import
     /// preview (from Files, AirDrop or Messages). Importing never applies.
     func openPlanFile(_ url: URL) {
         tab = .home
-        library = PlanLibraryRequest(categories: [], presetID: nil, importURL: url)
+        library = PlanLibraryRequest(query: PlanQuery(), presetID: nil, importURL: url)
     }
 
     /// Opens Cardio → Plan on the week containing `day`.
@@ -60,8 +57,8 @@ final class PlanRouter {
 /// A request to show the plan library.
 struct PlanLibraryRequest: Identifiable, Equatable {
     let id = UUID()
-    /// The categories to filter to; empty shows every plan.
-    let categories: Set<PlanCategory>
+    /// The search the library opens with (`PlanQuery.opening(for:)`).
+    let query: PlanQuery
     /// A plan to open straight away.
     let presetID: String?
     /// A plan file to preview for import straight away.

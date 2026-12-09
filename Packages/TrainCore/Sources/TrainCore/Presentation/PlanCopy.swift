@@ -10,6 +10,26 @@ import Foundation
 /// Short descriptions of a preset for the library.
 public enum PlanCopy {
 
+    /// A library row's note on equipment the athlete is missing, e.g.
+    /// "Needs barbell & plates, dumbbells or kettlebell"; `nil` when
+    /// nothing is missing. Plain information, never a warning.
+    /// - Parameter unmet: The requirements not covered.
+    public static func equipmentNeeds(_ unmet: [EquipmentRequirement]) -> String? {
+        guard !unmet.isEmpty else { return nil }
+        return "Needs " + unmet.map { $0.sortedOptions.map(\.phrase).joined(separator: " or ") }.joined(separator: ", ")
+    }
+
+    /// A plan page's equipment line, e.g. "Barbell & plates · Dumbbells or
+    /// kettlebell"; "Bodyweight only" for a strength plan that needs
+    /// nothing; `nil` for a cardio plan that needs nothing.
+    /// - Parameters:
+    ///   - requirements: The plan's requirements (`PlanFacets.equipment`).
+    ///   - hasStrength: Whether the plan lifts.
+    public static func equipmentSummary(_ requirements: [EquipmentRequirement], hasStrength: Bool) -> String? {
+        guard !requirements.isEmpty else { return hasStrength ? "Bodyweight only" : nil }
+        return requirements.map(\.displayName).joined(separator: " · ")
+    }
+
     /// "12 weeks · 4 runs + 2 lift days a week", "Ongoing · 3 lift days a week".
     public static func facts(_ preset: PlanPreset) -> String {
         let length = preset.isSteady ? "Ongoing" : "\(preset.lengthWeeks) weeks"

@@ -3,7 +3,7 @@
 //  TrainCore
 //
 //  Loads the bundled training-plan presets (`plan-*.json` in the app
-//  bundle) and filters them for the library, and validates their structure
+//  bundle) and validates their structure
 //  (`PresetValidator`). Decoding is split from bundle access so tests can
 //  feed fixtures.
 //
@@ -41,25 +41,6 @@ public enum PlanCatalog {
             if $0.level != $1.level { return $0.level < $1.level }
             return $0.name < $1.name
         }
-    }
-
-    /// The presets a library filter shows.
-    /// - Parameters:
-    ///   - presets: All presets.
-    ///   - categories: Categories to show; empty shows all.
-    ///   - level: A level to show, or `nil` for all.
-    ///   - raceOnly: Show only race-prep plans (`isEventPlan`).
-    public static func filter(_ presets: [PlanPreset], categories: Set<PlanCategory>, level: PlanLevel?, raceOnly: Bool = false) -> [PlanPreset] {
-        presets.filter {
-            (categories.isEmpty || categories.contains($0.category)) && (level == nil || $0.level == level)
-                && (!raceOnly || $0.isEventPlan)
-        }
-    }
-
-    /// The categories a Plan segment opens the library on: its own
-    /// discipline plus hybrids.
-    public static func categories(for discipline: PlanDiscipline) -> Set<PlanCategory> {
-        discipline == .cardio ? [.endurance, .hybrid] : [.strength, .hybrid]
     }
 
     /// The preset with an id.
