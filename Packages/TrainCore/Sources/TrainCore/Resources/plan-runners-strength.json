@@ -9,6 +9,7 @@
   ],
   "level": "foundational",
   "goals": ["durability"],
+  "audience": ["mens-health", "womens-health"],
   "prerequisites": [
     "Running regularly",
     "Comfortable with bodyweight squats and lunges"

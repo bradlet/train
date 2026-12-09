@@ -338,7 +338,9 @@ private struct PlanRow: View {
                     .lineLimit(3)
             }
             PlanFacts(preset: preset, badge: badge)
-            PlanAudienceBadges(audience: preset.audience ?? [])
+            // Only what sets a plan apart: nearly every plan suits men and
+            // women in general, so rows badge just the focuses.
+            PlanAudienceBadges(audience: (preset.audience ?? []).filter { $0.focus != nil })
             if let needs = PlanCopy.equipmentNeeds(unmet) {
                 Label(needs, systemImage: "wrench.and.screwdriver")
                     .font(.caption)
@@ -350,7 +352,7 @@ private struct PlanRow: View {
     }
 }
 
-/// A plan's audience tags as quiet badges ("Postpartum", "Age 50+").
+/// Audience tags as quiet badges ("Postpartum", "Men's health").
 struct PlanAudienceBadges: View {
     let audience: [PlanAudience]
 

@@ -91,7 +91,7 @@ public enum PresetValidator {
         if preset.anchor == .race && preset.isSteady { problems.append("a steady plan can't be race-anchored") }
         problems += eventProblems(preset, mode: mode)
         problems += goalProblems(preset, mode: mode)
-        problems += audienceProblems(preset)
+        problems += audienceProblems(preset, mode: mode)
 
         problems += phaseProblems(preset)
         problems += cardioProblems(preset)
@@ -112,10 +112,12 @@ public enum PresetValidator {
         return problems
     }
 
-    /// Audience tags are listed once each. (A focus outside its group can't
-    /// decode, so it never gets this far.)
-    static func audienceProblems(_ preset: PlanPreset) -> [String] {
+    /// A bundled preset says who it suits (a general adult plan carries both
+    /// Men's and Women's health); tags are listed once each. (A focus
+    /// outside its group can't decode, so it never gets this far.)
+    static func audienceProblems(_ preset: PlanPreset, mode: Mode) -> [String] {
         let tags = preset.audience ?? []
+        if tags.isEmpty { return mode == .bundled ? ["no audience"] : [] }
         return Set(tags).count == tags.count ? [] : ["an audience is listed twice"]
     }
 

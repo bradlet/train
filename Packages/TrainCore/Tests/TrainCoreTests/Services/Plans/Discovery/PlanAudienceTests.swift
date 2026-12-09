@@ -13,7 +13,7 @@ struct PlanAudienceTests {
 
     /// The hybrid fixture with an `audience` key spliced in.
     private func hybrid(audience: String) throws -> PlanPreset {
-        let json = PlanFixtures.hybridJSON.replacingOccurrences(of: #""level":"building","#, with: #""level":"building","audience":\#(audience),"#)
+        let json = PlanFixtures.hybridJSON.replacingOccurrences(of: #""audience":["mens-health","womens-health"],"#, with: #""audience":\#(audience),"#)
         return try PlanCatalog.decode(Data(json.utf8))
     }
 
@@ -44,7 +44,7 @@ struct PlanAudienceTests {
         #expect(preset.audience == [PlanAudience(.postpartum), PlanAudience(.lifeStage)], "unknown tags are dropped")
         let decoded = try PlanCatalog.decode(JSONEncoder().encode(preset))
         #expect(decoded.audience == preset.audience)
-        #expect(PlanFixtures.hybrid.audience == nil)
+        #expect(PlanFixtures.hybrid.audience == [PlanAudience(.mensHealth), PlanAudience(.womensHealth)])
     }
 
     @Test func groupMatchesEveryTagInIt() {
@@ -55,10 +55,10 @@ struct PlanAudienceTests {
         #expect(!PlanAudience(.age50Plus).satisfies(wanted))
     }
 
-    @Test func focusMatchesItselfAndTheBareGroup() {
+    @Test func focusMatchesOnlyItself() {
         let wanted = PlanAudience(.postpartum)
         #expect(PlanAudience(.postpartum).satisfies(wanted))
-        #expect(PlanAudience(.womensHealth).satisfies(wanted), "a general women's health plan suits anyone in it")
+        #expect(!PlanAudience(.womensHealth).satisfies(wanted), "a general plan is never offered as a postpartum plan")
         #expect(!PlanAudience(.pregnancy).satisfies(wanted))
         #expect(!PlanAudience(.lifeStage).satisfies(wanted))
     }
@@ -74,8 +74,30 @@ struct PlanAudienceTests {
     @Test func validatorRejectsDuplicateTags() throws {
         var preset = PlanFixtures.hybrid
         preset.audience = [PlanAudience(.teen), PlanAudience(.teen)]
-        #expect(PresetValidator.audienceProblems(preset) == ["an audience is listed twice"])
+        #expect(PresetValidator.audienceProblems(preset, mode: .custom) == ["an audience is listed twice"])
         preset.audience = [PlanAudience(.teen), PlanAudience(.lifeStage)]
-        #expect(PresetValidator.audienceProblems(preset).isEmpty)
+        #expect(PresetValidator.audienceProblems(preset, mode: .bundled).isEmpty)
+    }
+
+    @Test func validatorRequiresAudienceOnBundledPresetsOnly() {
+        var preset = PlanFixtures.hybrid
+        preset.audience = nil
+        #expect(PresetValidator.audienceProblems(preset, mode: .bundled) == ["no audience"])
+        #expect(PresetValidator.audienceProblems(preset, mode: .custom).isEmpty)
+        preset.audience = []
+        #expect(PresetValidator.audienceProblems(preset, mode: .bundled) == ["no audience"])
+    }
+
+    @Test func everyBundledPresetSuitsMenAndWomen() {
+        // No bundled plan is sex-specific yet; each must suit both groups.
+        for preset in PlanCatalog.bundled {
+            let tags = Set(preset.audience ?? [])
+            #expect(tags.isSuperset(of: [PlanAudience(.mensHealth), PlanAudience(.womensHealth)]), "\(preset.id)")
+        }
+    }
+
+    @Test func returningAfterABreakTagsTheTwoPlansWrittenForIt() {
+        let returning = PlanCatalog.bundled.filter { ($0.audience ?? []).contains(PlanAudience(.returning)) }.map(\.id)
+        #expect(Set(returning) == ["first-5k", "strength-foundations"])
     }
 }

@@ -9,6 +9,7 @@
   ],
   "level": "building",
   "goals": ["race"],
+  "audience": ["mens-health", "womens-health"],
   "prerequisites": [
     "Running 5 days a week, about 30 miles",
     "A long run of 10 miles",

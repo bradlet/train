@@ -9,6 +9,7 @@
   ],
   "level": "foundational",
   "goals": ["strength"],
+  "audience": ["mens-health", "womens-health", "life-stage.returning"],
   "prerequisites": [
     "Comfortable with the squat, bench press and deadlift at light weights",
     "Access to a barbell"

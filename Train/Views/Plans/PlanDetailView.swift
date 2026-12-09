@@ -186,7 +186,12 @@ struct PlanDetailView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("plans.persona")
             }
-            PlanAudienceBadges(audience: preset.audience ?? [])
+            if let audience = preset.audience, !audience.isEmpty {
+                Label("Suits: " + audience.map(\.displayName).joined(separator: " · "), systemImage: "person.2")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("plans.audience")
+            }
             if let needs = PlanCopy.equipmentSummary(PlanFacets(preset, groups: groups).equipment, hasStrength: preset.strength != nil) {
                 Label("What you'll need: \(needs)", systemImage: "dumbbell")
                     .font(.subheadline)

@@ -138,9 +138,9 @@ struct PlanFiltersSheet: View {
                 }
             }
         } header: {
-            Text("Written for")
+            Text("Suits")
         } footer: {
-            Text("Plans written with someone in mind. Pick a group, then narrow it if you like.")
+            Text("A group shows every plan that suits it. Narrow it to a focus to see only plans written for that situation.")
         }
     }
 

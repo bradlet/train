@@ -9,6 +9,7 @@
   ],
   "level": "foundational",
   "goals": ["race"],
+  "audience": ["mens-health", "womens-health"],
   "prerequisites": [
     "Running 3 days a week, about 10 miles",
     "A comfortable 4-mile run"

@@ -51,8 +51,9 @@ the preset's `persona`, `prerequisites`, `goodFit` and `notFor`, so it should be
   challenging (the plan's demands, not the athlete's rank); fixed length or steady; start-dated or
   race-dated.
 - **Goals and audience:** the library's goal (race, endurance, strength, muscle, durability,
-  health; primary first) and, only if the plan is written with someone in mind, its audience tags
-  (e.g. `womens-health.postpartum`). These decide where athletes find it.
+  health; primary first) and its audience: the groups it suits (a general adult plan suits both
+  `mens-health` and `womens-health`) plus a focus only when the plan is truly written for it (e.g.
+  `womens-health.postpartum`, `life-stage.returning`). These decide where athletes find it.
 - **Constraints:** equipment *with realistic limits* (a home dumbbell set tops out around 50 lb,
   which caps goblet squats and favours single-leg work), session time caps for each discipline,
   days that should stay free or light, common injuries or movements to avoid.

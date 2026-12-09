@@ -11,13 +11,13 @@ import Testing
 
 struct PlanMatcherTests {
 
-    /// A steady dumbbell-and-bike plan for health, tagged for women's health.
+    /// A steady dumbbell-and-bike plan for health, written for postpartum.
     private var dumbbell: PlanPreset {
         var preset = PlanFixtures.hybrid
         preset.id = "fixture-dumbbell"
         preset.level = .foundational
         preset.goals = [.health]
-        preset.audience = [PlanAudience(.womensHealth)]
+        preset.audience = [PlanAudience(.postpartum)]
         preset.strength = PresetStrength(base: [PresetStrengthItem(id: "db", day: 0, lift: "dumbbell-bench-press", sets: 3, reps: 10)])
         preset.cardio = PresetCardio(weeks: [PresetCardioWeek(week: 1, sessions: [PresetCardioSession(day: 2, type: "Bike", duration: 30)])])
         return preset
@@ -64,10 +64,12 @@ struct PlanMatcherTests {
     }
 
     @Test func audienceMatchesGroupsAndFocuses() {
-        #expect(ids(matcher.matches(PlanQuery(audience: [PlanAudience(.womensHealth)]))) == ["fixture-dumbbell"])
-        #expect(ids(matcher.matches(PlanQuery(audience: [PlanAudience(.postpartum)]))) == ["fixture-dumbbell"], "a general group tag suits a focus")
+        // hybrid suits men and women in general; dumbbell is written for postpartum.
+        #expect(ids(matcher.matches(PlanQuery(audience: [PlanAudience(.womensHealth)]))) == ["fixture-hybrid", "fixture-dumbbell"])
+        #expect(ids(matcher.matches(PlanQuery(audience: [PlanAudience(.mensHealth)]))) == ["fixture-hybrid"])
+        #expect(ids(matcher.matches(PlanQuery(audience: [PlanAudience(.postpartum)]))) == ["fixture-dumbbell"], "a general plan never answers a focus")
         #expect(matcher.matches(PlanQuery(audience: [PlanAudience(.lifeStage)])).isEmpty)
-        #expect(ids(matcher.matches(PlanQuery(audience: [PlanAudience(.lifeStage), PlanAudience(.womensHealth)]))) == ["fixture-dumbbell"])
+        #expect(ids(matcher.matches(PlanQuery(audience: [PlanAudience(.lifeStage), PlanAudience(.postpartum)]))) == ["fixture-dumbbell"])
     }
 
     @Test func equipmentRanksAndMarksButNeverHides() {

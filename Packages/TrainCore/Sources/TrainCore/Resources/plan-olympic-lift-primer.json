@@ -9,6 +9,7 @@
   ],
   "level": "building",
   "goals": ["strength"],
+  "audience": ["mens-health", "womens-health"],
   "prerequisites": [
     "Comfortable front squatting and deadlifting",
     "Some coaching or video review of the clean and snatch"

@@ -10,6 +10,7 @@
   ],
   "level": "building",
   "goals": ["endurance", "strength"],
+  "audience": ["mens-health", "womens-health"],
   "prerequisites": [
     "Running 4–5 days a week, about 15 miles",
     "A year or more of regular lifting",

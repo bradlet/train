@@ -10,6 +10,7 @@
   ],
   "level": "building",
   "goals": ["race"],
+  "audience": ["mens-health", "womens-health"],
   "prerequisites": [
     "Running 4 days a week, about 20 miles",
     "Lifting at least once a week",

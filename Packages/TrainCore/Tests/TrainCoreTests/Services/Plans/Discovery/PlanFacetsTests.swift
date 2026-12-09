@@ -20,7 +20,7 @@ struct PlanFacetsTests {
         #expect(race.goals == [.race] && race.isEventPlan && race.event == .tenK)
         #expect(race.category == .endurance && race.level == .foundational)
         #expect(!race.isSteady && race.lengthWeeks == 3)
-        #expect(race.audience.isEmpty)
+        #expect(race.audience == [PlanAudience(.mensHealth), PlanAudience(.womensHealth)])
     }
 
     @Test func daysPerWeekJoinsCardioAndLiftDays() {

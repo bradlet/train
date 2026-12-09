@@ -10,6 +10,7 @@
   ],
   "level": "building",
   "goals": ["endurance", "strength"],
+  "audience": ["mens-health", "womens-health"],
   "prerequisites": [
     "Running 3–4 days a week",
     "Lifting twice a week"

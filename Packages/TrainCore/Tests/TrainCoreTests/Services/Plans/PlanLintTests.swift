@@ -18,9 +18,9 @@ struct PlanLintTests {
     @Test func aBundledPresetPassesAsABuiltIn() throws {
         let report = PlanLint.lint(try encoded(first5K), bundled: true)
         #expect(report.passed, "\(report.problems)")
-        #expect(report.summary == "First 5K — endurance, 8 weeks, 24 cardio sessions\n  goals: race · audience: anyone · equipment: none")
+        #expect(report.summary == "First 5K — endurance, 8 weeks, 24 cardio sessions\n  goals: race · audience: mens-health, womens-health, life-stage.returning · equipment: none")
         #expect(report.lines.last == "OK")
-        #expect(PlanLint.summary(PlanFixtures.hybrid) == "Fixture Hybrid — hybrid, steady, 2 cardio sessions, 3 strength items\n  goals: endurance, strength · audience: anyone · equipment: Barbell & plates\n  lift days: day 0 ~17 min, day 3 ~10 min")
+        #expect(PlanLint.summary(PlanFixtures.hybrid) == "Fixture Hybrid — hybrid, steady, 2 cardio sessions, 3 strength items\n  goals: endurance, strength · audience: mens-health, womens-health · equipment: Barbell & plates\n  lift days: day 0 ~17 min, day 3 ~10 min")
     }
 
     /// Advisory hallmarks (H12) are notes even for a built-in, and a capped

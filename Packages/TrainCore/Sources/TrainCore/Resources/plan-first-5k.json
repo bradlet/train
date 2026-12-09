@@ -9,6 +9,7 @@
   ],
   "level": "foundational",
   "goals": ["race"],
+  "audience": ["mens-health", "womens-health", "life-stage.returning"],
   "prerequisites": [
     "Walking 30 minutes comfortably",
     "Able to jog 10–15 minutes, walk breaks allowed"

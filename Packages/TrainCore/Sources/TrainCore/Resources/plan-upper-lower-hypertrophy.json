@@ -9,6 +9,7 @@
   ],
   "level": "building",
   "goals": ["muscle"],
+  "audience": ["mens-health", "womens-health"],
   "prerequisites": [
     "A year of consistent lifting",
     "Training 4 days a week"

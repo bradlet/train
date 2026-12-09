@@ -9,6 +9,7 @@
   ],
   "level": "building",
   "goals": ["endurance"],
+  "audience": ["mens-health", "womens-health"],
   "prerequisites": [
     "Running 4 days a week, about 20 miles"
   ],

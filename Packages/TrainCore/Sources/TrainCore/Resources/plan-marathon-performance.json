@@ -9,6 +9,7 @@
   ],
   "level": "challenging",
   "goals": ["race"],
+  "audience": ["mens-health", "womens-health"],
   "prerequisites": [
     "Running 6 days a week, about 50 miles",
     "A long run of 15 miles",

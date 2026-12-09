@@ -2,9 +2,11 @@
 //  PlanAudience.swift
 //  TrainCore
 //
-//  Who a plan is written for, as a two-level tag: a group (Women's health)
-//  and, optionally, a focus within it (Postpartum). A plan may carry
-//  several. Tags describe who the athlete is (body, life stage). How hard
+//  Who a plan suits, as a two-level tag: a group (Women's health) and,
+//  optionally, a focus within it (Postpartum). A plan may carry several.
+//  The bare group tag means general: a plan that suits anyone in the group
+//  (every general adult plan carries both Men's and Women's health). A
+//  focus means the plan is written for that situation. Tags describe who the athlete is (body, life stage). How hard
 //  or race-focused a plan is stays in `PlanLevel` and `PlanGoal`.
 //  Audience-tagged plans are shown to everyone, with a badge.
 //
@@ -113,13 +115,14 @@ public struct PlanAudience: Hashable, Codable, Identifiable, LenientRawValue {
     public var displayName: String { focus?.displayName ?? group.displayName }
 
     /// Whether a plan carrying this tag suits someone looking for `wanted`.
-    /// A group matches every tag in it; a focus matches itself and the bare
-    /// group tag (a general Women's health plan suits anyone in it).
+    /// A group matches every tag in it; a focus matches only that focus. A
+    /// general Women's health plan is not a postpartum plan, and a
+    /// postpartum search must never surface it.
     /// - Parameter wanted: The tag searched for.
     public func satisfies(_ wanted: PlanAudience) -> Bool {
         guard group == wanted.group else { return false }
         guard let wantedFocus = wanted.focus else { return true }
-        return focus == nil || focus == wantedFocus
+        return focus == wantedFocus
     }
 
     public init(from decoder: Decoder) throws {
