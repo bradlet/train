@@ -90,6 +90,14 @@ many of these. Ask about anything in it that looks accidental, so it isn't mista
 - Open or verify every link before using it. Search summaries misattribute journals and invent
   plausible IDs, and a dead citation undermines the whole document. If a PubMed ID won't confirm,
   cite the DOI.
+- PubMed and BMJ often block page fetches (cookie walls, 403). Verify through NCBI E-utilities
+  instead:
+  - `curl "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=<PMIDs>&rettype=abstract&retmode=text"`
+    returns titles, DOIs and abstracts, and `esearch.fcgi` finds a PMID.
+  - Read a downloaded PDF with `uv run --with pypdf`.
+  - This caught two companion papers whose DOIs the search summaries had swapped.
+- Persona plans often want a ladder (a tier for now and a tier for "after this one"). Ask at
+  phase 0 whether this is one plan or a sequence.
 - Write findings into the doc **before** presenting them, so it stays the single source of truth.
   Use the matching section, a **For Train:** line, §6 sources and the status-line date. Commit
   following the repo's conventions (e.g. `docs(research): …`).

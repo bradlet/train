@@ -72,6 +72,44 @@ struct BundledPlanCatalogTests {
         #expect(overlap, "the base plan reaches the long-run plan's starting mileage")
     }
 
+    /// The postpartum ladder (research §3.7): weekends free, straight sets
+    /// under 15 minutes, no ⚡ sessions, walking only for tier I's first
+    /// block, walk/run from week 5, and tier II starting near where tier I
+    /// ends and reaching continuous easy runs.
+    @Test func postpartumLadderKeepsWeekendsFreeAndRunningGated() throws {
+        let one = try #require(PlanCatalog.bundled.first { $0.id == "postpartum-return-1" })
+        let two = try #require(PlanCatalog.bundled.first { $0.id == "postpartum-return-2" })
+        func minutes(_ preset: PlanPreset, _ week: Int) -> Double {
+            preset.cardioSessions(forWeek: week).reduce(0) { $0 + ($1.duration ?? 0) }
+        }
+        for preset in [one, two] {
+            #expect(preset.level == .foundational && preset.lengthWeeks == 12 && !preset.isEventPlan)
+            #expect(preset.lightWeeks == [4, 8, 12])
+            #expect(preset.sessionCapMinutes == 15)
+            let strength = try #require(preset.strength).base
+            #expect(strength.allSatisfy { $0.day <= 4 }, "\(preset.id) lifts on weekdays only")
+            #expect(strength.allSatisfy { $0.progression?.kind == .hold }, "light dumbbells: the athlete steps up")
+            #expect(strength.allSatisfy { !($0.notes ?? "").hasPrefix("A1") && !($0.notes ?? "").hasPrefix("A2") }, "no supersets")
+            #expect(preset.summary.contains("My Training"), "tells the athlete to count walks")
+            for week in 0..<12 {
+                let sessions = preset.cardioSessions(forWeek: week)
+                #expect(sessions.allSatisfy { $0.day <= 4 }, "\(preset.id) week \(week + 1) keeps the weekend free")
+                #expect(sessions.allSatisfy { $0.key != true }, "no hard sessions")
+            }
+        }
+        for week in 0..<4 {
+            #expect(one.cardioSessions(forWeek: week).allSatisfy { $0.type == "Walk" }, "tier I walks only until week 5")
+        }
+        for week in 4..<12 {
+            #expect(one.cardioSessions(forWeek: week).contains { $0.name == "Walk/run" && ($0.notes ?? "").contains("12 weeks") },
+                    "walk/run from week 5, with the 12-week gate in its notes")
+        }
+        #expect(abs(minutes(two, 0) - minutes(one, 10)) <= 10, "tier II starts near where tier I ends")
+        for week in 8..<11 {
+            #expect(two.cardioSessions(forWeek: week).filter { $0.name == "Easy run" }.count == 2, "continuous easy runs by the last block")
+        }
+    }
+
     @Test func everyPresetHasPromoCopyAndSources() {
         for preset in PlanCatalog.bundled {
             #expect(!preset.goodFit.isEmpty && !preset.notFor.isEmpty, "\(preset.id)")

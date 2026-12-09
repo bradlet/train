@@ -88,12 +88,27 @@ struct PlanAudienceTests {
         #expect(PresetValidator.audienceProblems(preset, mode: .bundled) == ["no audience"])
     }
 
-    @Test func everyBundledPresetSuitsMenAndWomen() {
-        // No bundled plan is sex-specific yet; each must suit both groups.
+    @Test func everyGeneralBundledPresetSuitsMenAndWomen() {
+        // A plan written for a women's-health focus (e.g. postpartum) is
+        // sex-specific and carries only that focus; every other plan must
+        // suit both groups.
         for preset in PlanCatalog.bundled {
             let tags = Set(preset.audience ?? [])
-            #expect(tags.isSuperset(of: [PlanAudience(.mensHealth), PlanAudience(.womensHealth)]), "\(preset.id)")
+            if tags.contains(where: { $0.group == .womensHealth && $0.focus != nil }) {
+                #expect(!tags.contains { $0.group == .mensHealth }, "\(preset.id) is written for women")
+                #expect(!tags.contains(PlanAudience(.womensHealth)), "\(preset.id) is a focus plan, not a general one")
+            } else {
+                #expect(tags.isSuperset(of: [PlanAudience(.mensHealth), PlanAudience(.womensHealth)]), "\(preset.id)")
+            }
         }
+    }
+
+    @Test func postpartumTagsTheTwoPlansWrittenForIt() {
+        let postpartum = PlanCatalog.bundled.filter { ($0.audience ?? []).contains(PlanAudience(.postpartum)) }.map(\.id)
+        #expect(Set(postpartum) == ["postpartum-return-1", "postpartum-return-2"])
+        let wanted = PlanAudience(.postpartum)
+        #expect(PlanCatalog.bundled.filter { ($0.audience ?? []).contains { $0.satisfies(wanted) } }.count == 2,
+                "a postpartum search surfaces only the postpartum ladder")
     }
 
     @Test func returningAfterABreakTagsTheTwoPlansWrittenForIt() {

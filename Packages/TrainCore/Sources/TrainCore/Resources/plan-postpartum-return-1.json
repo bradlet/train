@@ -1,0 +1,448 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "id": "postpartum-return-1",
+  "name": "Postpartum Return I",
+  "persona": "Women about 2–3 months after giving birth, cleared to exercise, who trained before and want a very gentle way back to walking, running and strength in short sessions.",
+  "disciplines": [
+    "cardio",
+    "strength"
+  ],
+  "level": "foundational",
+  "goals": [
+    "health",
+    "endurance"
+  ],
+  "audience": [
+    "womens-health.postpartum"
+  ],
+  "prerequisites": [
+    "About 8–12 weeks since giving birth, and cleared at your postnatal check",
+    "Walking 20 minutes comfortably",
+    "A pair of light dumbbells"
+  ],
+  "tagline": "A gentle, weekdays-only way back to moving after having a baby.",
+  "summary": "Weekends are free. Two 15-minute strength sessions, Monday and Thursday, and three walks, uphill where you can: walking uphill works your heart hard without the jolt of running. From week 5, Wednesday's walk becomes a gentle walk/run, but only once it's been 12 weeks since the birth and you can jog on the spot and hop without heaviness, leaking or pain. Otherwise, keep walking. Every fourth week is lighter. For strength, pick a weight you could lift about 15 times and stop at 10. Start lighter than before pregnancy, and if a card shows an old target, lower it. Heaviness, dragging, leaking or pain means drop back a step and talk to a pelvic-health physio. Tip: turn on Walk in Settings → My Training so your walks count as training.",
+  "goodFit": [
+    "You exercised before pregnancy and want to rebuild gently",
+    "You have 15–30 minutes at a time, on weekdays",
+    "You train at home with a pair of dumbbells"
+  ],
+  "notFor": [
+    "You have leaking, heaviness, pelvic pain or a tummy gap that worries you: see a pelvic-health physio first",
+    "You already walk/jog comfortably: try Postpartum Return II"
+  ],
+  "research": [
+    "docs/research/TRAINING_PLAN_RESEARCH.md#37-returning-to-training-after-childbirth-postpartum",
+    "docs/research/TRAINING_PLAN_RESEARCH.md#35-durability-and-longevity-why-the-app-is-hybrid-by-default"
+  ],
+  "sources": [
+    {
+      "title": "Goom, Donnelly & Brockwell 2019: returning to running postnatal guideline",
+      "url": "https://athleticsni.org/download/files/Returning_to_running_postnatal_guideline_for_medical_health_and_fitness_professionals_managing_this_population.05.pdf"
+    },
+    {
+      "title": "Deering et al. 2024: designing a postpartum return-to-running programme (Delphi consensus)",
+      "url": "https://doi.org/10.1136/bjsports-2023-107490"
+    },
+    {
+      "title": "Christopher et al. 2024: return-to-running readiness after childbirth (Delphi consensus)",
+      "url": "https://doi.org/10.1136/bjsports-2023-107489"
+    },
+    {
+      "title": "Deprato et al. 2025: postpartum exercise and depression (meta-analysis)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/39500542/"
+    },
+    {
+      "title": "Swain et al. 2016: impact forces of incline walking vs running",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/27003452/"
+    },
+    {
+      "title": "WHO 2020 physical activity guidelines, incl. postpartum women",
+      "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7719906/"
+    }
+  ],
+  "anchor": "start",
+  "lengthWeeks": 12,
+  "unit": "mi",
+  "phases": [
+    {
+      "name": "base",
+      "weeks": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "build",
+      "weeks": [
+        5,
+        12
+      ]
+    }
+  ],
+  "lightWeeks": [
+    4,
+    8,
+    12
+  ],
+  "sessionCapMinutes": 15,
+  "cardio": {
+    "weeks": [
+      {
+        "week": 1,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Walk",
+            "duration": 20,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk."
+          },
+          {
+            "day": 2,
+            "type": "Walk",
+            "duration": 20,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk."
+          },
+          {
+            "day": 4,
+            "type": "Walk",
+            "duration": 20,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk. The pram counts."
+          }
+        ]
+      },
+      {
+        "week": 2,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Walk",
+            "duration": 20,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk."
+          },
+          {
+            "day": 2,
+            "type": "Walk",
+            "duration": 20,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk."
+          },
+          {
+            "day": 4,
+            "type": "Walk",
+            "duration": 25,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk. The pram counts."
+          }
+        ]
+      },
+      {
+        "week": 3,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Walk",
+            "duration": 25,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk."
+          },
+          {
+            "day": 2,
+            "type": "Walk",
+            "duration": 20,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk."
+          },
+          {
+            "day": 4,
+            "type": "Walk",
+            "duration": 25,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk. The pram counts."
+          }
+        ]
+      },
+      {
+        "week": 4,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Walk",
+            "duration": 20,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk."
+          },
+          {
+            "day": 2,
+            "type": "Walk",
+            "duration": 20,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk."
+          },
+          {
+            "day": 4,
+            "type": "Walk",
+            "duration": 20,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk. The pram counts."
+          }
+        ]
+      },
+      {
+        "week": 5,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Walk",
+            "duration": 25,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk."
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "name": "Walk/run",
+            "duration": 20,
+            "notes": "5 min brisk walk, then 5 × (1 min easy jog, 2 min walk). Jog slowly enough to chat. Only if it's been at least 12 weeks since the birth and you can jog on the spot for a minute and hop 10 times on each leg without heaviness, leaking or pain. If not, make it a brisk uphill walk instead."
+          },
+          {
+            "day": 4,
+            "type": "Walk",
+            "duration": 25,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk. The pram counts."
+          }
+        ]
+      },
+      {
+        "week": 6,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Walk",
+            "duration": 25,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk."
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "name": "Walk/run",
+            "duration": 22,
+            "notes": "5 min brisk walk, then 6 × (1 min easy jog, 1.5 min walk). Finish with 2 min of walking. Jog slowly enough to chat. Only if it's been at least 12 weeks since the birth and you can jog on the spot for a minute and hop 10 times on each leg without heaviness, leaking or pain. If not, make it a brisk uphill walk instead."
+          },
+          {
+            "day": 4,
+            "type": "Walk",
+            "duration": 25,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk. The pram counts."
+          }
+        ]
+      },
+      {
+        "week": 7,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Walk",
+            "duration": 30,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk."
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "name": "Walk/run",
+            "duration": 25,
+            "notes": "5 min brisk walk, then 5 × (2 min easy jog, 2 min walk). Jog slowly enough to chat. Only if it's been at least 12 weeks since the birth and you can jog on the spot for a minute and hop 10 times on each leg without heaviness, leaking or pain. If not, make it a brisk uphill walk instead."
+          },
+          {
+            "day": 4,
+            "type": "Walk",
+            "duration": 25,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk. The pram counts."
+          }
+        ]
+      },
+      {
+        "week": 8,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Walk",
+            "duration": 25,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk."
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "name": "Walk/run",
+            "duration": 20,
+            "notes": "5 min brisk walk, then 5 × (1 min easy jog, 2 min walk). Jog slowly enough to chat. Only if it's been at least 12 weeks since the birth and you can jog on the spot for a minute and hop 10 times on each leg without heaviness, leaking or pain. If not, make it a brisk uphill walk instead."
+          },
+          {
+            "day": 4,
+            "type": "Walk",
+            "duration": 20,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk. The pram counts."
+          }
+        ]
+      },
+      {
+        "week": 9,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Walk",
+            "duration": 30,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk."
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "name": "Walk/run",
+            "duration": 26,
+            "notes": "5 min brisk walk, then 6 × (2 min easy jog, 1.5 min walk). Jog slowly enough to chat. Only if it's been at least 12 weeks since the birth and you can jog on the spot for a minute and hop 10 times on each leg without heaviness, leaking or pain. If not, make it a brisk uphill walk instead."
+          },
+          {
+            "day": 4,
+            "type": "Walk",
+            "duration": 25,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk. The pram counts."
+          }
+        ]
+      },
+      {
+        "week": 10,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Walk",
+            "duration": 30,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk."
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "name": "Walk/run",
+            "duration": 25,
+            "notes": "5 min brisk walk, then 4 × (3 min easy jog, 2 min walk). Jog slowly enough to chat. Only if it's been at least 12 weeks since the birth and you can jog on the spot for a minute and hop 10 times on each leg without heaviness, leaking or pain. If not, make it a brisk uphill walk instead."
+          },
+          {
+            "day": 4,
+            "type": "Walk",
+            "duration": 30,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk. The pram counts."
+          }
+        ]
+      },
+      {
+        "week": 11,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Walk",
+            "duration": 30,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk."
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "name": "Walk/run",
+            "duration": 29,
+            "notes": "5 min brisk walk, then 6 × (3 min easy jog, 1 min walk). Jog slowly enough to chat. Only if it's been at least 12 weeks since the birth and you can jog on the spot for a minute and hop 10 times on each leg without heaviness, leaking or pain. If not, make it a brisk uphill walk instead."
+          },
+          {
+            "day": 4,
+            "type": "Walk",
+            "duration": 30,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk. The pram counts."
+          }
+        ]
+      },
+      {
+        "week": 12,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Walk",
+            "duration": 25,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk."
+          },
+          {
+            "day": 2,
+            "type": "Easy Run",
+            "name": "Walk/run",
+            "duration": 20,
+            "notes": "5 min brisk walk, then 5 × (2 min easy jog, 1 min walk). Jog slowly enough to chat. Only if it's been at least 12 weeks since the birth and you can jog on the spot for a minute and hop 10 times on each leg without heaviness, leaking or pain. If not, make it a brisk uphill walk instead."
+          },
+          {
+            "day": 4,
+            "type": "Walk",
+            "duration": 25,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk. The pram counts."
+          }
+        ]
+      }
+    ]
+  },
+  "strength": {
+    "base": [
+      {
+        "id": "squat",
+        "day": 0,
+        "sets": 2,
+        "reps": 10,
+        "lift": "goblet-squat",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "Warm up first, about 3 minutes: march on the spot, then 5 slow dead bugs and 5 bird dogs a side. If your belly bulges or domes down the middle, make it smaller or skip it. Then: hold one dumbbell at your chest and sit down between your heels. Pick a weight you could lift about 15 times, and stop at 10."
+      },
+      {
+        "id": "row",
+        "day": 0,
+        "sets": 2,
+        "reps": 10,
+        "lift": "single-arm-dumbbell-row",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "One hand and knee on a chair or sofa, pull the dumbbell to your hip. 10 each arm. When all the reps feel easy, go up one dumbbell."
+      },
+      {
+        "id": "bridge-a",
+        "day": 0,
+        "sets": 1,
+        "reps": 12,
+        "lift": "glute-bridge",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "Lie on your back, knees bent, squeeze your bottom and lift your hips. Lower slowly."
+      },
+      {
+        "id": "hinge",
+        "day": 3,
+        "sets": 2,
+        "reps": 10,
+        "lift": "dumbbell-romanian-deadlift",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "Warm up first, about 3 minutes: march on the spot, then 5 slow dead bugs and 5 bird dogs a side. If your belly bulges or domes down the middle, make it smaller or skip it. Then: Soft knees, push your hips back and slide the dumbbells down your thighs until the backs of your legs stretch, then stand tall. Start no heavier than your baby in their car seat."
+      },
+      {
+        "id": "push",
+        "day": 3,
+        "sets": 2,
+        "reps": 8,
+        "lift": "incline-push-up",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "Hands on a kitchen counter or sturdy table. The higher the surface, the easier it is."
+      },
+      {
+        "id": "bridge-b",
+        "day": 3,
+        "sets": 1,
+        "reps": 12,
+        "lift": "glute-bridge",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "Lie on your back, knees bent, squeeze your bottom and lift your hips. Lower slowly."
+      }
+    ]
+  }
+}

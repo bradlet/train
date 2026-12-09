@@ -1,0 +1,497 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "id": "postpartum-return-2",
+  "name": "Postpartum Return II",
+  "persona": "Women who finished Postpartum Return I, or are walk/jogging comfortably a few months after giving birth, and want to reach easy continuous running and a little more strength.",
+  "disciplines": [
+    "cardio",
+    "strength"
+  ],
+  "level": "foundational",
+  "goals": [
+    "health",
+    "endurance"
+  ],
+  "audience": [
+    "womens-health.postpartum"
+  ],
+  "prerequisites": [
+    "Jogging 3 minutes at a time without heaviness, leaking or pain",
+    "Dumbbells plus a home pulley or cable machine"
+  ],
+  "tagline": "From walk/run to 25 minutes of easy running, with three short strength sessions.",
+  "summary": "Weekends are free. Three 15-minute strength sessions, Monday, Wednesday and Friday, with dumbbells and a pulley, and two runs on Tuesday and Thursday that go from walk/run to 20–25 minutes of easy running without stopping. Friday adds an uphill walk after your strength session, or later in the day. Every fourth week is lighter. Pick weights you could lift about 15 times and stop at 10. Heaviness, dragging, leaking or pain means drop back a step and talk to a pelvic-health physio. Tip: turn on Walk in Settings → My Training so your walks count as training.",
+  "goodFit": [
+    "You finished Postpartum Return I",
+    "You want to run without walk breaks again, gently",
+    "You have a pulley or cable machine at home"
+  ],
+  "notFor": [
+    "It's under 12 weeks since the birth, or you haven't tried jogging yet: start with Postpartum Return I",
+    "You already run 20 minutes easily: try First 5K",
+    "You have leaking, heaviness or pelvic pain: see a pelvic-health physio first"
+  ],
+  "research": [
+    "docs/research/TRAINING_PLAN_RESEARCH.md#37-returning-to-training-after-childbirth-postpartum",
+    "docs/research/TRAINING_PLAN_RESEARCH.md#35-durability-and-longevity-why-the-app-is-hybrid-by-default"
+  ],
+  "sources": [
+    {
+      "title": "Goom, Donnelly & Brockwell 2019: returning to running postnatal guideline",
+      "url": "https://athleticsni.org/download/files/Returning_to_running_postnatal_guideline_for_medical_health_and_fitness_professionals_managing_this_population.05.pdf"
+    },
+    {
+      "title": "Deering et al. 2024: designing a postpartum return-to-running programme (Delphi consensus)",
+      "url": "https://doi.org/10.1136/bjsports-2023-107490"
+    },
+    {
+      "title": "Christopher et al. 2024: return-to-running readiness after childbirth (Delphi consensus)",
+      "url": "https://doi.org/10.1136/bjsports-2023-107489"
+    },
+    {
+      "title": "Deprato et al. 2025: postpartum exercise and depression (meta-analysis)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/39500542/"
+    },
+    {
+      "title": "Swain et al. 2016: impact forces of incline walking vs running",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/27003452/"
+    },
+    {
+      "title": "WHO 2020 physical activity guidelines, incl. postpartum women",
+      "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7719906/"
+    }
+  ],
+  "anchor": "start",
+  "lengthWeeks": 12,
+  "unit": "mi",
+  "phases": [
+    {
+      "name": "base",
+      "weeks": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "build",
+      "weeks": [
+        5,
+        12
+      ]
+    }
+  ],
+  "lightWeeks": [
+    4,
+    8,
+    12
+  ],
+  "sessionCapMinutes": 15,
+  "cardio": {
+    "weeks": [
+      {
+        "week": 1,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "name": "Walk/run",
+            "duration": 29,
+            "notes": "5 min brisk walk, then 6 × (3 min easy jog, 1 min walk). Jog slowly enough to chat. Heaviness, dragging, leaking or pain means stop and walk."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "name": "Walk/run",
+            "duration": 29,
+            "notes": "5 min brisk walk, then 6 × (3 min easy jog, 1 min walk). Jog slowly enough to chat. Heaviness, dragging, leaking or pain means stop and walk."
+          },
+          {
+            "day": 4,
+            "type": "Walk",
+            "duration": 25,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk. After your strength session, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 2,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "name": "Walk/run",
+            "duration": 30,
+            "notes": "5 min brisk walk, then 5 × (4 min easy jog, 1 min walk). Jog slowly enough to chat. Heaviness, dragging, leaking or pain means stop and walk."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "name": "Walk/run",
+            "duration": 30,
+            "notes": "5 min brisk walk, then 5 × (4 min easy jog, 1 min walk). Jog slowly enough to chat. Heaviness, dragging, leaking or pain means stop and walk."
+          },
+          {
+            "day": 4,
+            "type": "Walk",
+            "duration": 25,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk. After your strength session, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 3,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "name": "Walk/run",
+            "duration": 29,
+            "notes": "5 min brisk walk, then 4 × (5 min easy jog, 1 min walk). Jog slowly enough to chat. Heaviness, dragging, leaking or pain means stop and walk."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "name": "Walk/run",
+            "duration": 35,
+            "notes": "5 min brisk walk, then 5 × (5 min easy jog, 1 min walk). Jog slowly enough to chat. Heaviness, dragging, leaking or pain means stop and walk."
+          },
+          {
+            "day": 4,
+            "type": "Walk",
+            "duration": 25,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk. After your strength session, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 4,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "name": "Walk/run",
+            "duration": 25,
+            "notes": "5 min brisk walk, then 5 × (3 min easy jog, 1 min walk). Jog slowly enough to chat. Heaviness, dragging, leaking or pain means stop and walk."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "name": "Walk/run",
+            "duration": 25,
+            "notes": "5 min brisk walk, then 5 × (3 min easy jog, 1 min walk). Jog slowly enough to chat. Heaviness, dragging, leaking or pain means stop and walk."
+          },
+          {
+            "day": 4,
+            "type": "Walk",
+            "duration": 20,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk. After your strength session, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 5,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "name": "Walk/run",
+            "duration": 33,
+            "notes": "5 min brisk walk, then 4 × (6 min easy jog, 1 min walk). Jog slowly enough to chat. Heaviness, dragging, leaking or pain means stop and walk."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "name": "Easy run",
+            "duration": 25,
+            "notes": "5 min brisk walk, 15 min easy running without stopping, 5 min walk. Slow enough to chat; walk breaks are fine. Heaviness, dragging, leaking or pain means stop and walk."
+          },
+          {
+            "day": 4,
+            "type": "Walk",
+            "duration": 25,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk. After your strength session, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 6,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "name": "Walk/run",
+            "duration": 32,
+            "notes": "5 min brisk walk, then 3 × (8 min easy jog, 1 min walk). Jog slowly enough to chat. Heaviness, dragging, leaking or pain means stop and walk."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "name": "Easy run",
+            "duration": 28,
+            "notes": "5 min brisk walk, 18 min easy running without stopping, 5 min walk. Slow enough to chat; walk breaks are fine. Heaviness, dragging, leaking or pain means stop and walk."
+          },
+          {
+            "day": 4,
+            "type": "Walk",
+            "duration": 25,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk. After your strength session, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 7,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "name": "Walk/run",
+            "duration": 29,
+            "notes": "5 min brisk walk, then 10 min easy run, 1 min walk, 10 min easy run, 3 min walk to finish. Slow enough to chat. Heaviness, dragging, leaking or pain means stop and walk."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "name": "Easy run",
+            "duration": 30,
+            "notes": "5 min brisk walk, 20 min easy running without stopping, 5 min walk. Slow enough to chat; walk breaks are fine. Heaviness, dragging, leaking or pain means stop and walk."
+          },
+          {
+            "day": 4,
+            "type": "Walk",
+            "duration": 25,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk. After your strength session, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 8,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "name": "Walk/run",
+            "duration": 23,
+            "notes": "5 min brisk walk, then 3 × (5 min easy jog, 1 min walk). Jog slowly enough to chat. Heaviness, dragging, leaking or pain means stop and walk."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "name": "Easy run",
+            "duration": 25,
+            "notes": "5 min brisk walk, 15 min easy running without stopping, 5 min walk. Slow enough to chat; walk breaks are fine. Heaviness, dragging, leaking or pain means stop and walk."
+          },
+          {
+            "day": 4,
+            "type": "Walk",
+            "duration": 20,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk. After your strength session, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 9,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "name": "Easy run",
+            "duration": 30,
+            "notes": "5 min brisk walk, 20 min easy running without stopping, 5 min walk. Slow enough to chat; walk breaks are fine. Heaviness, dragging, leaking or pain means stop and walk."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "name": "Easy run",
+            "duration": 30,
+            "notes": "5 min brisk walk, 20 min easy running without stopping, 5 min walk. Slow enough to chat; walk breaks are fine. Heaviness, dragging, leaking or pain means stop and walk."
+          },
+          {
+            "day": 4,
+            "type": "Walk",
+            "duration": 25,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk. After your strength session, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 10,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "name": "Easy run",
+            "duration": 30,
+            "notes": "5 min brisk walk, 20 min easy running without stopping, 5 min walk. Slow enough to chat; walk breaks are fine. Heaviness, dragging, leaking or pain means stop and walk."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "name": "Easy run",
+            "duration": 32,
+            "notes": "5 min brisk walk, 22 min easy running without stopping, 5 min walk. Slow enough to chat; walk breaks are fine. Heaviness, dragging, leaking or pain means stop and walk."
+          },
+          {
+            "day": 4,
+            "type": "Walk",
+            "duration": 30,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk. After your strength session, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 11,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "name": "Easy run",
+            "duration": 32,
+            "notes": "5 min brisk walk, 22 min easy running without stopping, 5 min walk. Slow enough to chat; walk breaks are fine. Heaviness, dragging, leaking or pain means stop and walk."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "name": "Easy run",
+            "duration": 35,
+            "notes": "5 min brisk walk, 25 min easy running without stopping, 5 min walk. Slow enough to chat; walk breaks are fine. Heaviness, dragging, leaking or pain means stop and walk."
+          },
+          {
+            "day": 4,
+            "type": "Walk",
+            "duration": 30,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk. After your strength session, or later in the day."
+          }
+        ]
+      },
+      {
+        "week": 12,
+        "sessions": [
+          {
+            "day": 1,
+            "type": "Easy Run",
+            "name": "Easy run",
+            "duration": 25,
+            "notes": "5 min brisk walk, 15 min easy running without stopping, 5 min walk. Slow enough to chat; walk breaks are fine. Heaviness, dragging, leaking or pain means stop and walk."
+          },
+          {
+            "day": 3,
+            "type": "Easy Run",
+            "name": "Easy run",
+            "duration": 30,
+            "notes": "5 min brisk walk, 20 min easy running without stopping, 5 min walk. Slow enough to chat; walk breaks are fine. Heaviness, dragging, leaking or pain means stop and walk."
+          },
+          {
+            "day": 4,
+            "type": "Walk",
+            "duration": 25,
+            "notes": "Brisk and uphill where you can: hills, a treadmill incline or pushing the pram up a slope. You should be breathing harder but able to talk. After your strength session, or later in the day."
+          }
+        ]
+      }
+    ]
+  },
+  "strength": {
+    "base": [
+      {
+        "id": "squat",
+        "day": 0,
+        "sets": 2,
+        "reps": 10,
+        "lift": "goblet-squat",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "Warm up first, about 3 minutes: march on the spot, then 5 slow dead bugs and 5 bird dogs a side. If your belly bulges or domes down the middle, make it smaller or skip it. Then: hold one dumbbell at your chest and sit down between your heels. Pick a weight you could lift about 15 times, and stop at 10."
+      },
+      {
+        "id": "row",
+        "day": 0,
+        "sets": 2,
+        "reps": 10,
+        "lift": "seated-cable-row",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "Sit tall and pull the handle to your belly button. When all the reps feel easy, go up one dumbbell."
+      },
+      {
+        "id": "pallof",
+        "day": 0,
+        "sets": 1,
+        "reps": 10,
+        "lift": "pallof-press",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "Stand side-on to the pulley and press the handle straight out without letting it twist you. 10 each side."
+      },
+      {
+        "id": "hinge",
+        "day": 2,
+        "sets": 2,
+        "reps": 10,
+        "lift": "dumbbell-romanian-deadlift",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "Warm up first, about 3 minutes: march on the spot, then 5 slow dead bugs and 5 bird dogs a side. If your belly bulges or domes down the middle, make it smaller or skip it. Then: Soft knees, push your hips back and slide the dumbbells down your thighs until the backs of your legs stretch, then stand tall. When all the reps feel easy, go up one dumbbell."
+      },
+      {
+        "id": "press",
+        "day": 2,
+        "sets": 2,
+        "reps": 10,
+        "lift": "dumbbell-floor-press",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "Lie on the floor, knees bent, and press the dumbbells up from your chest. Pick a weight you could lift about 15 times, and stop at 10."
+      },
+      {
+        "id": "crunch",
+        "day": 2,
+        "sets": 1,
+        "reps": 12,
+        "lift": "cable-crunch",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "Kneel facing the pulley and curl your ribs towards your hips. Light and slow. Stop if your belly domes down the middle."
+      },
+      {
+        "id": "split",
+        "day": 4,
+        "sets": 2,
+        "reps": 8,
+        "lift": "split-squat",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "Warm up first, about 3 minutes: march on the spot, then 5 slow dead bugs and 5 bird dogs a side. If your belly bulges or domes down the middle, make it smaller or skip it. Then: one foot forward, one back, and lower your back knee towards the floor. 8 each leg. Hold a chair for balance if you like."
+      },
+      {
+        "id": "pulldown",
+        "day": 4,
+        "sets": 2,
+        "reps": 10,
+        "lift": "lat-pulldown",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "Pull the bar to your upper chest, elbows down and back. When all the reps feel easy, go up one dumbbell."
+      },
+      {
+        "id": "oh-press",
+        "day": 4,
+        "sets": 1,
+        "reps": 10,
+        "lift": "half-kneeling-dumbbell-press",
+        "progression": {
+          "kind": "hold"
+        },
+        "notes": "Kneel on one knee and press one dumbbell overhead. 10 each arm."
+      }
+    ]
+  }
+}

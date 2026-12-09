@@ -1,6 +1,6 @@
 # Training Plan Research: Endurance, Strength and Hybrid
 
-> Status: **living reference** for athletic-training evidence. Started for #10 (2026-11-30), last extended 2026-12-08 (hallmarks H11–H13 and the H10 time-lift exemption; aerobic base at low volume, trained-lifter volume and frequency, time-efficient sessions, exercise selection, targeted injury prevention). It informs the bundled presets in `Packages/TrainCore/Sources/TrainCore/Resources/plan-*.json`, the `PresetHallmarks` lint (§4) and any feature that prescribes training (light weeks, targets, placement).
+> Status: **living reference** for athletic-training evidence. Started for #10 (2026-11-30), last extended 2026-12-08 (returning to training after childbirth, §3.7; hallmarks H11–H13 and the H10 time-lift exemption; aerobic base at low volume, trained-lifter volume and frequency, time-efficient sessions, exercise selection, targeted injury prevention). It informs the bundled presets in `Packages/TrainCore/Sources/TrainCore/Resources/plan-*.json`, the `PresetHallmarks` lint (§4) and any feature that prescribes training (light weeks, targets, placement).
 > **Keep adding to it.** When research is done for a training feature, put the findings here, under the section they belong to, with a **For Train:** line on what we decided, and add each source to §6. Prefer meta-analyses, trials and position stands, and label coach consensus and practitioner sources as such.
 > Every claim links to its source. Book summaries describe the books' **principles** in our own words. The presets are **original plans built on those principles, never copies** of the published schedules.
 > Evidence strength varies. Each section says when a guideline is coaching practice rather than a trial result.
@@ -237,6 +237,42 @@ flowchart TB
   - Posterior-chain work (hamstrings or hip extension) in runner hybrids: field-sport trials.
   - Calf work in runner hybrids: coach consensus.
 
+### 3.7 Returning to training after childbirth (postpartum)
+For women a few months past giving birth, cleared at their postnatal check, who trained before but haven't trained regularly through pregnancy and recovery. Most of this evidence is **consensus and guideline**, because trials of how to *progress* postpartum training barely exist. Every guideline says so.
+- **Guidelines say exercise is safe and wanted, and say little about dose.**
+  - ACOG encourages women to continue or begin exercise postpartum and names physical activity as a factor in preventing postpartum depression ([ACOG Committee Opinion 804, 2020](https://pubmed.ncbi.nlm.nih.gov/32217980/)).
+  - WHO 2020 has, for the first time, specific recommendations for postpartum women: regular aerobic *and* muscle-strengthening activity, the same 150 min/week aerobic target as other adults ([Bull et al. 2020](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7719906/)).
+  - The IOC expert group's evidence summary treats the postpartum period as the year after birth, and finds little evidence on strenuous or high-impact exercise in it ([Bø et al. 2017, IOC Part 3](https://pubmed.ncbi.nlm.nih.gov/28642221/)).
+- **The mental-health case is the strongest.**
+  - In RCTs, exercise-only interventions reduced postpartum depressive symptoms by a moderate amount (19 RCTs, n = 1,778, SMD −0.52, **moderate certainty**) and cut the odds of postpartum depression by 45 % (4 RCTs) ([Deprato et al. 2025, *BJSM*](https://pubmed.ncbi.nlm.nih.gov/39500542/)).
+  - **Dose:** a moderate reduction needed about **350 MET-min/week**, "eg, 80 min of moderate intensity exercise such as brisk walking … or resistance training". That is a small, reachable dose. Meta-regression, so it's an estimate.
+- **Return-to-running: ≥12 weeks, test first, walk-run start** (guideline and Delphi consensus, not trials).
+  - The UK guideline advises waiting until **at least 12 weeks** postnatal, then passing a **load and impact check**. The check is walking 30 min, single-leg balance 10 s, single-leg squat ×10 a side, jogging on the spot 1 min, 10 forward bounds, 10 hops a leg and a single-leg "running man" ×10, all **without pain, heaviness, dragging or leaking**. Strength tests aim for 20 reps of the single-leg calf raise, the single-leg bridge, the single-leg sit-to-stand and side-lying abduction, and weakness there directs strength work rather than barring running ([Goom, Donnelly & Brockwell 2019](https://athleticsni.org/download/files/Returning_to_running_postnatal_guideline_for_medical_health_and_fitness_professionals_managing_this_population.05.pdf); [infographic, Donnelly et al. 2020, *BJSM*](https://pubmed.ncbi.nlm.nih.gov/32376675/)).
+  - The same guideline's early timeline puts walking, pelvic floor and basic core work from week 0, squats, lunges and bridging from about week 2–4, and **power walking and light resistance work (deadlift technique starting no heavier than a baby in a car seat) from week 6–8**. Return to running uses a couch-to-5K style walk-run (e.g. 1 min run / 90 s walk for 20 min). It builds volume before intensity, roughly 10 % a week, but allows bigger percentage jumps when the absolute step is a minute or two. **Heaviness, dragging, leaking or moderate pain** mean cut back. Buggy running waits until the baby is 6–9 months old.
+  - Two international Delphi studies (≥75 % agreement among ~100 clinicians) agree. On readiness, a minimum 3 weeks of rest and recovery is followed by an individualised timeline and gradual progression, with screening first ([Christopher et al. 2024, *BJSM*](https://doi.org/10.1136/bjsports-2023-107489)). On programme design, they recommend **starting with walk-run**, gradual increases in duration and intensity, and **strength training alongside**, with training **modified for pelvic or musculoskeletal symptoms, sleep, mental health, lactation or energy availability** ([Deering et al. 2024, *BJSM*](https://doi.org/10.1136/bjsports-2023-107490)).
+- **Pelvic floor muscle training (PFMT) works; specific "core rehab" is less proven.**
+  - In the first year postpartum, PFMT reduced the odds of urinary incontinence by 37 % (7 RCTs, **moderate certainty**) and of pelvic organ prolapse by 56 % (1 RCT). Abdominal training reduced inter-rectus distance (**low certainty**) ([Beamish et al. 2025, *BJSM*](https://pubmed.ncbi.nlm.nih.gov/39694630/)).
+  - For diastasis recti, abdominal exercise gives a **small, not clinically significant** narrowing (moderate certainty, 6 trials) ([Benjamin et al. 2023, *Physiotherapy*](https://pubmed.ncbi.nlm.nih.gov/36934466/)). Evidence for any *specific* programme, curl-ups or transversus drills, is very low ([Gluppe, Engh & Bø 2021](https://pubmed.ncbi.nlm.nih.gov/34391661/)). So there's no evidence base for banning or prescribing particular ab exercises. Gentle abdominal work is reasonable, and symptoms (doming, pain) are the guide.
+- **Breastfeeding:** maternal exercise didn't affect breastfed infants' weight gain (4 RCTs, n = 170, limited evidence) ([Daley et al. 2012, *Pediatrics*](https://pubmed.ncbi.nlm.nih.gov/22711727/)).
+- **Time is the barrier, and short bouts count.**
+  - Lack of time and childcare are the most common barriers to activity after childbirth (systematic review of qualitative studies, small) ([Burton et al. 2019, *Phys Ther Rev*](https://doi.org/10.1080/10833196.2019.1632049)).
+  - Exercise accumulated in shorter bouts gave the same fitness, blood-pressure and metabolic benefits as one continuous session (19 studies, meta-analysis, high risk of bias) ([Murphy et al. 2019, *Sports Med.*](https://pmc.ncbi.nlm.nih.gov/articles/PMC6745307/)).
+- **Incline walking is vigorous without impact.** At the same oxygen cost, walking up an 11 % grade produced **lower** peak ground-reaction force and loading rate than running, and no more than flat walking (trial, n = 20 young adults, **extrapolated** to postpartum women) ([Swain et al. 2016, *JSCR*](https://pubmed.ncbi.nlm.nih.gov/27003452/)).
+- **Restarting weights after months off.** No study gives a "percentage of pre-pregnancy weight" to restart at, so Train doesn't invent one.
+  - Strength falls with the length of a training break, more so in inactive people (103 studies, meta-analysis) ([Bosquet et al. 2013, *Scand J Med Sci Sports*](https://pubmed.ncbi.nlm.nih.gov/23347054/)).
+  - Postpartum women who resumed resistance and aerobic training from 4 weeks gained 34–221 % in maximal strength over 16 weeks and lost less lean mass than controls (small RCT, n = 20) ([Lovelady et al. 2009, *MSSE*](https://pubmed.ncbi.nlm.nih.gov/19727023/)).
+  - Choosing load by effort gives strength gains similar to fixed percentages (§2.5, [Hickmott et al. 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC8762534)). The guideline's early anchor for hinging is **no heavier than a baby in a car seat** (Goom).
+- **For Train** (decided 2026-12-08 with the product owner, two tiers, "Postpartum Return I" and "II"):
+  - **Postpartum presets are a ladder.** Tier I starts about 2–3 months after birth with home equipment (bodyweight, a band, light dumbbells). Tier II follows it with a home pulley and a third lift day. Neither is a race plan.
+  - **Cardio leads with walking, uphill where possible** (Swain), because it's vigorous enough to train fitness without impact load.
+    - **Running enters as walk-run, no earlier than week 5 of tier I** (≈12+ weeks postpartum for the persona). Its notes repeat the guideline's gate: past 12 weeks and passing the hop and jog check without heaviness, leaking or pain, otherwise keep it a brisk uphill walk.
+    - Tier I ends on walk-run intervals. Tier II takes them to a **continuous easy run**, as the consensus advises (walk-run first, then gradual).
+  - **Strength is a functional minimum.** These mothers already lift and carry a baby all day, so lift days stay short, use straight sets (**no supersets**, which feel harder, §2.7) and are balanced (squat, hinge, push, pull, carry). Weekly set floors (H11) aren't chased.
+  - **Ab work:** tier I is gentle and not crunch-based. Tier II may add flexion (crunch-type) work, which the evidence doesn't rule out (Gluppe, Benjamin).
+  - **Pelvic-floor training is left out of the plans** (product decision): it belongs with the athlete's own care, not her training plan, although the evidence for it is good (Beamish).
+  - **Restart weights by effort, not a percentage.** The copy says to pick a weight you could lift about 15 times for a set of 10, to start lighter than before pregnancy, and to lower any old target the plan shows (it seeds from past records). Hinges start no heavier than a car seat.
+  - **Sessions stay short.** Lift days are ≤15 minutes, and the weekly total reaches about the 350 MET-min dose that helped mood (Deprato).
+  - **The copy names the stop signs** (heaviness, dragging, leaking or pain mean drop back a step and see a pelvic-health physio). It also suggests counting walks as training in Settings → My Training, since walks are excluded on a fresh install.
 ---
 
 ## 4. Hallmarks → lint rules
@@ -292,6 +328,9 @@ flowchart TB
       H7["10K + Hypertrophy · building · 10 wk"]
       H8["Weekday Hybrid Base Performance · building · 24 wk"]
       H9["…+ Long Run · building · 24 wk"]
+      H10["Postpartum Return I · foundational · 12 wk"]
+      H11["Postpartum Return II · foundational · 12 wk"]
+      H10 --> H11
     end
 ```
 
@@ -305,6 +344,7 @@ How the evidence lands in the presets:
   - Weights always start from the athlete's own records.
 - **Hybrid presets** put lower-body lifting on easy or key days (stacked after the run), never the day before a key session (§3.2). They lift 2–3× a week in base and build, drop to maintenance at peak, and keep one light day in the taper (§3.4). The cardio and strength light weeks fall together.
 - **Weekday Hybrid Base Performance** (and its **+ Long Run** sibling) is the first preset built through the plan-review process, for a time-capped, experienced lifter running every weekday. Running uses step-and-hold blocks (§1.3, §1.8). Strength is four lift days of about 25 minutes built from antagonist supersets (§2.7), with at least 4 weekly sets per region (§2.6) and shoulder, hamstring and calf work (§3.6). Movements are dumbbell, cable and bodyweight only, with no deadlifts (§2.8). The two versions share one strength week, and the long-run version starts at a mileage the base version reaches, so an athlete can switch between them (#40).
+- **Postpartum Return I → II** follow §3.7: a two-step ladder for mothers about 2–3 months after birth. Weekends are free, and lift days are three straight-set lifts of about 14 minutes. Cardio is uphill walking, then walk/run from week 5 behind the guideline's 12-week and hop/jog gate (tier I), then continuous easy runs (tier II), with a light week every fourth week. Weights restart by effort, not a percentage of pre-pregnancy loads. The copy names the stop signs and suggests counting walks as training.
 
 ## 6. Sources
 
@@ -386,3 +426,21 @@ How the evidence lands in the presets:
 - Wu et al. (2024). Do exercise-based prevention programs reduce injury in endurance runners? A systematic review and meta-analysis. *Sports Med.* [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC11127851/)
 - Owen et al. (2020). Which specific modes of exercise training are most effective for treating low back pain? Network meta-analysis. *BJSM* (expression of concern published). [PubMed](https://pubmed.ncbi.nlm.nih.gov/31666220/)
 - Some types of exercise are more effective than others in people with chronic low back pain: a network meta-analysis (2021). *J Physiother.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/34538747/)
+
+**Postpartum**
+- ACOG (2020). Physical activity and exercise during pregnancy and the postpartum period. Committee Opinion No. 804. *Obstet Gynecol.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/32217980/)
+- Bø et al. (2017). Exercise and pregnancy in recreational and elite athletes: 2016/17 evidence summary from the IOC expert group meeting. Part 3: exercise in the postpartum period. *BJSM.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/28642221/)
+- Goom, Donnelly & Brockwell (2019). Returning to running postnatal: guidelines for medical, health and fitness professionals managing this population. [PDF](https://athleticsni.org/download/files/Returning_to_running_postnatal_guideline_for_medical_health_and_fitness_professionals_managing_this_population.05.pdf)
+- Donnelly et al. (2020). Infographic. Guidance for medical, health and fitness professionals to support women in returning to running postnatally. *BJSM.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/32376675/)
+- Christopher et al. (2024). Clinical and exercise professional opinion of return-to-running readiness after childbirth: an international Delphi study and consensus statement. *BJSM* 58(6):299–312. [DOI](https://doi.org/10.1136/bjsports-2023-107489)
+- Deering et al. (2024). Clinical and exercise professional opinion on designing a postpartum return-to-running training programme: an international Delphi study and consensus statement. *BJSM* 58(4):183–195. [DOI](https://doi.org/10.1136/bjsports-2023-107490)
+- Deprato et al. (2025). Impact of postpartum physical activity on maternal depression and anxiety: a systematic review and meta-analysis. *BJSM* 59(8):550–561. [PubMed](https://pubmed.ncbi.nlm.nih.gov/39500542/)
+- Beamish et al. (2025). Impact of postpartum exercise on pelvic floor disorders and diastasis recti abdominis: a systematic review and meta-analysis. *BJSM* 59(8):562–575. [PubMed](https://pubmed.ncbi.nlm.nih.gov/39694630/)
+- Benjamin et al. (2023). Conservative interventions may have little effect on reducing diastasis of the rectus abdominis in postnatal women: a systematic review and meta-analysis. *Physiotherapy.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/36934466/)
+- Gluppe, Engh & Bø (2021). What is the evidence for abdominal and pelvic floor muscle training to treat diastasis recti abdominis postpartum? *Braz J Phys Ther.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/34391661/)
+- Daley et al. (2012). Maternal exercise and growth in breastfed infants: a meta-analysis of randomized controlled trials. *Pediatrics.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/22711727/)
+- Burton et al. (2019). The biopsychosocial barriers and enablers to being physically active following childbirth: a systematic literature review. *Phys Ther Rev.* [DOI](https://doi.org/10.1080/10833196.2019.1632049)
+- Murphy, Lahart, Carlin & Murtagh (2019). The effects of continuous compared to accumulated exercise on health: a meta-analytic review. *Sports Med.* [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC6745307/)
+- Bosquet et al. (2013). Effect of training cessation on muscular performance: a meta-analysis. *Scand J Med Sci Sports.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/23347054/)
+- Lovelady et al. (2009). Effect of exercise training on loss of bone mineral density during lactation. *MSSE.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/19727023/)
+- Swain et al. (2016). Impact forces of walking and running at the same intensity. *JSCR.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/27003452/)
