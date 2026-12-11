@@ -13,16 +13,19 @@
   "audience": ["mens-health", "womens-health"],
   "prerequisites": [
     "Running 3–4 days a week",
-    "Lifting twice a week"
+    "Lifting twice a week",
+    "A barbell, a bench, dumbbells and a pull-up bar"
   ],
-  "tagline": "An off-season week that builds the engine and the chassis together.",
-  "summary": "Four mostly-easy runs and three lift days: full-body strength on Monday, upper body Wednesday, single-leg and posterior chain Friday. Leg days never fall before the threshold run or the long run. Steady: repeat it, and nudge targets up as they feel easy.",
+  "tagline": "Come back to race season fitter and stronger.",
+  "summary": "Four mostly easy runs and three lift days a week, with leg days never the day before a key run. It repeats each week, so stay as long as you like.",
   "goodFit": [
     "You're between races and want to get stronger",
-    "You train both, all year"
+    "You run and lift all year"
   ],
   "notFor": [
-    "You have a race in under 12 weeks: pick a race plan"
+    "You have a half marathon coming up: try Half Marathon + Strength",
+    "You have a 10K coming up: try 10K + Hypertrophy",
+    "You have another race coming up: try a Race prep plan"
   ],
   "research": [
     "docs/research/TRAINING_PLAN_RESEARCH.md#3-hybrid-concurrent-training"

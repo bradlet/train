@@ -17,13 +17,13 @@
     "A finished marathon or half"
   ],
   "tagline": "Marathon training that keeps the strength you've built.",
-  "summary": "Five runs a week building to about 50 miles, with two lift days through base and build. At the peak, strength switches to maintenance (heavy, fewer sets, no new progression). The taper keeps one light session and race week a short primer. Legs always come after the key run, never the day before one.",
+  "summary": "Five runs a week building to about 50 miles, with two lift days. Legs always come after a hard run, never the day before one. At the peak you keep the weight but drop a set, and the last three weeks keep one light lift session a week.",
   "goodFit": [
     "You lift and want to run a marathon without losing it",
     "You want to stay durable through a big build"
   ],
   "notFor": [
-    "Your first marathon and you don't lift yet: try First Marathon with Runner's Strength 2×"
+    "Your first marathon and you don't lift yet: try First Marathon + Strength"
   ],
   "research": [
     "docs/research/TRAINING_PLAN_RESEARCH.md#34-maintenance-during-the-peak",

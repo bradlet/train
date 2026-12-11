@@ -11,17 +11,18 @@
   "goals": ["durability"],
   "audience": ["mens-health", "womens-health"],
   "prerequisites": [
-    "Running regularly",
+    "Dumbbells, a barbell and a cable machine",
     "Comfortable with bodyweight squats and lunges"
   ],
-  "tagline": "Two short strength sessions that make runners faster and harder to injure.",
-  "summary": "One leg-focused session (single-leg work, a hinge and calves) and one upper-body and core session each week. On its own it repeats as a steady week. Add it to a running plan and it lines up with that plan, easing off at the peak and in the taper, with leg day kept away from key runs.",
+  "tagline": "Two short strength sessions a week to keep runners healthy and help them run faster.",
+  "summary": "One leg session and one upper-body and core session a week. On its own it repeats every week. Add it to a running plan and it fits around that plan, easing off before race day and keeping leg day away from hard runs.",
   "goodFit": [
     "You run and don't lift yet",
     "You want to pair strength with a running plan"
   ],
   "notFor": [
-    "Your goal is maximal strength or size"
+    "You want to get as strong as you can: try Strength Block",
+    "You want to build muscle size: try Upper/Lower Hypertrophy"
   ],
   "research": [
     "docs/research/TRAINING_PLAN_RESEARCH.md#33-strength-makes-endurance-athletes-better",

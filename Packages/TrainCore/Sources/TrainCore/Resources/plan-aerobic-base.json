@@ -13,14 +13,15 @@
   "prerequisites": [
     "Running 4 days a week, about 20 miles"
   ],
-  "tagline": "A steady week that builds the engine between races.",
-  "summary": "Four runs that repeat every week: easy miles, strides, one steady threshold run and a long run. It's mostly easy on purpose. Stay as long as you like, and nudge distances up when it feels routine.",
+  "tagline": "Relaxed miles most days, and one run that asks for more.",
+  "summary": "You run four times a week, with two easy runs, a steady run and a long run. It repeats every week, so stay as long as you like.",
   "goodFit": [
     "You're between races",
-    "You want a sustainable routine"
+    "You want a plan with no end date"
   ],
   "notFor": [
-    "You have a race date: pick a race plan"
+    "You have a race on the calendar: try a Race prep plan",
+    "You want to lift too: try Base Season Hybrid"
   ],
   "research": [
     "docs/research/TRAINING_PLAN_RESEARCH.md#12-intensity-distribution-mostly-easy"

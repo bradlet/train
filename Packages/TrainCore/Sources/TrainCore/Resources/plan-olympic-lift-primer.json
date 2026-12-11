@@ -12,17 +12,18 @@
   "audience": ["mens-health", "womens-health"],
   "prerequisites": [
     "Comfortable front squatting and deadlifting",
-    "Some coaching or video review of the clean and snatch"
+    "Some coaching or video review of the clean and snatch",
+    "A barbell and a sturdy box for box jumps"
   ],
-  "tagline": "Practise the clean and snatch often, light, and fast.",
-  "summary": "Three non-consecutive sessions a week of low-rep Olympic lifts from the hang and the floor, backed by front squats and pulls for strength. The technique work stays light while the strength work climbs slowly. Light weeks 4 and 8.",
+  "tagline": "Practise the clean and snatch often, keeping it light and fast.",
+  "summary": "Three sessions a week with rest days between, mixing low-rep cleans and snatches with squats and deadlifts. The full lifts stay light while your strength work climbs gradually. Weeks 4 and 8 are lighter.",
   "goodFit": [
     "You want explosive power",
     "You're learning the Olympic lifts"
   ],
   "notFor": [
-    "You have no coaching on the lifts yet",
-    "Your goal is muscle size"
+    "You have no coaching on the lifts yet: try Strength Foundations",
+    "Your goal is muscle size: try Upper/Lower Hypertrophy"
   ],
   "research": [
     "docs/research/TRAINING_PLAN_RESEARCH.md#24-olympic-lifting-and-power"

@@ -16,14 +16,14 @@
     "At least one finished marathon"
   ],
   "tagline": "High-mileage marathon training for a time you'll be proud of.",
-  "summary": "Fifty to seventy miles a week with a threshold session, VO₂max intervals that turn into marathon-pace runs, a mid-week medium-long run and a long run of up to 21 miles. The long run stays under a third of the week. Recovery weeks every fourth week and a three-week taper.",
+  "summary": "50 to 70 miles a week, with a threshold run, speed work that turns into marathon-pace runs, and a long run up to 21 miles. Every fourth week is lighter, and the last three weeks taper.",
   "goodFit": [
     "You've run marathons and want to race one",
     "You can handle 6+ runs a week"
   ],
   "notFor": [
     "Your first marathon: try First Marathon",
-    "Under 45 miles a week now"
+    "Under 45 miles a week now: try Marathon Builder"
   ],
   "research": [
     "docs/research/TRAINING_PLAN_RESEARCH.md#11-periodisation-base--build--peak--taper",

@@ -13,10 +13,11 @@
   "audience": ["mens-health", "womens-health"],
   "prerequisites": [
     "Running 3 days a week, about 15 miles",
-    "Lifting 2–3 days a week"
+    "Lifting 2–3 days a week",
+    "Gym access with barbells and machines"
   ],
-  "tagline": "A faster 10K and more muscle, without one stealing from the other.",
-  "summary": "Four runs and three lift days, built for size at moderate reps. Lower body comes after Tuesday's intervals and again on Friday, upper body mid-week. Running stays mostly easy so the lifting can grow. Strength eases off in the final weeks, and light weeks line up across both.",
+  "tagline": "Build muscle and run a faster 10K.",
+  "summary": "Four runs and three lift days a week, with the lifting aimed at muscle size. Legs come after Tuesday's intervals and again on Friday, with upper body on Wednesday. Most runs are easy, so you keep energy for lifting and building muscle.",
   "goodFit": [
     "You want to look and run better",
     "You like lifting more than running, but want a 10K"

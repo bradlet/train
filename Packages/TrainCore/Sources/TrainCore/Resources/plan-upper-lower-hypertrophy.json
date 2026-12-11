@@ -12,13 +12,13 @@
   "audience": ["mens-health", "womens-health"],
   "prerequisites": [
     "A year of consistent lifting",
-    "Training 4 days a week"
+    "A full gym with barbell, trap bar, leg press and cables"
   ],
-  "tagline": "Build muscle with an upper/lower split that hits everything twice.",
-  "summary": "Four sessions a week, each region twice, at moderate reps taken close to failure. Reps climb across each three-week wave, then the weight steps up. Lighter weeks 4 and 8 let you recover and grow.",
+  "tagline": "Build muscle with two upper-body and two lower-body days a week.",
+  "summary": "Four sessions a week train your upper and lower body twice each, with hard sets of 6 to 12 reps. Reps climb for three weeks, then the weight goes up. Weeks 4 and 8 drop a set and keep the weight, so you can recover.",
   "goodFit": [
-    "Your goal is muscle size",
-    "You can lift four days a week"
+    "Lifting Monday, Tuesday, Thursday and Friday suits your week",
+    "You want arm, shoulder and calf work"
   ],
   "notFor": [
     "You want maximal strength: try Strength Block",

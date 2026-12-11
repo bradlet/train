@@ -12,6 +12,17 @@ import Testing
 
 struct BundledPlanCatalogTests {
 
+    /// Counts sentences by their closing `.`, `!` or `?` followed by a space or
+    /// the end, so a decimal like "2.5" isn't split.
+    static func sentenceCount(_ text: String) -> Int {
+        text.matches(of: try! Regex(#"[.!?](\s|$)"#)).count
+    }
+
+    @Test func sentenceCountIgnoresDecimals() {
+        #expect(Self.sentenceCount("Run 2.5 miles. Then rest!") == 2)
+        #expect(Self.sentenceCount("") == 0)
+    }
+
     @Test func everyCategoryShipsSeveralPlansAcrossLevels() {
         let presets = PlanCatalog.bundled
         #expect(presets.count >= 15)
@@ -112,6 +123,7 @@ struct BundledPlanCatalogTests {
     @Test func everyPresetHasPromoCopyAndSources() {
         for preset in PlanCatalog.bundled {
             #expect(!preset.goodFit.isEmpty && !preset.notFor.isEmpty, "\(preset.id)")
+            #expect(Self.sentenceCount(preset.summary) <= 3, "\(preset.id): a summary is at most three sentences")
             #expect(!(preset.sources ?? []).isEmpty, "\(preset.id) cites what it builds on")
             #expect((preset.research ?? []).allSatisfy { $0.hasPrefix("docs/research/") }, "\(preset.id)")
         }

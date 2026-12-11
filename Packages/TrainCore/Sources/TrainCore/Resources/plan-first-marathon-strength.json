@@ -3,7 +3,7 @@
   "version": 1,
   "id": "first-marathon-strength",
   "name": "First Marathon + Strength",
-  "persona": "First-time marathoners who want to keep two short lift days for durability while they build to the finish.",
+  "persona": "First-time marathoners who want to keep lifting a little while they build to the finish.",
   "disciplines": [
     "cardio",
     "strength"
@@ -14,10 +14,10 @@
   "prerequisites": [
     "Running 4 days a week, about 20 miles",
     "A long run of 8 miles",
-    "Comfortable with bodyweight and dumbbell basics"
+    "A gym with free weights, a cable and a calf machine"
   ],
   "tagline": "Your first marathon, with the strength to stay healthy through it.",
-  "summary": "The same four runs a week as First Marathon, plus two short lift days: a lower-body day midweek, away from the key runs, and an upper-body and core day. Strength holds steady at the peak, eases to one light session in the taper, and race week keeps only a short primer.",
+  "summary": "The four weekly runs of First Marathon, plus two short lift days. Leg day sits midweek, away from the long run, and the other day works upper body and core. Strength eases off as race day nears.",
   "goodFit": [
     "Your first marathon and you want to keep lifting",
     "You've been told to strength train to stay injury-free"
