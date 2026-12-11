@@ -39,7 +39,7 @@ struct PlanDetailView: View {
     @Environment(\.dismiss) private var dismiss
 
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.weekStartDay) private var weekStartDay
+    @Environment(\.weekStartDay) private var settingsWeekStart
     @Environment(\.keyDayStrategy) private var keyDayStrategy
     @Environment(\.useMetricUnits) private var useMetricUnits
 
@@ -55,6 +55,17 @@ struct PlanDetailView: View {
     @State private var backup: CustomPlan?
     /// The pending confirmation's message, when one is showing.
     @State private var confirmation: String?
+    /// The plan's suggested settings that differ from the athlete's, while
+    /// the sheet asking about them shows (#46).
+    @State private var suggestedChanges: [PlanPreferenceChange]?
+    /// The suggested settings the athlete accepted, applied with the plan.
+    @State private var acceptedChanges: [PlanPreferenceChange] = []
+
+    /// The week start the plan is laid out with: an accepted suggestion
+    /// wins, so the preview, backup and plan all use it.
+    private var weekStartDay: Int {
+        PlanPreferenceDiff.weekStart(in: acceptedChanges) ?? settingsWeekStart
+    }
     /// The plan being edited (a fresh duplicate, or this custom plan).
     @State private var editing: CustomPlan?
     @State private var confirmDelete = false
@@ -132,6 +143,13 @@ struct PlanDetailView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("A plan you've already applied keeps running.")
+        }
+        .sheet(isPresented: Binding(get: { suggestedChanges != nil }, set: { if !$0 { suggestedChanges = nil } })) {
+            PlanPreferencesSheet(
+                changes: suggestedChanges ?? [],
+                onApplyWith: { continueApply(accepting: suggestedChanges ?? []) },
+                onApplyWithout: { continueApply(accepting: []) }
+            )
         }
         .sheet(item: $editing) { plan in
             CustomPlanEditorView(plan: plan)
@@ -458,7 +476,7 @@ struct PlanDetailView: View {
                     .accessibilityIdentifier("plans.done")
             } else {
                 Button {
-                    requestApply(layout)
+                    startApply(layout)
                 } label: {
                     Text(isBackup ? "Restore Schedule" : "Apply Plan").frame(maxWidth: .infinity)
                 }
@@ -486,6 +504,28 @@ struct PlanDetailView: View {
     /// cardio plan only touches strength.
     private var disciplines: Set<PlanDiscipline> {
         parent != nil ? [.strength] : Set(preset.disciplines)
+    }
+
+    /// Asks about the plan's suggested settings first, when any differ from
+    /// the athlete's (#46); otherwise goes straight on.
+    private func startApply(_ layout: PlanLayout) {
+        acceptedChanges = []
+        let changes = isBackup ? [] : PlanPreferenceDiff.changes(preset.preferences, in: modelContext) { id in
+            MuscleBalance.bundledLibraryByID[id]?.name ?? id
+        }
+        if changes.isEmpty {
+            requestApply(layout)
+        } else {
+            suggestedChanges = changes
+        }
+    }
+
+    /// Carries on after the settings sheet: with the suggestions (laid out
+    /// with their week start) or without.
+    private func continueApply(accepting changes: [PlanPreferenceChange]) {
+        suggestedChanges = nil
+        acceptedChanges = changes
+        requestApply(layout)
     }
 
     /// Applies (or restores) straight away when nothing would be replaced;
@@ -516,6 +556,9 @@ struct PlanDetailView: View {
             return
         }
         do {
+            // Accepted settings change with the plan, before it's laid
+            // out, so its walks (say) count from the start.
+            PlanPreferenceDiff.applySettings(acceptedChanges, in: modelContext)
             let outcome: PlanApplyOutcome
             if let parent {
                 outcome = try PlanApplier.attach(preset, to: parent, firstWeekday: weekStartDay, strategy: keyDayStrategy,
@@ -523,6 +566,7 @@ struct PlanDetailView: View {
             } else {
                 outcome = try PlanApplier.apply(preset, parameters: parameters, in: modelContext, useMetricUnits: useMetricUnits)
             }
+            PlanPreferenceDiff.applyLifts(acceptedChanges, in: modelContext)
             withAnimation { backup = made; applied = outcome }
         } catch {
             // ScheduleSwap stopped any plan in these tracks; nothing else

@@ -189,6 +189,23 @@ final class TrainingPlansUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["optionalTag"].firstMatch.waitForExistence(timeout: 5), "Sunday's core cards say Optional")
     }
 
+    /// Suggested settings (#46): Postpartum Return I suggests counting
+    /// walks; Apply shows only that difference, and applying with it
+    /// finishes the apply.
+    @MainActor
+    func testApplyOffersAPlansSuggestedSettings() {
+        let app = launch()
+        openPlan("postpartum-return-1", in: app)
+        app.buttons["plans.apply"].tap()
+        let change = app.descendants(matching: .any)["planPrefs.change"].firstMatch
+        XCTAssertTrue(change.waitForExistence(timeout: 5), "the plan's differing setting is shown")
+        XCTAssertTrue(change.label.contains("Walk counts toward training"), change.label)
+        app.buttons["planPrefs.applyWith"].tap()
+        let confirm = app.buttons["plans.confirmApply"].firstMatch
+        if confirm.waitForExistence(timeout: 2) { confirm.tap() }
+        XCTAssertTrue(app.staticTexts["plans.applied"].waitForExistence(timeout: 5))
+    }
+
     /// Replace a plan card's lift: the card keeps its plan slot (sets × reps) under the new name.
     @MainActor
     func testReplaceAPlanCardsLift() {
