@@ -103,7 +103,8 @@ public enum PlannedDayLogger {
             let goal = target.liftKey == slot.liftKey
                 ? StrengthTargets.weekTarget(for: slot, metric: metric, useMetricUnits: useMetricUnits, planWeek: planWeek)
                 : nil
-            let prefill = StrengthPrefill.make(metric: metric, lift: lift, records: history, target: goal, planned: PlannedVolume.of(slot, planWeek: planWeek))
+            let prefill = StrengthPrefill.make(metric: metric, lift: lift, records: history, target: goal, planned: PlannedVolume.of(slot, planWeek: planWeek),
+                                               freshBaseline: slot.awaitsBaseline)
             let made = StrengthRecord(
                 liftKey: target.liftKey,
                 slotID: slot.id,
@@ -173,6 +174,7 @@ public enum PlannedDayLogger {
             }
             context.insert(record)
             StrengthLiftRegistry.rememberDefaults(after: record, in: context)
+            StrengthBaseline.adopt(after: record, in: context)
         }
         return PlannedDayLogResult(
             recordIDs: made.map(\.id),

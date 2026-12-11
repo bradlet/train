@@ -42,19 +42,22 @@ public struct StrengthPrefill: Equatable {
     ///     and the planned sets seed the sets.
     ///   - ignoringLight: Leave out light sessions (seeding a plan's
     ///     target, which a light day would understate).
+    ///   - freshBaseline: The card waits for a fresh baseline (#47): old
+    ///     sessions never prefill the value (the measurement still does).
     public static func make(
         metric: LiftMetric,
         lift: StrengthLift?,
         records: [StrengthRecord],
         target: Double? = nil,
         planned: PlannedVolume = .none,
-        ignoringLight: Bool = false
+        ignoringLight: Bool = false,
+        freshBaseline: Bool = false
     ) -> StrengthPrefill {
         let newestFirst = records.filter { !ignoringLight || !$0.isLight }.sorted { $0.date > $1.date }
         let measurement = lift?.defaultMeasurement
             ?? newestFirst.first(where: { $0.measurement != nil })?.measurement
             ?? .starting
-        let valued = newestFirst.filter { $0.metric == metric && $0.value != nil }
+        let valued = freshBaseline ? [] : newestFirst.filter { $0.metric == metric && $0.value != nil }
         let match = metric.usesMeasurement
             ? valued.first(where: { $0.measurement == measurement }) ?? valued.first
             : valued.first
@@ -97,7 +100,8 @@ public struct StrengthPrefill: Equatable {
         slotTarget: Double? = nil,
         metricOverride: LiftMetric? = nil,
         planned: PlannedVolume = .none,
-        ignoringLight: Bool = false
+        ignoringLight: Bool = false,
+        freshBaseline: Bool = false
     ) -> (metric: LiftMetric, prefill: StrengthPrefill) {
         let key = target.liftKey
         let lifts = (try? context.fetch(FetchDescriptor<StrengthLift>(predicate: #Predicate { $0.liftKey == key }))) ?? []
@@ -105,7 +109,7 @@ public struct StrengthPrefill: Equatable {
         let lift = StrengthLiftRegistry.lift(forKey: key, in: lifts)
         let metric = metricOverride ?? lift?.primaryMetric ?? target.defaultMetric
         return (metric, make(metric: metric, lift: lift, records: records, target: slotTarget, planned: planned,
-                             ignoringLight: ignoringLight))
+                             ignoringLight: ignoringLight, freshBaseline: freshBaseline))
     }
 
     /// Creates a value from each stored property (the memberwise initializer,

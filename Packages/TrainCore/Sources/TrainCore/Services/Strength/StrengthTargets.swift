@@ -216,6 +216,7 @@ public enum StrengthTargetEditor {
     ///   - context: The context to log into.
     ///   - now: When it changed.
     public static func setTarget(_ value: Double?, on card: StrengthExercise, metric: LiftMetric, in context: ModelContext, now: Date = Date()) {
+        if value != nil { card.awaitsBaseline = false }
         guard card.targetValue != value else { return }
         card.targetValue = value
         card.nudgeSnoozedUntil = nil

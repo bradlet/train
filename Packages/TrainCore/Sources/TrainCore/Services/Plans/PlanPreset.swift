@@ -484,6 +484,10 @@ public struct PlanPreset: Codable, Equatable, Identifiable {
     /// Settings the plan suggests (#46), offered on apply only where they
     /// differ from the athlete's. Importing a plan never applies them.
     public var preferences: PlanPreferences?
+    /// Whether targets start fresh (#47): Apply seeds none from the
+    /// athlete's history (stale after a break), and each lift's first full
+    /// session in the plan sets its target.
+    public var freshStart: Bool?
     /// What the plan is for (the library's goal picker). Required on bundled
     /// presets; `.race` exactly when race-anchored. `nil` on older snapshots
     /// and on custom plans that never chose one.
@@ -624,8 +628,10 @@ public struct PlanPreset: Codable, Equatable, Identifiable {
         goals: [PlanGoal]? = nil,
         audience: [PlanAudience]? = nil,
         extraEquipment: [PlanEquipment]? = nil,
-        preferences: PlanPreferences? = nil
+        preferences: PlanPreferences? = nil,
+        freshStart: Bool? = nil
     ) {
+        self.freshStart = freshStart
         self.preferences = preferences
         self.schemaVersion = schemaVersion
         self.id = id

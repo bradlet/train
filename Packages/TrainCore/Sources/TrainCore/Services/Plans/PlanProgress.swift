@@ -631,6 +631,15 @@ public enum PlanTransitions {
             let runsFirst = item?.runs(inPhase: firstPhase) ?? true
             if !runsFirst { parkedAgain += 1 } else if card.isOffloaded { backToWeek += 1 }
             guard !card.isGroup else { continue }
+            if preset.freshStart == true {
+                // A fresh start clears the target; the first session sets it.
+                let metric = StrengthLiftRegistry.metric(for: card, in: context)
+                let current = shown?.prescription(for: card, metric: metric, useMetricUnits: useMetricUnits)?.target ?? card.targetValue
+                if let current {
+                    changes.append(.init(name: card.name, text: "\(metric.formatted(current, metric: useMetricUnits)) → set by your first session"))
+                }
+                continue
+            }
             let resolved = StrengthPrefill.resolve(for: card, in: context, ignoringLight: true)
             guard let value = resolved.prefill.value else { continue }
             let new = StrengthPlanWeek.baseTarget(asking: value, for: card, preset: preset, week: 0,

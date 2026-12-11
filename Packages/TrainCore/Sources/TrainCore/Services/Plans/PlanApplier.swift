@@ -222,8 +222,16 @@ public enum PlanApplier {
             guard let proposed = byID[card.planItemID ?? ""], let target = proposed.target else { continue }
             StrengthTargetEditor.setTarget(target, on: card, metric: proposed.metric, in: context, now: now)
         }
-        seedTargets(inserted.inserted, preset: preset, week: plan.joinedWeek, useMetricUnits: useMetricUnits, in: context, now: now)
-        seedTargets(reused, preset: preset, week: plan.joinedWeek, useMetricUnits: useMetricUnits, replacing: true, in: context, now: now)
+        if preset.freshStart == true {
+            // After a break, old records are stale: each lift's first full
+            // session in the plan sets its target instead (#47).
+            for card in inserted.inserted + reused + adopted where !card.isGroup {
+                StrengthBaseline.awaitFirstSession(card, in: context, now: now)
+            }
+        } else {
+            seedTargets(inserted.inserted, preset: preset, week: plan.joinedWeek, useMetricUnits: useMetricUnits, in: context, now: now)
+            seedTargets(reused, preset: preset, week: plan.joinedWeek, useMetricUnits: useMetricUnits, replacing: true, in: context, now: now)
+        }
         // Lifts from a later phase start in the offloaded section, even when
         // the plan starts in the future (placed for its first week).
         if preset.hasPhaseChanges {

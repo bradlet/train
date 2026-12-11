@@ -117,6 +117,10 @@ public enum PlanCardReplacer {
         in context: ModelContext,
         now: Date
     ) {
+        if planWeek.preset.freshStart == true, !card.isGroup {
+            StrengthBaseline.awaitFirstSession(card, in: context, now: now)
+            return
+        }
         let resolved = StrengthPrefill.resolve(for: card, in: context, ignoringLight: true)
         guard !card.isGroup, let value = resolved.prefill.value,
               planWeek.preset.strength?.base.contains(where: { $0.id == card.planItemID }) == true
