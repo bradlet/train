@@ -33,6 +33,7 @@ wins, so update the sheet.
 | `phases` | `[{name, weeks: [from, to]}]`, 1-based, inclusive, contiguous, covering every week. Names: `base`, `build`, `peak`, `taper`, `race`, `steady`. |
 | `lightWeeks` | 1-based weeks. **Fixed plans only**: a steady plan can't have light weeks or a progressive ladder. On a light week strength drops one set and keeps the target weight. |
 | `sessionCapMinutes` | Optional lift-day budget. H13 checks it against the lift-time estimate. |
+| `preferences` | Optional settings the plan suggests (#46): `training` (type → counts toward training), `keyWorkouts` (type → key by default), `weekStartDay` (1 = Sunday), `liftTraining` (library lift id → counts). Apply shows only the ones that differ and the athlete confirms. Use it instead of copy that sends people to Settings. |
 | `cardio.weeks` | `[{week, sessions: [...]}]`, numbered 1…lengthWeeks (steady: 1…n, cycled). |
 | `strength` | `{base: [...], phaseRules?: {phaseName: rule}}`. |
 
@@ -50,7 +51,7 @@ deciding whether to pick the plan, reading once on a phone. The `plan-copy-score
 - **How-to detail belongs in session and strength `notes`**, not the promo copy: superset pairings,
   readiness checks, how to pick a weight. The notes are shown with the sessions.
 - **Copy never covers for a missing app feature.** If the copy has to explain something the app
-  can't express (a gated session, a settings detour), cut it and raise a phase 7 follow-up issue that lists every preset
+  can't express (e.g. a gated session), cut it and raise a phase 7 follow-up issue that lists every preset
   that would use the feature. Don't keep it in another field.
 - **Plain words.** No jargon (Daniels, antagonist, threshold, VO₂max, posterior chain), no colon
   splices, no "Tip:", no parenthetical asides, no em dashes, no marketing lines. The one allowed colon
