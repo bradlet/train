@@ -125,6 +125,7 @@ classDiagram
 
    Presets choose these for you, and most users never open this.
 3. **Edit scope**, borrowed from recurring calendar events. Editing a card in a program asks once: **This week only · This and later weeks · Whole plan**. The default is "this and later". The answer decides between an override and a base-week or rule edit.
+   - **Cardio (2026-12-11, #50):** "This and later" and "Whole plan" also write the change into the applied plan's own snapshot (`TrainingPlan.carryCardioEdit`), the way Replace Lift does for strength. A steady plan's top-up weeks and Run It Again then keep the edit. A day move inside the week moves the snapshot session too. The bundled preset never changes.
 4. **When life happens**, a missed or partial week is detected when the next week starts. A single non-blocking banner offers:
    - **Repeat the week**, which shifts the remaining plan out by a week. This is the default for strength.
    - **Carry on**, which keeps the dates. This is the default when the plan is anchored to a race.
