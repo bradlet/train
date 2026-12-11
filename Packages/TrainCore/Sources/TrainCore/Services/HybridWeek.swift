@@ -127,11 +127,12 @@ public enum HybridWeek {
             return HybridDay(
                 weekday: weekday,
                 date: date,
-                cardioCount: sessions.count,
+                // Optional work (#44) counts only once it's done.
+                cardioCount: sessions.filter(\.isRequired).count,
                 cardioDone: sessions.filter(\.isCompleted).count,
                 miles: sessions.reduce(0) { $0 + ($1.workout?.distanceMiles ?? $1.distanceMiles) },
                 hasKey: sessions.contains(where: \.isKeyWorkout),
-                liftCount: lane.count,
+                liftCount: lane.filter { !$0.isOptional || doneSlots[$0.id] != nil }.count,
                 liftDone: lane.filter { doneSlots[$0.id] != nil }.count,
                 liftLoad: loads[weekday]
             )

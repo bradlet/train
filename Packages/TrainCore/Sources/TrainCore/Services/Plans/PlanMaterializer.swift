@@ -64,6 +64,8 @@ public struct ProposedSession: Equatable, Identifiable {
     public let durationSeconds: Int
     public let isKey: Bool
     public let notes: String
+    /// Whether the preset marks it optional (#44).
+    public let isOptional: Bool
 
     /// Creates a value from each stored property (the memberwise initializer,
     /// made public for the app).
@@ -77,8 +79,10 @@ public struct ProposedSession: Equatable, Identifiable {
         distanceMiles: Double,
         durationSeconds: Int,
         isKey: Bool,
-        notes: String
+        notes: String,
+        isOptional: Bool = false
     ) {
+        self.isOptional = isOptional
         self.id = id
         self.week = week
         self.dayOffset = dayOffset
@@ -109,6 +113,8 @@ public struct ProposedCard: Equatable, Identifiable {
     public let target: Double?
     /// Card notes.
     public let notes: String
+    /// Whether the preset marks it optional (#44).
+    public let isOptional: Bool
 
     /// Creates a value from each stored property (the memberwise initializer,
     /// made public for the app).
@@ -123,8 +129,10 @@ public struct ProposedCard: Equatable, Identifiable {
         sets: Int?,
         reps: Int?,
         target: Double? = nil,
-        notes: String = ""
+        notes: String = "",
+        isOptional: Bool = false
     ) {
+        self.isOptional = isOptional
         self.target = target
         self.notes = notes
         self.id = id
@@ -256,7 +264,8 @@ public enum PlanMaterializer {
                     distanceMiles: (session.distance ?? 0) * preset.milesPerUnit,
                     durationSeconds: Int(((session.duration ?? 0) * 60).rounded()),
                     isKey: session.key ?? false,
-                    notes: session.notes ?? ""
+                    notes: session.notes ?? "",
+                    isOptional: session.optional ?? false
                 )
             }
         }
@@ -287,7 +296,8 @@ public enum PlanMaterializer {
                 sets: item.sets,
                 reps: item.reps,
                 target: item.target,
-                notes: item.notes ?? ""
+                notes: item.notes ?? "",
+                isOptional: item.optional ?? false
             )
         }
     }

@@ -188,6 +188,7 @@ public enum PlanApplier {
             } else if let own = adoptable(proposed, in: all, excluding: adopted) {
                 own.planID = plan.id
                 own.planItemID = proposed.id
+                own.isOptional = proposed.isOptional
                 if own.plannedSets == nil || own.plannedReps == nil {
                     own.plannedSets = proposed.sets
                     own.plannedReps = proposed.reps
@@ -208,6 +209,7 @@ public enum PlanApplier {
                 groupID: proposed.groupID
             )
             card.notes = proposed.notes
+            card.isOptional = proposed.isOptional
             card.planID = plan.id
             card.planItemID = proposed.id
             return card
@@ -304,6 +306,7 @@ public enum PlanApplier {
             exercise.planID = plan.id
             exercise.planWeekIndex = session.week
             exercise.planDayOffset = session.dayOffset
+            exercise.isOptional = session.isOptional
             context.insert(exercise)
             return exercise
         }

@@ -22,11 +22,11 @@ struct SchemaPinTests {
     static let pinned: [String: [String]] = [
         "AppConfiguration": ["googleSheetsSpreadsheetID", "googleSheetsSyncEnabled", "keyDayStrategyRaw", "keyWorkoutTypesRaw", "pinnedWeekdaysRaw", "trainingExcludedTypesRaw", "useMetricUnits", "weekStartDay"],
         "CustomPlan": ["anchorDate", "createdAt", "id", "kindRaw", "name", "sourcePresetID", "specData", "updatedAt"],
-        "Exercise": ["countsTowardMileage", "date", "distanceMiles", "durationSeconds", "id", "importBatchID", "isKeyWorkout", "name", "notes", "planDayOffset", "planID", "planWeekIndex", "seriesID", "type", "workoutData"],
+        "Exercise": ["countsTowardMileage", "date", "distanceMiles", "durationSeconds", "id", "importBatchID", "isKeyWorkout", "isOptional", "name", "notes", "planDayOffset", "planID", "planWeekIndex", "seriesID", "type", "workoutData"],
         "FavoriteWorkout": ["countsTowardMileage", "createdAt", "distanceMiles", "durationSeconds", "id", "isKeyWorkout", "name", "sortOrder", "type"],
         "ImportBatch": ["cardioCount", "date", "duplicateCount", "id", "sourceRaw", "strengthCount"],
         "PlanWeekOverride": ["id", "itemID", "planID", "reps", "sets", "skipped", "target", "weekIndex"],
-        "StrengthExercise": ["groupID", "id", "isOffloaded", "libraryExerciseID", "muscleGroupRaw", "name", "notes", "nudgeSnoozedUntil", "planID", "planItemID", "planPhaseIndex", "plannedReps", "plannedSets", "sortOrder", "targetValue", "weekdayIndex"],
+        "StrengthExercise": ["groupID", "id", "isOffloaded", "isOptional", "libraryExerciseID", "muscleGroupRaw", "name", "notes", "nudgeSnoozedUntil", "planID", "planItemID", "planPhaseIndex", "plannedReps", "plannedSets", "sortOrder", "targetValue", "weekdayIndex"],
         "StrengthLift": ["countsTowardTraining", "createdAt", "defaultMeasurementRaw", "libraryExerciseID", "liftKey", "muscleGroupRaw", "name", "primaryMetricRaw"],
         "StrengthRecord": ["date", "externalID", "id", "importBatchID", "isLight", "liftKey", "measurementRaw", "metricRaw", "notes", "planID", "planWeekIndex", "sets", "slotID", "value"],
         "StrengthTargetChange": ["date", "id", "liftKey", "metricRaw", "slotID", "value"],

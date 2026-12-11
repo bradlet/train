@@ -183,7 +183,7 @@ public enum MissedWeekDetector {
         now: Date
     ) -> MissedPlanWeek? {
         guard let week = previousWeek(calendar: calendar, now: now), week >= firstWeek else { return nil }
-        let weekSessions = sessions.filter { $0.planID == planID && $0.planWeekIndex == week }
+        let weekSessions = sessions.filter { $0.planID == planID && $0.planWeekIndex == week && $0.isRequired }
         var planned = weekSessions.count
         var done = weekSessions.filter(\.isCompleted).count
         if let preset {
@@ -191,8 +191,10 @@ public enum MissedWeekDetector {
             let context = StrengthPlanWeek(planID: planID, preset: preset, week: week, lengthWeeks: calendar.lengthWeeks)
             let active = planCards.filter { context.prescription(for: $0, metric: .weight, lowerBody: false, useMetricUnits: false).map { !$0.skipped && !$0.isOutOfPhase } ?? true }
             let logged = Set(records.filter { $0.planID == planID && $0.planWeekIndex == week }.compactMap(\.slotID))
-            planned += active.count
-            done += active.filter { logged.contains($0.id) }.count
+            // Optional lifts (#44) count only once they're done.
+            let required = active.filter { !$0.isOptional || logged.contains($0.id) }
+            planned += required.count
+            done += required.filter { logged.contains($0.id) }.count
         }
         guard planned > 0, Double(done) / Double(planned) < threshold else { return nil }
         return MissedPlanWeek(planID: planID, week: week, planned: planned, done: done)
@@ -244,6 +246,7 @@ public struct PlanSessionFields: Equatable {
     public var notes: String
     public var isKeyWorkout: Bool
     public var countsTowardTraining: Bool
+    public var isOptional: Bool
 
     /// The fields of an exercise.
     public init(_ exercise: Exercise) {
@@ -254,10 +257,12 @@ public struct PlanSessionFields: Equatable {
         notes = exercise.notes
         isKeyWorkout = exercise.isKeyWorkout
         countsTowardTraining = exercise.countsTowardTraining
+        isOptional = exercise.isOptional
     }
 
     /// Memberwise.
-    public init(name: String, type: ExerciseType, distanceMiles: Double, durationSeconds: Int, notes: String, isKeyWorkout: Bool, countsTowardTraining: Bool) {
+    public init(name: String, type: ExerciseType, distanceMiles: Double, durationSeconds: Int, notes: String, isKeyWorkout: Bool, countsTowardTraining: Bool, isOptional: Bool = false) {
+        self.isOptional = isOptional
         self.name = name
         self.type = type
         self.distanceMiles = distanceMiles
@@ -301,6 +306,7 @@ public enum PlanSessionEditor {
             if after.notes != before.notes { sibling.notes = after.notes }
             if after.isKeyWorkout != before.isKeyWorkout { sibling.isKeyWorkout = after.isKeyWorkout }
             if after.countsTowardTraining != before.countsTowardTraining { sibling.countsTowardTraining = after.countsTowardTraining }
+            if after.isOptional != before.isOptional { sibling.isOptional = after.isOptional }
             if after.distanceMiles != before.distanceMiles {
                 sibling.distanceMiles = before.distanceMiles > 0
                     ? sibling.distanceMiles * after.distanceMiles / before.distanceMiles
@@ -662,7 +668,7 @@ public enum PlanTransitions {
         return PlanStopSummary(
             planName: plan.name,
             upcomingSessions: unrecorded.filter { $0.date >= today }.count,
-            missedSessions: unrecorded.filter { $0.date < today }.count,
+            missedSessions: unrecorded.filter { $0.date < today && !$0.isOptional }.count,
             parkedLifts: cards(of: plan, in: context).filter { PlanPhaseBoard.isParked($0, planWeek: planWeek) }.count,
             hasLifts: !cards(of: plan, in: context).isEmpty
         )

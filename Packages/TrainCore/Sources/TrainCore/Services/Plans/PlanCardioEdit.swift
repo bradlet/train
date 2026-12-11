@@ -43,6 +43,7 @@ extension PlanPreset {
         if after.type != before.type { session.type = after.type.rawValue }
         if after.notes != before.notes { session.notes = after.notes.isEmpty ? nil : after.notes }
         if after.isKeyWorkout != before.isKeyWorkout { session.key = after.isKeyWorkout }
+        if after.isOptional != before.isOptional { session.optional = after.isOptional ? true : nil }
         if after.distanceMiles != before.distanceMiles {
             let scaled = before.distanceMiles > 0
                 ? (session.distance ?? 0) * after.distanceMiles / before.distanceMiles

@@ -20,8 +20,10 @@ public enum WeekMileage {
     ///   - exercises: The exercises scheduled for the week.
     ///   - includeNonTracked: When true, exercises with
     ///     `countsTowardTraining == false` are included in the total.
+    /// Optional sessions (#44) count only once recorded.
     public static func planned(_ exercises: [Exercise], includeNonTracked: Bool = false) -> Double {
         exercises
+            .filter(\.isRequired)
             .filter { includeNonTracked || $0.countsTowardTraining }
             .reduce(0) { $0 + $1.distanceMiles }
     }

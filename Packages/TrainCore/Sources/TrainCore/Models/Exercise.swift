@@ -50,6 +50,15 @@ public final class Exercise {
     /// hints read only this flag.
     public var isKeyWorkout: Bool = false
 
+    /// Whether this session is optional (#44): until it's recorded it's
+    /// left out of what the week asks for, so skipping it is never missing
+    /// the plan. A plan sets it; the athlete can change it.
+    public var isOptional: Bool = false
+
+    /// Whether the session counts toward what its week asks for: anything
+    /// recorded does, and anything not optional (#44).
+    public var isRequired: Bool { !isOptional || isCompleted }
+
     /// The import that created this exercise (#21), so "Undo last import"
     /// can remove exactly that batch. `nil` for anything entered in the app.
     public var importBatchID: UUID? = nil

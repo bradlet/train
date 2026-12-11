@@ -211,6 +211,8 @@ public struct PresetCardioSession: Codable, Equatable {
     public var key: Bool?
     /// What to do, e.g. "6 × 800 m at 5K effort, 400 m jog".
     public var notes: String?
+    /// Whether the session is optional (#44): skipping it is never missing the plan.
+    public var optional: Bool?
 
     /// Creates a value from each stored property (the memberwise initializer,
     /// made public for the app).
@@ -221,7 +223,8 @@ public struct PresetCardioSession: Codable, Equatable {
         distance: Double? = nil,
         duration: Double? = nil,
         key: Bool? = nil,
-        notes: String? = nil
+        notes: String? = nil,
+        optional: Bool? = nil
     ) {
         self.day = day
         self.type = type
@@ -230,6 +233,7 @@ public struct PresetCardioSession: Codable, Equatable {
         self.duration = duration
         self.key = key
         self.notes = notes
+        self.optional = optional
     }
 }
 
@@ -345,6 +349,8 @@ public struct PresetStrengthItem: Codable, Equatable {
     /// Custom plans only: different sets × reps in some phases. A phase
     /// never changes the target (presets never invent weights).
     public var phaseChanges: [PresetPhaseChange]?
+    /// Whether the lift is optional (#44): skipping it is never missing the plan.
+    public var optional: Bool?
 
     /// Whether the lift runs in a phase (by index); `nil` phase = yes.
     public func runs(inPhase phase: Int?) -> Bool {
@@ -375,8 +381,10 @@ public struct PresetStrengthItem: Codable, Equatable {
         metric: LiftMetric? = nil,
         target: Double? = nil,
         phases: [Int]? = nil,
-        phaseChanges: [PresetPhaseChange]? = nil
+        phaseChanges: [PresetPhaseChange]? = nil,
+        optional: Bool? = nil
     ) {
+        self.optional = optional
         self.id = id
         self.day = day
         self.lift = lift
@@ -559,11 +567,21 @@ public struct PlanPreset: Codable, Equatable, Identifiable {
         cardioSessions(forWeek: week).reduce(0) { $0 + ($1.distance == nil ? ($1.duration ?? 0) : 0) }
     }
 
-    /// Sessions per week, for library cards: the maximum across weeks.
+    /// Required sessions per week, for library cards: the maximum across
+    /// weeks. Optional ones (#44) are counted by `optionalPerWeek`.
     public var sessionsPerWeek: (cardio: Int, strengthDays: Int) {
-        let cardioCount = (cardio?.weeks ?? []).map(\.sessions.count).max() ?? 0
-        let strengthDays = Set((strength?.base ?? []).map(\.day)).count
+        let cardioCount = (cardio?.weeks ?? []).map { $0.sessions.filter { $0.optional != true }.count }.max() ?? 0
+        let strengthDays = Set((strength?.base ?? []).filter { $0.optional != true }.map(\.day)).count
         return (cardioCount, strengthDays)
+    }
+
+    /// Optional sessions per week (#44): the most optional cardio sessions
+    /// in a week, plus lift days with only optional lifts.
+    public var optionalPerWeek: Int {
+        let cardioCount = (cardio?.weeks ?? []).map { $0.sessions.filter { $0.optional == true }.count }.max() ?? 0
+        let base = strength?.base ?? []
+        let requiredDays = Set(base.filter { $0.optional != true }.map(\.day))
+        return cardioCount + Set(base.filter { $0.optional == true }.map(\.day)).subtracting(requiredDays).count
     }
 
     /// The strength rule for a phase. Missing means full, except that a

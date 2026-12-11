@@ -214,7 +214,8 @@ public enum ScheduleBackup {
                     distance: session.distanceMiles > 0 ? session.distanceMiles : nil,
                     duration: session.durationSeconds > 0 ? Double(session.durationSeconds) / 60 : nil,
                     key: session.isKeyWorkout ? true : nil,
-                    notes: session.notes.isEmpty ? nil : session.notes
+                    notes: session.notes.isEmpty ? nil : session.notes,
+                    optional: session.isOptional ? true : nil
                 ))
             }
             lengthWeeks = max((weeks.keys.max() ?? 0) + 1, requestedWeeks ?? 0)
@@ -235,7 +236,8 @@ public enum ScheduleBackup {
                     name: card.name,
                     muscleGroup: card.muscleGroup.rawValue,
                     metric: card.isGroup ? nil : metric(card),
-                    target: card.isGroup ? nil : card.targetValue
+                    target: card.isGroup ? nil : card.targetValue,
+                    optional: card.isOptional ? true : nil
                 )
             })
         }

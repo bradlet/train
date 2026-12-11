@@ -54,6 +54,9 @@ public final class StrengthExercise {
     public var targetValue: Double? = nil
     /// "Not yet" on a target nudge hides it until this date.
     public var nudgeSnoozedUntil: Date? = nil
+    /// Whether this card is optional (#44): until it's recorded this week
+    /// it's left out of what the week asks for (never "still to do").
+    public var isOptional: Bool = false
     /// The applied `TrainingPlan` this card came from (#33), or `nil` for
     /// a card the athlete added (an "extra": a plan doesn't own the board).
     public var planID: UUID? = nil

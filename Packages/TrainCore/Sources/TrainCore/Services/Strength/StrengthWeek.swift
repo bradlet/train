@@ -62,7 +62,7 @@ public enum StrengthWeek {
     /// Active cards from lanes earlier in the current week than today that
     /// have no record this week — the "Still to do this week" list. Today's
     /// lane is excluded (it's already Today's work); offloaded cards are out
-    /// of the plan. Ordered by lane date, then board order.
+    /// of the plan, and optional ones were never owed. Ordered by lane date, then board order.
     /// - Parameters:
     ///   - slots: Every strength card.
     ///   - records: All strength records.
@@ -77,7 +77,8 @@ public enum StrengthWeek {
         let today = now.startOfDay
         let done = recordsBySlot(records, now: now, firstWeekday: firstWeekday)
         var missed: [(slot: StrengthExercise, date: Date)] = []
-        for slot in slots where !slot.isOffloaded && done[slot.id] == nil {
+        // An optional card (#44) is never "still to do".
+        for slot in slots where !slot.isOffloaded && !slot.isOptional && done[slot.id] == nil {
             let laneDate = date(ofLane: slot.weekdayIndex, now: now, firstWeekday: firstWeekday)
             if laneDate < today { missed.append((slot, laneDate)) }
         }

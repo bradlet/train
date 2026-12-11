@@ -45,7 +45,7 @@ public enum StrengthBoardCopier {
     ///   - day: The target lane (Sunday=0 ... Saturday=6).
     ///   - sortOrder: Its position in the target lane.
     public static func copy(of card: StrengthExercise, toDay day: Int, sortOrder: Int) -> StrengthExercise {
-        StrengthExercise(
+        let copy = StrengthExercise(
             name: card.name,
             libraryExerciseID: card.libraryExerciseID,
             muscleGroup: card.muscleGroup,
@@ -57,6 +57,8 @@ public enum StrengthBoardCopier {
             plannedReps: card.plannedReps,
             groupID: card.groupID
         )
+        copy.isOptional = card.isOptional
+        return copy
     }
 
     /// Copies cards onto a day's active plan, in order, skipping any whose
