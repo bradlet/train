@@ -49,6 +49,10 @@ public final class TrainingPlan {
     /// was closer than the plan is long: earlier weeks were skipped, never
     /// laid down, and are never reported as missed.
     public var joinedWeek: Int = 0
+    /// Until when a steady plan's "more miles" nudge stays quiet (#49):
+    /// set by Not Yet, and by accepting a nudge so the bigger runs get
+    /// three weeks before the next one.
+    public var mileageNudgeSnoozedUntil: Date? = nil
     /// Raw `PlanStatus`. Access through `status`.
     private var statusRaw: String = PlanStatus.active.rawValue
     /// Comma-joined raw `PlanDiscipline`s. Access through `disciplines`.
