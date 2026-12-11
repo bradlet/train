@@ -227,7 +227,8 @@ struct RecordStrengthSheet: View {
         let slotTarget = metric == saved ? weekTarget(metric: metric, for: newTarget) : nil
         let resolved = StrengthPrefill.resolve(
             for: newTarget, in: modelContext, slotTarget: slotTarget, metricOverride: metricOverride,
-            planned: PlannedVolume.of(slot, planWeek: planWeek)
+            planned: PlannedVolume.of(slot, planWeek: planWeek),
+            freshBaseline: slot.awaitsBaseline
         )
         draft = StrengthRecordDraft(
             metric: resolved.metric,
@@ -261,6 +262,7 @@ struct RecordStrengthSheet: View {
         }
         modelContext.insert(record)
         StrengthLiftRegistry.rememberDefaults(after: record, in: modelContext)
+        StrengthBaseline.adopt(after: record, in: modelContext)
         dismiss()
     }
 }

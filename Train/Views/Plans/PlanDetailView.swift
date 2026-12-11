@@ -308,7 +308,9 @@ struct PlanDetailView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            Text("Targets start from your own recent lifts. Lifts with no history stay trend-only until you log them.")
+            Text(preset.freshStart == true
+                 ? "Targets start fresh: your first full session of each lift sets its target, not what you lifted before."
+                 : "Targets start from your own recent lifts. Lifts with no history stay trend-only until you log them.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

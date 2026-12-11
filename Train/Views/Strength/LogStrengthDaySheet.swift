@@ -194,6 +194,7 @@ struct LogStrengthDaySheet: View {
             planWeek?.stamp(record, slot: slots.first { $0.id == record.slotID })
             modelContext.insert(record)
             StrengthLiftRegistry.rememberDefaults(after: record, in: modelContext)
+            StrengthBaseline.adopt(after: record, in: modelContext)
         }
         if !bests.isEmpty { onNewBest(bests) }
         dismiss()
