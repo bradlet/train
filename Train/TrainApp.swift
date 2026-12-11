@@ -105,6 +105,9 @@ struct TrainApp: App {
             if CommandLine.arguments.contains(UITestFixtures.finishedPhasedPlanArgument) {
                 UITestFixtures.seedPhasedPlan(into: sharedModelContainer, weeksAgo: 5)
             }
+            if CommandLine.arguments.contains(UITestFixtures.steadyPlanAtPlanArgument) {
+                UITestFixtures.seedSteadyPlanAtPlan(into: sharedModelContainer)
+            }
             if CommandLine.arguments.contains(UITestFixtures.strengthPlanArgument) {
                 UITestFixtures.seedStrengthPlan(into: sharedModelContainer)
             }

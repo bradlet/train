@@ -42,6 +42,8 @@ struct AerobicTrainingView: View {
     @State private var exerciseNavigationRequest: ExerciseNavigationRequest?
     /// The edge new content slides in from during a weekly swipe transition.
     @State private var weekSlideEdge: Edge = .trailing
+    /// The steady plan whose "more miles" sheet is open (#49).
+    @State private var mileageNudgePlan: TrainingPlan?
 
     /// Midnight on the first day of the displayed week per the user's week-start preference.
     private var weekStart: Date {
@@ -104,7 +106,9 @@ struct AerobicTrainingView: View {
                     ActivePlanHeader(
                         plan: plan,
                         onViewPlan: plan.presetID.map { id in { planRouter.openLibrary(for: .cardio, presetID: id) } },
-                        onPickNext: { planRouter.openLibrary(for: .cardio) }
+                        onPickNext: { planRouter.openLibrary(for: .cardio) },
+                        onMoreMiles: SteadyMileageNudge.isOffered(plan, sessions: allExercises, now: Date())
+                            ? { mileageNudgePlan = plan } : nil
                     )
                         .padding(.horizontal, 12)
                         .padding(.bottom, 8)
@@ -157,6 +161,9 @@ struct AerobicTrainingView: View {
             selectedWeek = day.startOfDay
             selectedMonth = day
             planRouter.cardioDay = nil
+        }
+        .sheet(item: $mileageNudgePlan) { plan in
+            SteadyMileageNudgeSheet(plan: plan, sessions: allExercises)
         }
         .sheet(item: $addExerciseRequest) { request in
             AddExerciseSheet(exercise: nil, defaultDate: request.date, favorites: favorites)

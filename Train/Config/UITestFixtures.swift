@@ -170,6 +170,29 @@ enum UITestFixtures {
         try? context.save()
     }
 
+    /// Launch argument (with `-uiTestSeed`) that runs Aerobic Base from
+    /// three weeks ago with every run so far done at plan, so the plan
+    /// offers more miles (#49).
+    static let steadyPlanAtPlanArgument = "-uiTestSteadyPlanAtPlan"
+
+    /// Applies Aerobic Base starting three weeks back and records each of
+    /// its runs before this week at its planned distance.
+    static func seedSteadyPlanAtPlan(into container: ModelContainer) {
+        let context = container.mainContext
+        guard let preset = PlanCatalog.preset(id: "aerobic-base") else { return }
+        let firstWeekday = AppConfiguration.defaultWeekStartDay
+        let thisWeek = Date().startOfWeek(firstWeekday: firstWeekday)
+        let start = PlanCalendar.adding(days: -21, to: thisWeek)
+        let parameters = PlanParameters(startDate: start, raceDate: nil, longRunWeekday: nil, firstWeekday: firstWeekday)
+        guard let outcome = try? PlanApplier.apply(preset, parameters: parameters, in: context, now: start) else { return }
+        let planID = outcome.plan.id
+        let sessions = (try? context.fetch(FetchDescriptor<Exercise>(predicate: #Predicate { $0.planID == planID }))) ?? []
+        for session in sessions where session.date < thisWeek {
+            session.workout = Workout(durationSeconds: Int(session.distanceMiles * 540), distanceMiles: session.distanceMiles)
+        }
+        try? context.save()
+    }
+
     /// Launch argument (with `-uiTestSeed`) that applies a phased custom
     /// strength plan whose Build phase starts this week.
     static let phasedPlanArgument = "-uiTestPhasedPlan"

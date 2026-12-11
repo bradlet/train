@@ -131,6 +131,27 @@ final class TrainingPlansUITests: XCTestCase {
         undo.tap()
     }
 
+    /// A steady plan run at plan for three weeks offers more miles (#49):
+    /// the sheet shows the diff, leaving a run out changes the total, and
+    /// confirming quiets the offer.
+    @MainActor
+    func testASteadyPlanOffersMoreMiles() {
+        let app = launch(["-uiTestSteadyPlanAtPlan"])
+        app.tabBars.buttons["Cardio"].tap()
+        let offer = app.buttons["plan.moreMiles"]
+        XCTAssertTrue(offer.waitForExistence(timeout: 5), "three weeks at plan earns the offer")
+        offer.tap()
+        XCTAssertTrue(app.buttons["moreMiles.confirm"].waitForExistence(timeout: 5))
+        app.buttons["+10%"].tap()
+        let runs = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'moreMiles.run.'"))
+        XCTAssertGreaterThan(runs.count, 1, "a chip per run")
+        let before = app.descendants(matching: .any)["moreMiles.total"].firstMatch.label
+        runs.element(boundBy: 0).tap()
+        XCTAssertNotEqual(app.descendants(matching: .any)["moreMiles.total"].firstMatch.label, before, "leaving a run out changes the week")
+        app.buttons["moreMiles.confirm"].tap()
+        XCTAssertFalse(offer.waitForExistence(timeout: 2), "accepting quiets the offer")
+    }
+
     /// Replace a plan card's lift: the card keeps its plan slot (sets × reps) under the new name.
     @MainActor
     func testReplaceAPlanCardsLift() {

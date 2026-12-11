@@ -19,6 +19,8 @@ struct ActivePlanHeader: View {
     var onViewPlan: (() -> Void)? = nil
     /// Opens the library to pick the next plan, if the host offers it.
     var onPickNext: (() -> Void)? = nil
+    /// Opens the "more miles" sheet, when a steady plan offers it (#49).
+    var onMoreMiles: (() -> Void)? = nil
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.useMetricUnits) private var useMetricUnits
@@ -49,6 +51,15 @@ struct ActivePlanHeader: View {
                 }
                 Spacer()
                 menu(state)
+            }
+            if let onMoreMiles {
+                Button(action: onMoreMiles) {
+                    Label("Ready for more miles?", systemImage: "chevron.right")
+                        .labelStyle(TrailingIconLabelStyle())
+                        .font(.caption.bold())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("plan.moreMiles")
             }
             if state.lengthWeeks > 0 {
                 PhaseTimeline(
@@ -254,5 +265,15 @@ private struct PlanChangeConfirmationSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+}
+
+/// Title first, then a small icon (a disclosure chevron).
+private struct TrailingIconLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 3) {
+            configuration.title
+            configuration.icon.imageScale(.small)
+        }
     }
 }
