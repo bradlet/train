@@ -237,7 +237,8 @@ public enum ScheduleBackup {
                     muscleGroup: card.muscleGroup.rawValue,
                     metric: card.isGroup ? nil : metric(card),
                     target: card.isGroup ? nil : card.targetValue,
-                    optional: card.isOptional ? true : nil
+                    optional: card.isOptional ? true : nil,
+                    superset: card.supersetGroup
                 )
             })
         }

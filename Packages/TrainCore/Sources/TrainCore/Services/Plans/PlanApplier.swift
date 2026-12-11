@@ -210,12 +210,19 @@ public enum PlanApplier {
             )
             card.notes = proposed.notes
             card.isOptional = proposed.isOptional
+            card.supersetGroup = proposed.superset
             card.planID = plan.id
             card.planItemID = proposed.id
             return card
         }
         let byID = Dictionary(layout.cards.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let inserted = StrengthBoardInserter.append(cards, all: all, liftMetric: { byID[$0.planItemID ?? ""]?.metric }, in: context)
+        // Supersets (#41): keys free on each day, partners side by side.
+        for day in Set(inserted.inserted.map(\.weekdayIndex)) {
+            Superset.rekey(inserted.inserted.filter { $0.weekdayIndex == day },
+                           avoiding: StrengthBoardPlanner.lane(all, day: day, offloaded: false))
+            Superset.tidy(day: day, offloaded: false, in: all + inserted.inserted)
+        }
         // A custom plan's own targets (the athlete's, never invented) win;
         // the rest start from the athlete's last value.
         for card in inserted.inserted where !card.isGroup {

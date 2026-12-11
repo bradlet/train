@@ -351,6 +351,9 @@ public struct PresetStrengthItem: Codable, Equatable {
     public var phaseChanges: [PresetPhaseChange]?
     /// Whether the lift is optional (#44): skipping it is never missing the plan.
     public var optional: Bool?
+    /// The superset it belongs to (#41): items on the same day sharing a
+    /// key are done back to back, resting once per round.
+    public var superset: String?
 
     /// Whether the lift runs in a phase (by index); `nil` phase = yes.
     public func runs(inPhase phase: Int?) -> Bool {
@@ -382,8 +385,10 @@ public struct PresetStrengthItem: Codable, Equatable {
         target: Double? = nil,
         phases: [Int]? = nil,
         phaseChanges: [PresetPhaseChange]? = nil,
-        optional: Bool? = nil
+        optional: Bool? = nil,
+        superset: String? = nil
     ) {
+        self.superset = superset
         self.optional = optional
         self.id = id
         self.day = day

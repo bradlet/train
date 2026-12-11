@@ -26,7 +26,7 @@ struct SchemaPinTests {
         "FavoriteWorkout": ["countsTowardMileage", "createdAt", "distanceMiles", "durationSeconds", "id", "isKeyWorkout", "name", "sortOrder", "type"],
         "ImportBatch": ["cardioCount", "date", "duplicateCount", "id", "sourceRaw", "strengthCount"],
         "PlanWeekOverride": ["id", "itemID", "planID", "reps", "sets", "skipped", "target", "weekIndex"],
-        "StrengthExercise": ["awaitsBaseline", "groupID", "id", "isOffloaded", "isOptional", "libraryExerciseID", "muscleGroupRaw", "name", "notes", "nudgeSnoozedUntil", "planID", "planItemID", "planPhaseIndex", "plannedReps", "plannedSets", "sortOrder", "targetValue", "weekdayIndex"],
+        "StrengthExercise": ["awaitsBaseline", "groupID", "id", "isOffloaded", "isOptional", "libraryExerciseID", "muscleGroupRaw", "name", "notes", "nudgeSnoozedUntil", "planID", "planItemID", "planPhaseIndex", "plannedReps", "plannedSets", "sortOrder", "supersetGroup", "targetValue", "weekdayIndex"],
         "StrengthLift": ["countsTowardTraining", "createdAt", "defaultMeasurementRaw", "libraryExerciseID", "liftKey", "muscleGroupRaw", "name", "primaryMetricRaw"],
         "StrengthRecord": ["date", "externalID", "id", "importBatchID", "isLight", "liftKey", "measurementRaw", "metricRaw", "notes", "planID", "planWeekIndex", "sets", "slotID", "value"],
         "StrengthTargetChange": ["date", "id", "liftKey", "metricRaw", "slotID", "value"],

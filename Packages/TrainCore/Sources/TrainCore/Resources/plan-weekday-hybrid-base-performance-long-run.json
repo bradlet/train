@@ -1145,74 +1145,77 @@
       {
         "id": "bench",
         "day": 1,
+        "superset": "A",
         "sets": 4,
         "reps": 8,
         "lift": "dumbbell-bench-press",
         "progression": {
           "kind": "wave",
           "steps": 3
-        },
-        "notes": "A1: superset with the cable row."
+        }
       },
       {
         "id": "row",
         "day": 1,
+        "superset": "A",
         "sets": 4,
         "reps": 10,
         "lift": "seated-cable-row",
         "progression": {
           "kind": "wave",
           "steps": 3
-        },
-        "notes": "A2: superset with the bench press."
+        }
       },
       {
         "id": "face-pull",
         "day": 1,
+        "superset": "B",
         "sets": 2,
         "reps": 15,
         "lift": "face-pull",
         "progression": {
           "kind": "hold"
         },
-        "notes": "B1: superset with external rotation. Shoulder health: light and smooth."
+        "notes": "Shoulder health: light and smooth."
       },
       {
         "id": "ext-rot",
         "day": 1,
+        "superset": "B",
         "sets": 2,
         "reps": 15,
         "lift": "band-external-rotation",
         "progression": {
           "kind": "hold"
         },
-        "notes": "B2: a band or a cable at elbow height."
+        "notes": "A band or a cable at elbow height."
       },
       {
         "id": "curl",
         "day": 1,
+        "superset": "C",
         "sets": 2,
         "reps": 10,
         "lift": "dumbbell-curl",
         "progression": {
           "kind": "hold"
-        },
-        "notes": "C1: superset with the pushdown."
+        }
       },
       {
         "id": "pushdown",
         "day": 1,
+        "superset": "C",
         "sets": 2,
         "reps": 12,
         "lift": "triceps-pushdown",
         "progression": {
           "kind": "hold"
-        },
-        "notes": "C2"
+        }
       },
       {
         "id": "squat",
         "day": 2,
+        "superset": "A",
         "sets": 3,
         "reps": 12,
         "lift": "heels-elevated-goblet-squat",
@@ -1220,108 +1223,110 @@
           "kind": "wave",
           "steps": 3
         },
-        "notes": "After the tempo run. A1: superset with the ball leg curl."
+        "notes": "After the tempo run."
       },
       {
         "id": "ham-curl",
         "day": 2,
+        "superset": "A",
         "sets": 3,
         "reps": 10,
         "lift": "stability-ball-hamstring-curl",
         "progression": {
           "kind": "hold"
         },
-        "notes": "A2: a yoga or exercise ball works."
+        "notes": "A yoga or exercise ball works."
       },
       {
         "id": "calf",
         "day": 2,
+        "superset": "B",
         "sets": 3,
         "reps": 12,
         "lift": "single-leg-calf-raise",
         "progression": {
           "kind": "hold"
-        },
-        "notes": "B1: superset with the Pallof press."
+        }
       },
       {
         "id": "pallof",
         "day": 2,
+        "superset": "B",
         "sets": 3,
         "reps": 10,
         "lift": "pallof-press",
         "progression": {
           "kind": "hold"
-        },
-        "notes": "B2"
+        }
       },
       {
         "id": "press",
         "day": 3,
+        "superset": "A",
         "sets": 3,
         "reps": 8,
         "lift": "seated-dumbbell-shoulder-press",
         "progression": {
           "kind": "wave",
           "steps": 3
-        },
-        "notes": "A1: superset with the pulldown."
+        }
       },
       {
         "id": "pulldown",
         "day": 3,
+        "superset": "A",
         "sets": 3,
         "reps": 10,
         "lift": "lat-pulldown",
         "progression": {
           "kind": "wave",
           "steps": 3
-        },
-        "notes": "A2"
+        }
       },
       {
         "id": "lateral",
         "day": 3,
+        "superset": "B",
         "sets": 3,
         "reps": 15,
         "lift": "lateral-raise",
         "progression": {
           "kind": "hold"
-        },
-        "notes": "B1: superset with the rear-delt fly."
+        }
       },
       {
         "id": "rear-delt",
         "day": 3,
+        "superset": "B",
         "sets": 3,
         "reps": 15,
         "lift": "rear-delt-fly",
         "progression": {
           "kind": "hold"
         },
-        "notes": "B2: shoulder health."
+        "notes": "Shoulder health."
       },
       {
         "id": "hammer",
         "day": 3,
+        "superset": "C",
         "sets": 2,
         "reps": 12,
         "lift": "hammer-curl",
         "progression": {
           "kind": "hold"
-        },
-        "notes": "C1: superset with the overhead extension."
+        }
       },
       {
         "id": "oh-triceps",
         "day": 3,
+        "superset": "C",
         "sets": 2,
         "reps": 12,
         "lift": "overhead-triceps-extension",
         "progression": {
           "kind": "hold"
-        },
-        "notes": "C2"
+        }
       },
       {
         "id": "split",
@@ -1338,6 +1343,7 @@
       {
         "id": "hinge",
         "day": 5,
+        "superset": "B",
         "sets": 3,
         "reps": 10,
         "group": "group-hinge-dumbbell-cable",
@@ -1345,22 +1351,24 @@
           "kind": "wave",
           "steps": 3
         },
-        "notes": "B1: rotates the dumbbell RDL, cable pull-through and hip thrust. Superset with the calf raise."
+        "notes": "Rotates the dumbbell RDL, cable pull-through and hip thrust."
       },
       {
         "id": "soleus",
         "day": 5,
+        "superset": "B",
         "sets": 3,
         "reps": 15,
         "lift": "bent-knee-single-leg-calf-raise",
         "progression": {
           "kind": "hold"
         },
-        "notes": "B2: knee bent to work the soleus."
+        "notes": "Knee bent to work the soleus."
       },
       {
         "id": "core-1",
         "day": 6,
+        "superset": "A",
         "optional": true,
         "sets": 2,
         "reps": 10,
@@ -1368,35 +1376,36 @@
         "progression": {
           "kind": "hold"
         },
-        "notes": "A1: Sunday circuit, about 15 minutes. Superset with the flexion move."
+        "notes": "Sunday circuit, about 15 minutes."
       },
       {
         "id": "core-2",
         "day": 6,
+        "superset": "A",
         "optional": true,
         "sets": 2,
         "reps": 12,
         "group": "group-core-flexion",
         "progression": {
           "kind": "hold"
-        },
-        "notes": "A2"
+        }
       },
       {
         "id": "core-3",
         "day": 6,
+        "superset": "B",
         "optional": true,
         "sets": 2,
         "reps": 10,
         "group": "group-core-rotation",
         "progression": {
           "kind": "hold"
-        },
-        "notes": "B1: superset with external rotation."
+        }
       },
       {
         "id": "sun-ext-rot",
         "day": 6,
+        "superset": "B",
         "optional": true,
         "sets": 2,
         "reps": 15,
@@ -1404,7 +1413,7 @@
         "progression": {
           "kind": "hold"
         },
-        "notes": "B2: light band work."
+        "notes": "Light band work."
       }
     ]
   }

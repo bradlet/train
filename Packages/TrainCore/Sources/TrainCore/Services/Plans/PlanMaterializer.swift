@@ -115,6 +115,8 @@ public struct ProposedCard: Equatable, Identifiable {
     public let notes: String
     /// Whether the preset marks it optional (#44).
     public let isOptional: Bool
+    /// Its superset key, if any (#41).
+    public let superset: String?
 
     /// Creates a value from each stored property (the memberwise initializer,
     /// made public for the app).
@@ -130,9 +132,11 @@ public struct ProposedCard: Equatable, Identifiable {
         reps: Int?,
         target: Double? = nil,
         notes: String = "",
-        isOptional: Bool = false
+        isOptional: Bool = false,
+        superset: String? = nil
     ) {
         self.isOptional = isOptional
+        self.superset = superset
         self.target = target
         self.notes = notes
         self.id = id
@@ -297,7 +301,8 @@ public enum PlanMaterializer {
                 reps: item.reps,
                 target: item.target,
                 notes: item.notes ?? "",
-                isOptional: item.optional ?? false
+                isOptional: item.optional ?? false,
+                superset: item.superset
             )
         }
     }

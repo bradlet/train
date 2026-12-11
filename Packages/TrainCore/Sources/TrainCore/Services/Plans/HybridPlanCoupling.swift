@@ -69,7 +69,7 @@ public enum HybridPlanCoupling {
                 id: card.id, weekdayIndex: proposal.destination[card.weekdayIndex], name: card.name,
                 libraryExerciseID: card.libraryExerciseID, groupID: card.groupID, muscleGroup: card.muscleGroup,
                 metric: card.metric, sets: card.sets, reps: card.reps,
-                target: card.target, notes: card.notes, isOptional: card.isOptional
+                target: card.target, notes: card.notes, isOptional: card.isOptional, superset: card.superset
             )
         }
     }

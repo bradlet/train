@@ -60,6 +60,10 @@ public final class StrengthExercise {
     /// Whether the card waits for its first full session to set its target
     /// (#47, a fresh-start plan). Cleared once a target is set.
     public var awaitsBaseline: Bool = false
+    /// The superset this card belongs to (#41): a key shared with its
+    /// partners in the same lane, `nil` for a straight-sets card. Shown as
+    /// A1/A2… by `Superset.labels`; change it only through `Superset`.
+    public var supersetGroup: String? = nil
     /// The applied `TrainingPlan` this card came from (#33), or `nil` for
     /// a card the athlete added (an "extra": a plan doesn't own the board).
     public var planID: UUID? = nil

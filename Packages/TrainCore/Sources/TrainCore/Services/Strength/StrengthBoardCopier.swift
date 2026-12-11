@@ -58,6 +58,7 @@ public enum StrengthBoardCopier {
             groupID: card.groupID
         )
         copy.isOptional = card.isOptional
+        copy.supersetGroup = card.supersetGroup
         return copy
     }
 
@@ -76,7 +77,10 @@ public enum StrengthBoardCopier {
         in context: ModelContext
     ) -> Outcome {
         let copies = cards.map { copy(of: $0, toDay: day, sortOrder: 0) }
+        // Supersets copied together stay together, under a key free there.
+        Superset.rekey(copies, avoiding: StrengthBoardPlanner.lane(all, day: day, offloaded: false))
         let inserted = StrengthBoardInserter.append(copies, all: all, in: context)
+        Superset.tidy(day: day, offloaded: false, in: all + inserted.inserted)
         return Outcome(copied: inserted.inserted.map(\.name), skipped: inserted.skipped)
     }
 
