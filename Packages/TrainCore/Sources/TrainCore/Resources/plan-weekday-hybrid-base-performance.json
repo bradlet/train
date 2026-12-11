@@ -1193,17 +1193,19 @@
       {
         "id": "core-1",
         "day": 6,
+        "optional": true,
         "sets": 2,
         "reps": 10,
         "group": "group-core-anti-extension",
         "progression": {
           "kind": "hold"
         },
-        "notes": "A1: optional Sunday circuit, about 15 minutes. Superset with the flexion move."
+        "notes": "A1: Sunday circuit, about 15 minutes. Superset with the flexion move."
       },
       {
         "id": "core-2",
         "day": 6,
+        "optional": true,
         "sets": 2,
         "reps": 12,
         "group": "group-core-flexion",
@@ -1215,6 +1217,7 @@
       {
         "id": "core-3",
         "day": 6,
+        "optional": true,
         "sets": 2,
         "reps": 10,
         "group": "group-core-rotation",
@@ -1226,6 +1229,7 @@
       {
         "id": "sun-ext-rot",
         "day": 6,
+        "optional": true,
         "sets": 2,
         "reps": 15,
         "lift": "band-external-rotation",
