@@ -86,6 +86,7 @@
     12
   ],
   "sessionCapMinutes": 15,
+  "freshStart": true,
   "preferences": {
     "training": {
       "Walk": true
