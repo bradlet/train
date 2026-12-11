@@ -18,10 +18,11 @@ Two review rounds catch the two kinds of mistake: wrong requirements, and a wron
 ```mermaid
 flowchart LR
   B[0 Brief] --> G[1a Gap analysis] --> R[1b Research] --> Q[2 Requirements & risks] --> V1{{3 Review}}
-  V1 --> D[4 Draft plan] --> V2{{5 Review}} --> S[6 Build & show] --> F[7 Follow-ups]
+  V1 --> D[4 Draft plan] --> V2{{5 Review}} --> S[6 Build & show] --> F[7 Follow-ups] --> C[8 Copy pass]
+  C --> V3{{Review copy}}
 ```
 
-Stop for the reviewer at 3 and 5, and keep going everywhere else. Keep a short friction log in the
+Stop for the reviewer at 3, 5 and the end of 8, and keep going everywhere else. Keep a short friction log in the
 scratchpad (what slowed you down or what the reviewer corrected) and use it in phase 7.
 
 ## Scope: plans, not app changes
@@ -144,7 +145,8 @@ reviewer explicitly asks for it now.
 - **Generate the JSON from a script** in the scratchpad, never by hand. Siblings stay in sync, and
   rebuilding after feedback is one command. `references/make_presets_example.py` shows the pattern.
   Set `sessionCapMinutes` when there's a time budget, label superset pairs `A1:`/`A2:` in notes,
-  and fill `research` and `sources`.
+  and fill `research` and `sources`. Write the promo copy to the **Promo copy rules** in
+  `references/preset-format.md` (summary at most 3 sentences). Phase 8 polishes it.
 - **Validate:**
   - `swift run plan-lint --bundled <plan-*.json>` must show no errors. Read the lift-day line,
     any H12 note, and the `goals · audience · equipment` line: the equipment is derived from the
@@ -174,3 +176,32 @@ reviewer explicitly asks for it now.
 List what the format couldn't express and any library, group, lint or UI ideas the run raised.
 Say why each matters, and offer to file issues. Build only what the reviewer asks for. If the run
 taught something about this process, update this skill.
+
+## 8. Copy pass
+
+The promo copy (`tagline`, `persona`, `summary`, `goodFit`, `notFor`, `prerequisites`) is what a
+non-technical athlete reads before choosing. Bulky, jargon-heavy or AI-sounding copy loses them, so
+every new or changed preset goes through two tightly scoped agents in `.claude/agents/`:
+`plan-copy-scorer` (scores, never rewrites) and `plan-copy-editor` (rewrites from a score, never
+scores). Both apply the **Promo copy rules** in `references/preset-format.md`.
+
+1. **Propose.** Write `<scratchpad>/copy/<id>.json` with `current` and `proposed` copy for each
+   preset. Keep how-to detail in session notes, and list any copy that only exists to cover for a
+   missing app feature. Those become phase 7 issues, not copy.
+2. **Score.** Run one `plan-copy-scorer` per preset, in parallel. Give it the copy file and the
+   preset JSON path, plus any phrase a test pins. The scorer quotes workaround copy (hard rule 7);
+   cut it, and file or update the phase 7 issue it points at, listing every preset that would use
+   the feature.
+3. **Edit.** For any score under 4, a failed hard rule, or a fact error, run one
+   `plan-copy-editor` with the scorer's report. Write its output to `<id>.r2.json` and re-score.
+   Stop after two edit rounds. Anything still under 4 goes to the reviewer flagged, not into a
+   third loop.
+4. **Review.** Publish a before → after page with the final scores and the flagged items. The
+   reviewer requests changes by plan id. Apply them by hand or with one more editor pass.
+5. **Apply.** Replace only those six fields in the preset JSON. Edit the strings in place, because
+   the files mix inline and multi-line arrays and a full re-dump churns them. Then re-run
+   `plan-lint`, `swift test` (it caps summaries at 3 sentences) and the simulator check of the
+   plan page.
+
+If the agent types aren't registered yet (they load at session start), run each one as a
+`general-purpose` agent told to read and follow its `.claude/agents/plan-copy-*.md` file exactly.

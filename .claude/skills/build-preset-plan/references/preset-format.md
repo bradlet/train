@@ -22,8 +22,8 @@ wins, so update the sheet.
 | `goals` | Required for built-ins: what the plan is for, primary first (its library section). `race`, `endurance`, `strength`, `muscle`, `durability`, `health`. `race` exactly when `anchor` is `race`; race plans show only under Race. |
 | `audience` | Required for built-ins. Tags, a group or `group.focus`: `womens-health` (`.pregnancy`, `.postpartum`, `.menopause`), `mens-health`, `life-stage` (`.age-50-plus`, `.returning`, `.teen`). A bare group = suits that group in general: a general adult plan lists both `mens-health` and `womens-health`. A focus = written for that situation; add one only when the plan's design really targets it (a focus search shows nothing else). |
 | `extraEquipment` | Optional, rare. Equipment is **derived** from the lifts (library `equipment`), group members (any one covers the card) and cardio types (Bike, Elliptical, Swim). List only what that misses: `dumbbells`, `kettlebell`, `barbell`, `cable-machine` (cable station or home multi-gym), `machines` (selectorized, Smith, sled), `bench`, `pull-up-bar`, `bands`, `small-gear`, `bike`, `elliptical`, `pool`. |
-| `prerequisites`, `goodFit`, `notFor` | Short lines. `notFor` should point to the better preset by name. |
-| `tagline`, `summary` | Required for built-ins ("missing promo copy"). |
+| `prerequisites`, `goodFit`, `notFor` | One short line each, two or three per list. `notFor` should point to the better preset by name. See **Promo copy rules**. |
+| `tagline`, `summary` | Required for built-ins ("missing promo copy"). `summary` is **at most 3 sentences** (a test enforces it). See **Promo copy rules**. |
 | `research` | Anchors into `docs/research/TRAINING_PLAN_RESEARCH.md`, e.g. `…md#27-time-efficient-sessions` (GitHub slug of the heading). |
 | `sources` | `[{title, url}]`, shown on the plan page as "Built on". |
 | `anchor` | `start` (athlete picks a start date) or `race` (counts back from race day). |
@@ -35,6 +35,29 @@ wins, so update the sheet.
 | `sessionCapMinutes` | Optional lift-day budget. H13 checks it against the lift-time estimate. |
 | `cardio.weeks` | `[{week, sessions: [...]}]`, numbered 1…lengthWeeks (steady: 1…n, cycled). |
 | `strength` | `{base: [...], phaseRules?: {phaseName: rule}}`. |
+
+## Promo copy rules
+
+The plan page shows `tagline`, `persona`, `summary`, "A good fit if" (`goodFit`), "Not the plan for
+you if" (`notFor`) and "Before you start" (`prerequisites`). The reader is a non-technical athlete
+deciding whether to pick the plan, reading once on a phone. The `plan-copy-scorer` and
+`plan-copy-editor` agents (`.claude/agents/`) apply these same rules.
+
+- **`summary` is at most 3 sentences.** It says what a week looks like and how the plan moves. It
+  doesn't explain why each choice was made.
+- **Bullets are one short line** (about 12 words), with no trailing explanation. Cut a bullet that
+  doesn't help someone decide, and don't repeat the persona or summary.
+- **How-to detail belongs in session and strength `notes`**, not the promo copy: superset pairings,
+  readiness checks, how to pick a weight. The notes are shown with the sessions.
+- **Copy never covers for a missing app feature.** If the copy has to explain something the format
+  can't express (an optional day, a gated session, a settings detour, stepping back a week,
+  raising distances by hand), cut it and raise a phase 7 follow-up issue that lists every preset
+  that would use the feature. Don't keep it in another field.
+- **Plain words.** No jargon (Daniels, antagonist, threshold, VO₂max, posterior chain), no colon
+  splices, no "Tip:", no parenthetical asides, no em dashes, no marketing lines. The one allowed colon
+  is a `notFor` line ending `: try <Plan>`.
+- **Facts match the JSON** (days, minutes, miles, weeks, kit), and hybrid plans mention both halves.
+- **Safety stays.** Red flags and "see a physio" lines survive in `notFor` or `prerequisites`.
 
 ## Cardio session
 
