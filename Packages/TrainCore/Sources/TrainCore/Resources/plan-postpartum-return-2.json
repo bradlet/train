@@ -86,6 +86,11 @@
     12
   ],
   "sessionCapMinutes": 15,
+  "preferences": {
+    "training": {
+      "Walk": true
+    }
+  },
   "cardio": {
     "weeks": [
       {
