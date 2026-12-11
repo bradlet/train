@@ -126,6 +126,12 @@ public struct StrengthPlanWeek: Equatable {
         guard plan.status == .active, plan.disciplines.contains(.strength),
               let preset = plan.preset, preset.strength != nil else { return nil }
         let calendar = plan.calendar
+        // A repeated week (#48) prescribes the week it repeats.
+        if let replay = calendar.replayedWeek(at: now) {
+            self.init(planID: plan.id, preset: preset, week: replay, lengthWeeks: plan.lengthWeeks,
+                      overrides: Self.values(overrides.filter { $0.planID == plan.id }))
+            return
+        }
         switch calendar.position(of: now) {
         case .week(let week):
             self.init(planID: plan.id, preset: preset, week: week, lengthWeeks: plan.lengthWeeks,
@@ -153,7 +159,8 @@ public struct StrengthPlanWeek: Equatable {
         let week: Int
         var held = false
         switch calendar.position(of: now) {
-        case .week(let current): week = current
+        case .week(let current): week = calendar.replayedWeek(inSlot: current) ?? current
+        case .gap where calendar.replayedWeek(at: now) != nil: week = calendar.replayedWeek(at: now)!
         case .before: week = plan.joinedWeek
         case .gap, .after:
             guard let reached = calendar.lastWeekReached(now: now) else { return nil }

@@ -286,9 +286,11 @@ public enum PlanApplier {
     /// Adds sessions as `Exercise` rows linked to a plan. Training
     /// inclusion follows the athlete's per-type defaults; the key flag
     /// follows the preset (the athlete can change it).
-    public static func insert(_ sessions: [ProposedSession], plan: TrainingPlan, in context: ModelContext) {
+    /// - Returns: The inserted rows.
+    @discardableResult
+    public static func insert(_ sessions: [ProposedSession], plan: TrainingPlan, in context: ModelContext) -> [Exercise] {
         let excluded = TrainingInclusion.excludedTypes(in: context)
-        for session in sessions {
+        return sessions.map { session in
             let exercise = Exercise(
                 name: session.name,
                 type: session.type,
@@ -303,6 +305,7 @@ public enum PlanApplier {
             exercise.planWeekIndex = session.week
             exercise.planDayOffset = session.dayOffset
             context.insert(exercise)
+            return exercise
         }
     }
 
@@ -439,10 +442,12 @@ public enum PlanShifter {
     /// Undoes the most recent nudge.
     /// - Returns: `false` when there is none.
     @discardableResult
-    public static func undoLastShift(_ plan: TrainingPlan, sessions: [Exercise]) -> Bool {
+    public static func undoLastShift(_ plan: TrainingPlan, sessions: [Exercise], in context: ModelContext? = nil) -> Bool {
         guard let last = plan.shifts.last else { return false }
+        if last.days == 7, last.replayWeek != nil { PlanRepeat.undo(last, of: plan, sessions: sessions, in: context) }
         plan.shifts.removeLast()
-        move(sessions, of: plan, fromWeek: last.fromWeek, byDays: -last.days)
+        if last.days != 0 { move(sessions, of: plan, fromWeek: last.fromWeek, byDays: -last.days) }
+        if last.days == 0, last.replayWeek != nil { PlanRepeat.undo(last, of: plan, sessions: sessions, in: context) }
         return true
     }
 
@@ -480,9 +485,9 @@ extension PlanShifter {
     /// Undoes a plan's last nudge, and the matching nudge of attached plans.
     @discardableResult
     public static func undoNudge(_ plan: TrainingPlan, in context: ModelContext) -> Bool {
-        guard let last = plan.shifts.last, undoLastShift(plan, sessions: sessions(of: plan, in: context)) else { return false }
+        guard let last = plan.shifts.last, undoLastShift(plan, sessions: sessions(of: plan, in: context), in: context) else { return false }
         for child in attached(to: plan, in: context) where child.shifts.last == last {
-            undoLastShift(child, sessions: sessions(of: child, in: context))
+            undoLastShift(child, sessions: sessions(of: child, in: context), in: context)
         }
         return true
     }

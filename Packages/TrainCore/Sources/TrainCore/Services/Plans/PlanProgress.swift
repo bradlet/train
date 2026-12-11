@@ -66,7 +66,11 @@ public struct PlanHeaderState: Equatable {
             } else {
                 let phase = preset?.phase(forWeek: week).map { " · \($0.name.displayName)" } ?? ""
                 let light = preset?.isLightWeek(week) == true ? " · Light week" : ""
-                detail = "Week \(week + 1) of \(calendar.lengthWeeks)\(phase)\(light)"
+                if let replay = calendar.replayedWeek(inSlot: week) {
+                    detail = "Week \(week + 1) of \(calendar.lengthWeeks) · Repeating week \(replay + 1)"
+                } else {
+                    detail = "Week \(week + 1) of \(calendar.lengthWeeks)\(phase)\(light)"
+                }
             }
         case .before:
             currentWeek = nil
@@ -75,7 +79,8 @@ public struct PlanHeaderState: Equatable {
         case .gap:
             currentWeek = nil
             nudgeFromWeek = next
-            detail = "Resumes \(Self.dayFormatter.string(from: calendar.weekStart(next)))"
+            let day = Self.dayFormatter.string(from: calendar.weekStart(next))
+            detail = calendar.replayedWeek(at: now).map { "Repeating week \($0 + 1) · resumes \(day)" } ?? "Resumes \(day)"
         case .after:
             currentWeek = nil
             nudgeFromWeek = max(0, calendar.lengthWeeks - 1)

@@ -92,6 +92,38 @@ public struct PlanCalendar: Equatable {
         return nil
     }
 
+    /// The plan week whose work a date repeats (#48), if any: inside the
+    /// gap a start-dated plan's Repeat a Week opened, or inside a race
+    /// plan's week that a repeat replaced.
+    public func replayedWeek(at date: Date) -> Int? {
+        switch position(of: date) {
+        case .week(let week):
+            return replayedWeek(inSlot: week)
+        case .gap:
+            let day = date.startOfDay
+            for shift in shifts.reversed() where shift.days == 7 && shift.fromWeek > 0 {
+                guard let replay = shift.replayWeek else { continue }
+                let gapStart = replayGapStart(shift)
+                if day >= gapStart && day < Self.adding(days: 7, to: gapStart) { return replay }
+            }
+            return nil
+        case .before, .after:
+            return nil
+        }
+    }
+
+    /// The week a race plan's week `week` repeats instead of its own, if a
+    /// repeat replaced it.
+    public func replayedWeek(inSlot week: Int) -> Int? {
+        shifts.last { $0.days == 0 && $0.fromWeek == week }?.replayWeek
+    }
+
+    /// The first day of the gap a start-dated repeat opened: the day
+    /// after the week before it ends.
+    public func replayGapStart(_ shift: PlanShift) -> Date {
+        Self.adding(days: 7, to: weekStart(shift.fromWeek - 1))
+    }
+
     /// Whether nudging weeks `fromWeek…` by `days` keeps every week in order
     /// (no week would start before the previous one has ended).
     public func canShift(fromWeek: Int, byDays days: Int) -> Bool {
@@ -102,8 +134,9 @@ public struct PlanCalendar: Equatable {
     }
 
     /// A copy with one more nudge.
-    public func shifted(fromWeek: Int, byDays days: Int) -> PlanCalendar {
-        PlanCalendar(startDate: startDate, lengthWeeks: lengthWeeks, shifts: shifts + [PlanShift(fromWeek: fromWeek, days: days)])
+    public func shifted(fromWeek: Int, byDays days: Int, replayWeek: Int? = nil) -> PlanCalendar {
+        PlanCalendar(startDate: startDate, lengthWeeks: lengthWeeks,
+                     shifts: shifts + [PlanShift(fromWeek: fromWeek, days: days, replayWeek: replayWeek)])
     }
 
     /// The last day of the plan (inclusive), or `nil` for a steady plan.
