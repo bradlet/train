@@ -71,7 +71,7 @@ many of these. Ask about anything in it that looks accidental, so it isn't mista
   preset instead.
 - Check that the shape fits the format (`references/preset-format.md`). A slow progressive build
   needs a fixed plan, because steady plans can't step up or have light weeks. Supersets are only
-  note labels. No day can be marked optional. Built-in groups may include equipment the persona
+  note labels. A session or lift can be marked `optional`. Built-in groups may include equipment the persona
   lacks.
 - If there's a starting plan:
   - Run `swift run plan-lint <file>` (in `Packages/TrainCore`) and

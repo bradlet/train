@@ -49,9 +49,8 @@ deciding whether to pick the plan, reading once on a phone. The `plan-copy-score
   doesn't help someone decide, and don't repeat the persona or summary.
 - **How-to detail belongs in session and strength `notes`**, not the promo copy: superset pairings,
   readiness checks, how to pick a weight. The notes are shown with the sessions.
-- **Copy never covers for a missing app feature.** If the copy has to explain something the format
-  can't express (an optional day, a gated session, a settings detour, stepping back a week,
-  raising distances by hand), cut it and raise a phase 7 follow-up issue that lists every preset
+- **Copy never covers for a missing app feature.** If the copy has to explain something the app
+  can't express (a gated session, a settings detour), cut it and raise a phase 7 follow-up issue that lists every preset
   that would use the feature. Don't keep it in another field.
 - **Plain words.** No jargon (Daniels, antagonist, threshold, VO₂max, posterior chain), no colon
   splices, no "Tip:", no parenthetical asides, no em dashes, no marketing lines. The one allowed colon
@@ -66,6 +65,8 @@ deciding whether to pick the plan, reading once on a phone. The `plan-copy-score
 - `type` is an `ExerciseType` raw value: `Run`, `Easy Run`, `Long Run`, `Tempo Run`, `Interval Run`,
   `Recovery Run`, `Race`, `Walk`, `Bike`, `Swim`, `Hike`, `Elliptical`, `Other`.
 - `key: true` gives the ⚡ marker. The athlete can change it, and the app never infers it.
+- `optional: true` marks a session optional (#44): labelled "Optional", and skipping it is never
+  missing the plan. The athlete can change it.
 
 ## Strength item
 
@@ -86,6 +87,8 @@ deciding whether to pick the plan, reading once on a phone. The `plan-copy-score
 - **Superset pairs:** start the notes with `A1:` / `A2:` (`B1`/`B2`, …) on the same day. H13's time
   estimate rests once per pair, and the review page shows the pair. This convention stands in for
   proper pairing until #41.
+- `optional: true` marks a lift optional (#44), as for cardio. A day of only optional lifts shows
+  as "+ 1 optional" in the library, not as a lift day.
 - **Phase-scoped items** (`phases`, `phaseChanges`) are for custom plans. Don't use them in built-ins.
 
 ## Hallmarks at a glance (research §4 has the evidence)
