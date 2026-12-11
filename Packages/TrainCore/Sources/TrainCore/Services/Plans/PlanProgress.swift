@@ -631,7 +631,7 @@ public enum PlanTransitions {
             let runsFirst = item?.runs(inPhase: firstPhase) ?? true
             if !runsFirst { parkedAgain += 1 } else if card.isOffloaded { backToWeek += 1 }
             guard !card.isGroup else { continue }
-            let resolved = StrengthPrefill.resolve(for: card, in: context)
+            let resolved = StrengthPrefill.resolve(for: card, in: context, ignoringLight: true)
             guard let value = resolved.prefill.value else { continue }
             let new = StrengthPlanWeek.baseTarget(asking: value, for: card, preset: preset, week: 0,
                                                   metric: resolved.metric, useMetricUnits: useMetricUnits)

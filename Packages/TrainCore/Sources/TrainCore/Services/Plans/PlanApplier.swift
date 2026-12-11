@@ -277,7 +277,7 @@ public enum PlanApplier {
         now: Date
     ) {
         for card in cards where !card.isGroup && (replacing || card.targetValue == nil) {
-            let resolved = StrengthPrefill.resolve(for: card, in: context)
+            let resolved = StrengthPrefill.resolve(for: card, in: context, ignoringLight: true)
             guard let value = resolved.prefill.value else { continue }
             let base = StrengthPlanWeek.baseTarget(asking: value, for: card, preset: preset, week: week,
                                                    metric: resolved.metric, useMetricUnits: useMetricUnits)

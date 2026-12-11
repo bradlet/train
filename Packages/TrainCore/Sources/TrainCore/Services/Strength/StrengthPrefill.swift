@@ -40,14 +40,17 @@ public struct StrengthPrefill: Equatable {
     ///   - planned: The card's planned sets × reps this week. For a reps
     ///     lift the planned reps beat the last session (but not a target),
     ///     and the planned sets seed the sets.
+    ///   - ignoringLight: Leave out light sessions (seeding a plan's
+    ///     target, which a light day would understate).
     public static func make(
         metric: LiftMetric,
         lift: StrengthLift?,
         records: [StrengthRecord],
         target: Double? = nil,
-        planned: PlannedVolume = .none
+        planned: PlannedVolume = .none,
+        ignoringLight: Bool = false
     ) -> StrengthPrefill {
-        let newestFirst = records.sorted { $0.date > $1.date }
+        let newestFirst = records.filter { !ignoringLight || !$0.isLight }.sorted { $0.date > $1.date }
         let measurement = lift?.defaultMeasurement
             ?? newestFirst.first(where: { $0.measurement != nil })?.measurement
             ?? .starting
@@ -72,8 +75,10 @@ public struct StrengthPrefill: Equatable {
     ///   - slot: The board card being recorded from.
     ///   - context: The context to fetch from.
     /// - Returns: The lift's metric and the prefill for a new record.
-    public static func resolve(for slot: StrengthExercise, in context: ModelContext) -> (metric: LiftMetric, prefill: StrengthPrefill) {
-        resolve(for: LiftTarget(slot: slot), in: context)
+    ///   - ignoringLight: Leave out light sessions (seeding a target).
+    public static func resolve(for slot: StrengthExercise, in context: ModelContext,
+                               ignoringLight: Bool = false) -> (metric: LiftMetric, prefill: StrengthPrefill) {
+        resolve(for: LiftTarget(slot: slot), in: context, ignoringLight: ignoringLight)
     }
 
     /// Resolves a target lift's metric and prefill from a context. A lift
@@ -91,14 +96,16 @@ public struct StrengthPrefill: Equatable {
         in context: ModelContext,
         slotTarget: Double? = nil,
         metricOverride: LiftMetric? = nil,
-        planned: PlannedVolume = .none
+        planned: PlannedVolume = .none,
+        ignoringLight: Bool = false
     ) -> (metric: LiftMetric, prefill: StrengthPrefill) {
         let key = target.liftKey
         let lifts = (try? context.fetch(FetchDescriptor<StrengthLift>(predicate: #Predicate { $0.liftKey == key }))) ?? []
         let records = (try? context.fetch(FetchDescriptor<StrengthRecord>(predicate: #Predicate { $0.liftKey == key }))) ?? []
         let lift = StrengthLiftRegistry.lift(forKey: key, in: lifts)
         let metric = metricOverride ?? lift?.primaryMetric ?? target.defaultMetric
-        return (metric, make(metric: metric, lift: lift, records: records, target: slotTarget, planned: planned))
+        return (metric, make(metric: metric, lift: lift, records: records, target: slotTarget, planned: planned,
+                             ignoringLight: ignoringLight))
     }
 
     /// Creates a value from each stored property (the memberwise initializer,
