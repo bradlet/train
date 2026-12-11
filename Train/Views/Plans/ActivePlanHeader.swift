@@ -30,6 +30,8 @@ struct ActivePlanHeader: View {
     /// What stopping would do, while its confirmation shows.
     @State private var stopSummary: PlanStopSummary?
     @State private var message: String?
+    /// Repeat a Week's choices, while its dialog shows (#48).
+    @State private var repeatOptions: PlanRepeatOptions?
 
     private var state: PlanHeaderState {
         PlanHeaderState(name: plan.name, preset: plan.preset, calendar: plan.calendar, now: Date())
@@ -81,6 +83,20 @@ struct ActivePlanHeader: View {
             }
         }
         .confirmationDialog(
+            "Repeat a week?",
+            isPresented: Binding(get: { repeatOptions != nil }, set: { if !$0 { repeatOptions = nil } }),
+            titleVisibility: .visible,
+            presenting: repeatOptions
+        ) { options in
+            ForEach(options.choices) { choice in
+                Button(choice.title) { repeatWeek(choice) }
+                    .accessibilityIdentifier("plan.repeat.\(choice.rawValue)")
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { options in
+            Text(options.message)
+        }
+        .confirmationDialog(
             "Stop \(plan.name)?",
             isPresented: Binding(get: { stopSummary != nil }, set: { if !$0 { stopSummary = nil } }),
             titleVisibility: .visible,
@@ -114,6 +130,12 @@ struct ActivePlanHeader: View {
             // An attached plan (#34) follows its cardio plan's nudges.
             if state.position != .after && plan.parentPlanID == nil {
                 Section {
+                    if PlanRepeat.options(for: plan, now: Date()) != nil {
+                        Button { repeatOptions = PlanRepeat.options(for: plan, now: Date()) } label: {
+                            Label("Repeat a Week…", systemImage: "repeat")
+                        }
+                        .accessibilityIdentifier("plan.repeatWeek")
+                    }
                     Button { nudge(7, state) } label: { Label("Nudge Plan a Week Later", systemImage: "calendar.badge.plus") }
                         .accessibilityIdentifier("plan.nudgeLater")
                     if state.canNudgeEarlier {
@@ -148,6 +170,14 @@ struct ActivePlanHeader: View {
         withAnimation {
             if PlanShifter.nudge(plan, fromWeek: state.nudgeFromWeek, byDays: days, in: modelContext) {
                 flash(days > 0 ? "Plan moved a week later" : "Plan moved a week earlier")
+            }
+        }
+    }
+
+    private func repeatWeek(_ choice: PlanRepeatChoice) {
+        withAnimation {
+            if PlanRepeat.apply(choice, to: plan, now: Date(), in: modelContext) {
+                flash(choice == .thisWeek ? "Next week repeats this one" : "Next week repeats last week")
             }
         }
     }

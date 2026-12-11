@@ -152,6 +152,25 @@ final class TrainingPlansUITests: XCTestCase {
         XCTAssertFalse(offer.waitForExistence(timeout: 2), "accepting quiets the offer")
     }
 
+    /// Repeat a Week (#48): from a fixed plan's header menu, the dialog
+    /// offers this week or last week, and choosing one says so.
+    @MainActor
+    func testRepeatAWeekFromThePlanHeader() {
+        let app = launch(["-uiTestPhasedPlan"])
+        app.tabBars.buttons["Strength"].tap()
+        let menu = app.buttons["plan.menu"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        menu.tap()
+        let repeatWeek = app.buttons["plan.repeatWeek"]
+        XCTAssertTrue(repeatWeek.waitForExistence(timeout: 5), "a fixed plan offers Repeat a Week")
+        repeatWeek.tap()
+        XCTAssertTrue(app.buttons["Go Back to Last Week"].waitForExistence(timeout: 5), "week 2 can go back to week 1")
+        app.buttons["Repeat This Week"].firstMatch.tap()
+        let detail = app.staticTexts["plan.header.detail"].firstMatch
+        XCTAssertTrue(detail.waitForExistence(timeout: 5))
+        XCTAssertEqual(detail.label, "Next week repeats this one")
+    }
+
     /// Replace a plan card's lift: the card keeps its plan slot (sets × reps) under the new name.
     @MainActor
     func testReplaceAPlanCardsLift() {
