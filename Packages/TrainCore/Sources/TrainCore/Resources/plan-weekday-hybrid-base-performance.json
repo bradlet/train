@@ -3,7 +3,7 @@
   "version": 1,
   "id": "weekday-hybrid-base-performance",
   "name": "Weekday Hybrid Base Performance",
-  "persona": "Experienced lifters with a home gym who run every weekday and want both to keep improving, in strength sessions under 30 minutes.",
+  "persona": "Experienced lifters with a home gym who run every weekday and want to keep improving at both.",
   "disciplines": [
     "cardio",
     "strength"
@@ -14,19 +14,18 @@
   "prerequisites": [
     "Running 4–5 days a week, about 15 miles",
     "A year or more of regular lifting",
-    "Dumbbells and a cable station or bands"
+    "Dumbbells, a bench, a cable station or bands, and an exercise ball"
   ],
   "tagline": "Five weekday runs and four short lift days that grow slowly for six months.",
-  "summary": "Easy runs Monday to Friday with one tempo run on Wednesday. Monday and Friday have no lifting, so those runs carry the growth. Weekly miles rise from 16 to 24 in Daniels-style steps: three weeks at one volume, then a light week. Four lift days of about 25 minutes, built from antagonist supersets: upper body Tuesday and Thursday, legs Wednesday (after the tempo) and Saturday. Every region gets at least 4 hard sets a week, with shoulder-health, hamstring and calf work included. Sunday is an optional 15-minute core circuit that rotates its moves. No barbell and no deadlifts.",
+  "summary": "Your runs build from 16 to 24 miles a week, with a tempo run each Wednesday. You lift upper body on Tuesday and Thursday and legs on Wednesday and Saturday, about 25 minutes each time.",
   "goodFit": [
     "You want running and strength to improve together, with no race in view",
-    "Your lifting has to fit in 30 minutes",
-    "You train at home with dumbbells and a cable station"
+    "Your lifting has to fit in 30 minutes"
   ],
   "notFor": [
-    "You have a race in under 6 months: pick a race plan",
+    "You have a race in under 6 months: try Half Marathon + Strength",
     "You're new to lifting: start with Strength Foundations",
-    "You want barbell lifts"
+    "You want barbell lifts: try Base Season Hybrid"
   ],
   "research": [
     "docs/research/TRAINING_PLAN_RESEARCH.md#18-building-an-aerobic-base-at-low-to-moderate-volume",

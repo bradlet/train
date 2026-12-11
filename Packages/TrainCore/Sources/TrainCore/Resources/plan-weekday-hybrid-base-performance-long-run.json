@@ -3,7 +3,7 @@
   "version": 1,
   "id": "weekday-hybrid-base-performance-long-run",
   "name": "Weekday Hybrid Base Performance + Long Run",
-  "persona": "Experienced lifters with a home gym who run every weekday, are ready for a Saturday long run, and want both to keep improving in strength sessions under 30 minutes.",
+  "persona": "Experienced lifters with a home gym who run every weekday and are ready for a Saturday long run.",
   "disciplines": [
     "cardio",
     "strength"
@@ -14,19 +14,18 @@
   "prerequisites": [
     "Running 5 days a week, about 20 miles",
     "A year or more of regular lifting",
-    "Dumbbells and a cable station or bands"
+    "Dumbbells, a bench, a cable station or bands, and an exercise ball"
   ],
-  "tagline": "The weekday hybrid base, plus a Saturday long run that grows from 5 to 10 miles.",
-  "summary": "The same week as Weekday Hybrid Base Performance with a Saturday long run added. Saturday's leg session stacks after the run, so legs never fall the day before a key session. Weekly miles rise from about 20 to 29 in Daniels-style steps: three weeks at one volume, then a light week. The long run grows by a mile a block and stays under 35% of the week. Four lift days of about 25 minutes, built from antagonist supersets, plus an optional rotating Sunday core circuit. No barbell and no deadlifts.",
+  "tagline": "Run every weekday, plus a Saturday long run that grows from 5 to 10 miles.",
+  "summary": "Most runs are easy, with a tempo run each Wednesday and weekly miles climbing from about 20 to 29. Every fourth week is easier. You lift upper body on Tuesday and Thursday and legs on Wednesday and Saturday, about 25 minutes each time.",
   "goodFit": [
     "You're ready to add a long run before a future marathon block",
-    "Your lifting has to fit in 30 minutes",
-    "You train at home with dumbbells and a cable station"
+    "Your lifting has to fit in 30 minutes"
   ],
   "notFor": [
-    "You run under about 20 miles a week: start with Weekday Hybrid Base Performance",
-    "You have a race in under 6 months: pick a race plan",
-    "You want barbell lifts"
+    "You run under about 20 miles a week: try Weekday Hybrid Base Performance",
+    "You have a race in under 6 months: try Half Marathon + Strength",
+    "You want barbell lifts: try Base Season Hybrid"
   ],
   "research": [
     "docs/research/TRAINING_PLAN_RESEARCH.md#18-building-an-aerobic-base-at-low-to-moderate-volume",
