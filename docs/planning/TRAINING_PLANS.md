@@ -131,6 +131,7 @@ classDiagram
    - **Repeat the week**, which shifts the remaining plan out by a week. This is the default for strength.
    - **Carry on**, which keeps the dates. This is the default when the plan is anchored to a race.
    - (The "Make it a light week" option was removed, with the manual light week; see research §2.5.)
+   - **Repeat a Week (2026-12-11, #48):** from the plan header, at any time, the athlete can pause progression by repeating this week or going back to last week's load. Runs and strength both replay. A start-dated plan moves its remaining weeks and end a week later. A race plan keeps race day and gives up next week instead, only when that's a base, build or peak week that isn't light. Undo Last Nudge reverts it.
 5. **Finishing a program (2026-12-08):** from the last week, the plan header's menu offers *What next?* Settle Into It and Run It Again each open a **confirmation sheet** that lists, line by line, what will change (`PlanSettleSummary`, `PlanRunAgainSummary`). Nothing happens until the athlete confirms.
    - **Past the end, nothing moves until the athlete chooses.** The plan stays active with the header "Finished · choose what's next".
      - `StrengthPlanWeek` **holds** the last full week: the last week that isn't light and runs the full strength rule, so never the taper's cut.
