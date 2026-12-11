@@ -206,6 +206,36 @@ final class TrainingPlansUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["plans.applied"].waitForExistence(timeout: 5))
     }
 
+    /// Supersets (#41): the weekday hybrid's pairs show as A1/A2, and
+    /// moving one card to another day takes its partner along.
+    @MainActor
+    func testASupersetShowsAndMovesTogether() {
+        let app = launch()
+        openPlan("weekday-hybrid-base-performance", in: app)
+        app.buttons["plans.apply"].tap()
+        let confirm = app.buttons["plans.confirmApply"].firstMatch
+        if confirm.waitForExistence(timeout: 2) { confirm.tap() }
+        XCTAssertTrue(app.staticTexts["plans.applied"].waitForExistence(timeout: 5))
+        app.buttons["plans.done"].tap()
+        app.tabBars.buttons["Strength"].tap()
+        let tuesday = app.buttons["strength.dayChip.2"]
+        XCTAssertTrue(tuesday.waitForExistence(timeout: 5))
+        tuesday.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["strengthCard.superset"].firstMatch.waitForExistence(timeout: 5), "cards carry their A1/A2 label")
+
+        let bench = app.staticTexts["Dumbbell Bench Press"].firstMatch
+        XCTAssertTrue(bench.waitForExistence(timeout: 5))
+        bench.press(forDuration: 1.2)
+        let move = app.buttons["Move to Day"].firstMatch
+        XCTAssertTrue(move.waitForExistence(timeout: 5))
+        move.tap()
+        app.buttons["Friday"].firstMatch.tap()
+        XCTAssertFalse(app.staticTexts["Seated Cable Row"].waitForExistence(timeout: 2), "the partner left Tuesday too")
+        app.buttons["strength.dayChip.5"].tap()
+        XCTAssertTrue(app.staticTexts["Dumbbell Bench Press"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Seated Cable Row"].exists, "they arrive together")
+    }
+
     /// Replace a plan card's lift: the card keeps its plan slot (sets × reps) under the new name.
     @MainActor
     func testReplaceAPlanCardsLift() {

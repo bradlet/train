@@ -62,6 +62,15 @@ struct StrengthExerciseCard: View {
     var waitingLabel: String? = nil
     /// Adds a waiting plan lift to the day's active lane.
     var onAddFromPlan: (() -> Void)? = nil
+    /// The card's superset label ("A1") and where it sits in the bracket (#41).
+    var supersetLabel: String? = nil
+    var bracket: Superset.BracketPosition? = nil
+    /// Cards in the lane this one can be paired with.
+    var pairCandidates: [StrengthExercise] = []
+    /// Pairs this card with another in its lane.
+    var onPair: ((StrengthExercise) -> Void)? = nil
+    /// Takes this card out of its superset.
+    var onUnpair: (() -> Void)? = nil
     /// Called when the user taps the card to record a session.
     let onRecord: () -> Void
     /// Called when the user picks a destination day from the context menu.
@@ -91,9 +100,20 @@ struct StrengthExerciseCard: View {
         Button(action: onRecord) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
-                    Image(systemName: "dumbbell.fill")
-                        .foregroundStyle(exercise.muscleGroup.color)
-                        .font(.caption)
+                    if let supersetLabel {
+                        Text(supersetLabel)
+                            .font(.caption2.bold().monospacedDigit())
+                            .foregroundStyle(.tint)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                            .background(.tint.opacity(0.15), in: Capsule())
+                            .accessibilityLabel("Superset \(supersetLabel)")
+                            .accessibilityIdentifier("strengthCard.superset")
+                    } else {
+                        Image(systemName: "dumbbell.fill")
+                            .foregroundStyle(exercise.muscleGroup.color)
+                            .font(.caption)
+                    }
                     Text(exercise.name)
                         .font(.subheadline.bold())
                         .foregroundStyle(.primary)
@@ -200,6 +220,24 @@ struct StrengthExerciseCard: View {
             )
         }
         .buttonStyle(.plain)
+        // The superset bracket: a bar down the leading edge that runs
+        // through the gap to the next card of the superset.
+        .overlay(alignment: .leading) {
+            if let bracket {
+                UnevenRoundedRectangle(
+                    topLeadingRadius: bracket == .first ? 2 : 0,
+                    bottomLeadingRadius: bracket == .last ? 2 : 0,
+                    bottomTrailingRadius: bracket == .last ? 2 : 0,
+                    topTrailingRadius: bracket == .first ? 2 : 0
+                )
+                .fill(.tint)
+                .frame(width: 3)
+                .padding(.top, bracket == .first ? 8 : 0)
+                .padding(.bottom, bracket == .last ? 8 : -8)
+                .offset(x: -6)
+                .accessibilityHidden(true)
+            }
+        }
         // Outside the card's own button so it takes its own taps.
         .overlay(alignment: .topTrailing) {
             if let onAddFromPlan {
@@ -260,6 +298,22 @@ struct StrengthExerciseCard: View {
                 } label: {
                     Label("Duplicate to Day", systemImage: "plus.square.on.square")
                 }
+            }
+            if let onPair, !pairCandidates.isEmpty {
+                Menu {
+                    ForEach(pairCandidates) { partner in
+                        Button(partner.name) { onPair(partner) }
+                    }
+                } label: {
+                    Label("Pair With…", systemImage: "link")
+                }
+                .accessibilityIdentifier("strengthCard.pairWith")
+            }
+            if let onUnpair, supersetLabel != nil {
+                Button(action: onUnpair) {
+                    Label("Unpair", systemImage: "scissors")
+                }
+                .accessibilityIdentifier("strengthCard.unpair")
             }
             Button { onToggleOffloaded() } label: {
                 Label(

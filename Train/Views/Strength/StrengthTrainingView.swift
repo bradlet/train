@@ -41,6 +41,8 @@ struct StrengthTrainingView: View {
     @State private var showMovementGroups = false
     /// Undo state for the last arrangement.
     @State private var arrangeUndo: [UUID: Int]?
+    /// A card dragged out of its superset, for Undo (#41).
+    @State private var supersetUndo: SupersetUndo?
 
     /// The day column currently shown (Sunday=0 ... Saturday=6).
     @State private var selectedDay: Int = Date().weekdayIndex
@@ -154,6 +156,12 @@ struct StrengthTrainingView: View {
                             )
                         },
                         asPlanned: asPlannedAction(for: dayIndex),
+                        onPair: { card, partner in
+                            withAnimation { Superset.pair(card, with: partner, in: allExercises) }
+                        },
+                        onUnpair: { card in
+                            withAnimation { Superset.unpair(card, in: allExercises) }
+                        },
                         waitingIDs: waitingIDs,
                         waitingLabel: PlanPhaseBoard.waitingLabel(planWeek: phaseWeek),
                         onAddFromPlan: { addFromPlan([$0]) },
@@ -222,6 +230,30 @@ struct StrengthTrainingView: View {
                     withAnimation { arrangeUndo = WeekArranger.apply(proposal, to: allExercises) }
                 }
             )
+        }
+        .overlay(alignment: .bottom) {
+            if let undo = supersetUndo {
+                HStack(spacing: 12) {
+                    Label("\(undo.card.name) left its superset", systemImage: "link")
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                    Button("Undo") {
+                        withAnimation { Superset.rejoin(undo.card, key: undo.key, in: allExercises) }
+                        supersetUndo = nil
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .accessibilityIdentifier("superset.undo")
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .background(.regularMaterial, in: Capsule())
+                .padding(.bottom, 12)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .task(id: undo.card.id) {
+                    try? await Task.sleep(for: .seconds(6))
+                    supersetUndo = nil
+                }
+            }
         }
         .overlay(alignment: .bottom) {
             if arrangeUndo != nil {
@@ -550,8 +582,15 @@ struct StrengthTrainingView: View {
     private func handleDrop(id: UUID, day: Int, offloaded: Bool, target: StrengthExercise?) {
         guard let moving = allExercises.first(where: { $0.id == id }) else { return }
         withAnimation {
-            StrengthBoardPlanner.move(moving, toDay: day, offloaded: offloaded, before: target, in: allExercises)
-            PlanPhaseBoard.settle(moving, planWeek: phaseWeek)
+            let partners = Superset.partners(of: moving, in: allExercises)
+            // A superset moves together; dragged away from its partners
+            // within the lane, a card leaves it (with Undo).
+            if case .leftSuperset(let key) = Superset.move(moving, toDay: day, offloaded: offloaded, before: target, in: allExercises) {
+                supersetUndo = SupersetUndo(card: moving, key: key)
+            }
+            for card in [moving] + partners where card.weekdayIndex == day {
+                PlanPhaseBoard.settle(card, planWeek: phaseWeek)
+            }
         }
     }
 
@@ -567,8 +606,9 @@ struct StrengthTrainingView: View {
     /// rather than following the exercise.
     private func moveToDay(_ exercise: StrengthExercise, day: Int) {
         withAnimation {
-            StrengthBoardPlanner.move(exercise, toDay: day, offloaded: false, before: nil, in: allExercises)
-            PlanPhaseBoard.settle(exercise, planWeek: phaseWeek)
+            let partners = Superset.partners(of: exercise, in: allExercises)
+            Superset.move(exercise, toDay: day, offloaded: false, before: nil, in: allExercises)
+            for card in [exercise] + partners { PlanPhaseBoard.settle(card, planWeek: phaseWeek) }
         }
     }
 }
@@ -636,4 +676,10 @@ struct SlotGroupEdit: Identifiable {
             self.group = MovementGroupDraft.seed(from: slot, entry: entry)
         }
     }
+}
+
+/// A card that left its superset, and the superset, for Undo (#41).
+private struct SupersetUndo {
+    let card: StrengthExercise
+    let key: String
 }

@@ -58,6 +58,10 @@ struct StrengthDayColumn: View {
     let onLogDay: () -> Void
     /// The lane's "Done as planned" button (#26), or `nil` to hide it.
     var asPlanned: AsPlannedAction? = nil
+    /// Pairs the first card with the second (#41).
+    var onPair: ((StrengthExercise, StrengthExercise) -> Void)? = nil
+    /// Takes a card out of its superset.
+    var onUnpair: ((StrengthExercise) -> Void)? = nil
     /// Plan lifts whose phase started and that wait to be added
     /// (`PlanPhaseBoard.waiting`).
     var waitingIDs: Set<UUID> = []
@@ -197,6 +201,8 @@ struct StrengthDayColumn: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 20)
             } else {
+                let labels = Superset.labels(in: exercises)
+                let brackets = Superset.bracket(in: exercises)
                 ForEach(exercises) { exercise in
                     StrengthExerciseCard(
                         exercise: exercise,
@@ -213,6 +219,11 @@ struct StrengthDayColumn: View {
                         onSnoozeNudge: onSnoozeNudge.map { handler in { handler(exercise) } },
                         waitingLabel: waitingIDs.contains(exercise.id) ? waitingLabel : nil,
                         onAddFromPlan: waitingIDs.contains(exercise.id) ? onAddFromPlan.map { handler in { handler(exercise) } } : nil,
+                        supersetLabel: labels[exercise.id],
+                        bracket: brackets[exercise.id],
+                        pairCandidates: onPair == nil ? [] : Superset.candidates(for: exercise, in: allExercises),
+                        onPair: onPair.map { handler in { partner in handler(exercise, partner) } },
+                        onUnpair: onUnpair.map { handler in { handler(exercise) } },
                         onRecord: { onRecord(exercise) },
                         onMoveToDay: { day in onMoveToDay(exercise, day) },
                         onToggleOffloaded: {
