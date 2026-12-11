@@ -105,6 +105,7 @@ struct StrengthExerciseCard: View {
                             .foregroundStyle(.secondary)
                             .accessibilityLabel("Movement group")
                     }
+                    if exercise.isOptional { OptionalTag() }
                     Spacer(minLength: 0)
                     if weekRecord != nil {
                         Image(systemName: "checkmark.circle.fill")

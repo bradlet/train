@@ -155,9 +155,12 @@ struct ExerciseCardView: View {
                 .foregroundStyle(exercise.type.color)
                 .font(.caption)
             VStack(alignment: .leading, spacing: 1) {
-                Text(exercise.name)
-                    .font(.caption.bold())
-                    .lineLimit(1)
+                HStack(spacing: 4) {
+                    Text(exercise.name)
+                        .font(.caption.bold())
+                        .lineLimit(1)
+                    if exercise.isOptional { OptionalTag() }
+                }
                 HStack(spacing: 4) {
                     if let workout {
                         Group {

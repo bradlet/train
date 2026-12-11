@@ -171,6 +171,24 @@ final class TrainingPlansUITests: XCTestCase {
         XCTAssertEqual(detail.label, "Next week repeats this one")
     }
 
+    /// Optional work (#44): the weekday hybrid's Sunday core circuit lands
+    /// on the board marked Optional.
+    @MainActor
+    func testAPlansOptionalLiftsSayOptional() {
+        let app = launch()
+        openPlan("weekday-hybrid-base-performance", in: app)
+        app.buttons["plans.apply"].tap()
+        let confirm = app.buttons["plans.confirmApply"].firstMatch
+        if confirm.waitForExistence(timeout: 2) { confirm.tap() }
+        XCTAssertTrue(app.staticTexts["plans.applied"].waitForExistence(timeout: 5))
+        app.buttons["plans.done"].tap()
+        app.tabBars.buttons["Strength"].tap()
+        let sunday = app.buttons["strength.dayChip.0"]
+        XCTAssertTrue(sunday.waitForExistence(timeout: 5))
+        sunday.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["optionalTag"].firstMatch.waitForExistence(timeout: 5), "Sunday's core cards say Optional")
+    }
+
     /// Replace a plan card's lift: the card keeps its plan slot (sets × reps) under the new name.
     @MainActor
     func testReplaceAPlanCardsLift() {

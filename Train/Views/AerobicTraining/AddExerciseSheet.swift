@@ -37,6 +37,8 @@ struct AddExerciseSheet: View {
     @State private var scheduledDate: Date
     @State private var countsTowardTraining = true
     @State private var isKeyWorkout = false
+    /// Whether the edited session is optional (#44); shown when editing.
+    @State private var isOptional = false
 
     // Recurrence (create mode only).
     @State private var cadence: SeriesCadence = .oneOff
@@ -214,6 +216,10 @@ struct AddExerciseSheet: View {
             }
             .tint(.orange)
             .accessibilityIdentifier("workoutForm.keyWorkoutToggle")
+            if exercise != nil {
+                Toggle("Optional", isOn: $isOptional)
+                    .accessibilityIdentifier("workoutForm.optionalToggle")
+            }
         } header: {
             Text("Distance")
         } footer: {
@@ -318,6 +324,7 @@ struct AddExerciseSheet: View {
             scheduledDate = exercise.date
             countsTowardTraining = exercise.countsTowardTraining
             isKeyWorkout = exercise.isKeyWorkout
+            isOptional = exercise.isOptional
         } else {
             name = type.rawValue
             countsTowardTraining = TrainingInclusion.counts(type, excluded: trainingExcludedTypes)
@@ -462,6 +469,7 @@ struct AddExerciseSheet: View {
         exercise.date = scheduledDate.startOfDay
         exercise.countsTowardTraining = countsTowardTraining
         exercise.isKeyWorkout = isKeyWorkout
+        exercise.isOptional = isOptional
     }
 }
 

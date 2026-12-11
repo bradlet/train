@@ -579,6 +579,7 @@ private struct CustomPlanSessionForm: View {
     @State private var distanceText = ""
     @State private var minutesText = ""
     @State private var isKey = false
+    @State private var isOptional = false
     @State private var notes = ""
     @State private var didLoad = false
 
@@ -605,6 +606,7 @@ private struct CustomPlanSessionForm: View {
                     Text("min").foregroundStyle(.secondary)
                 }
                 Toggle("Key workout", isOn: $isKey)
+                Toggle("Optional", isOn: $isOptional)
                 TextField("Notes", text: $notes, axis: .vertical)
             }
             .navigationTitle("Session")
@@ -618,7 +620,8 @@ private struct CustomPlanSessionForm: View {
                             name: name.trimmingCharacters(in: .whitespaces).isEmpty ? nil : name,
                             distance: distance, duration: minutes,
                             key: isKey ? true : nil,
-                            notes: notes.isEmpty ? nil : notes
+                            notes: notes.isEmpty ? nil : notes,
+                            optional: isOptional ? true : nil
                         ))
                         dismiss()
                     }
@@ -635,6 +638,7 @@ private struct CustomPlanSessionForm: View {
                 distanceText = session.distance.map { $0.formatted() } ?? ""
                 minutesText = session.duration.map { String(Int($0)) } ?? ""
                 isKey = session.key ?? false
+                isOptional = session.optional ?? false
                 notes = session.notes ?? ""
             }
         }

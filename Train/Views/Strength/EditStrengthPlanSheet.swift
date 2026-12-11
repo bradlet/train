@@ -41,6 +41,8 @@ struct EditStrengthPlanSheet: View {
     @State private var didLoadTarget = false
     /// The lift's metric, resolved on appear; `nil` for a group card.
     @State private var metric: LiftMetric?
+    /// Whether the card is optional (#44).
+    @State private var isOptional: Bool
 
     /// Creates the sheet, seeding the draft from the existing plan (or a
     /// switched-off 3×8 when the exercise has no plan yet).
@@ -53,6 +55,7 @@ struct EditStrengthPlanSheet: View {
                 plannedReps: exercise.plannedReps
             )
         )
+        _isOptional = State(initialValue: exercise.isOptional)
     }
 
     var body: some View {
@@ -69,6 +72,12 @@ struct EditStrengthPlanSheet: View {
                     } footer: {
                         Text("Optional. Recording starts on it, and after two sessions at or above it you'll be offered a small step up. Leave blank to just track the trend.")
                     }
+                }
+                Section {
+                    Toggle("Optional", isOn: $isOptional)
+                        .accessibilityIdentifier("editPlan.optional")
+                } footer: {
+                    Text("Skipping an optional lift never counts as missing your week.")
                 }
             }
             .onAppear {
@@ -100,6 +109,7 @@ struct EditStrengthPlanSheet: View {
                         if programWeek != nil {
                             showPlanScope = true
                         } else {
+                            exercise.isOptional = isOptional
                             draft.apply(to: exercise, metric: metric)
                             saveTarget()
                             dismiss()
@@ -143,6 +153,7 @@ struct EditStrengthPlanSheet: View {
     /// Stores the edit as a one-week override of the program.
     private func saveThisWeekOnly() {
         guard let programWeek, let itemID = exercise.planItemID, let entered = enteredTarget else { return }
+        exercise.isOptional = isOptional
         let planID = programWeek.planID
         let week = programWeek.week
         let existing = (try? modelContext.fetch(FetchDescriptor<PlanWeekOverride>(predicate: #Predicate {
@@ -160,6 +171,7 @@ struct EditStrengthPlanSheet: View {
     /// the progression carries on from there.
     private func saveEveryWeek() {
         guard let entered = enteredTarget else { return }
+        exercise.isOptional = isOptional
         draft.apply(to: exercise, metric: metric)
         if !exercise.isGroup {
             let base: Double?

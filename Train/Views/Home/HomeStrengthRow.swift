@@ -50,6 +50,7 @@ struct HomeStrengthRow: View {
                                 .font(.caption2.bold())
                                 .foregroundStyle(.secondary)
                         }
+                        if exercise.isOptional { OptionalTag() }
                     }
                     if let memberName {
                         Text(memberName)
