@@ -439,10 +439,15 @@ struct AddExerciseSheet: View {
         if scope != .thisSession, let planID = exercise.planID {
             let all = (try? modelContext.fetch(FetchDescriptor<Exercise>(predicate: #Predicate { $0.planID == planID }))) ?? []
             let siblings = PlanSessionEditor.siblings(of: exercise, originalType: before.type, in: all, scope: scope)
-            PlanSessionEditor.carry(
-                from: before, to: PlanSessionFields(exercise),
-                dayDelta: PlanCalendar.days(from: oldDate, to: exercise.date), siblings: siblings
-            )
+            let after = PlanSessionFields(exercise)
+            let dayDelta = PlanCalendar.days(from: oldDate, to: exercise.date)
+            PlanSessionEditor.carry(from: before, to: after, dayDelta: dayDelta, siblings: siblings)
+            // The plan's own snapshot learns the edit too, so weeks laid out
+            // later (a steady top-up, Run It Again) keep it (#50).
+            let plans = (try? modelContext.fetch(FetchDescriptor<TrainingPlan>(predicate: #Predicate { $0.id == planID }))) ?? []
+            if let plan = plans.first, let week = exercise.planWeekIndex, let dayOffset = exercise.planDayOffset {
+                plan.carryCardioEdit(week: week, dayOffset: dayOffset, scope: scope, before: before, after: after, dayDelta: dayDelta)
+            }
         }
         dismiss()
     }
