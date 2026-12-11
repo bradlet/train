@@ -3,7 +3,7 @@
   "version": 1,
   "id": "postpartum-return-2",
   "name": "Postpartum Return II",
-  "persona": "Women who finished Postpartum Return I, or are walk/jogging comfortably a few months after giving birth, and want to reach easy continuous running and a little more strength.",
+  "persona": "Women who finished Postpartum Return I, or walk/jog comfortably a few months after giving birth, and want to run without breaks.",
   "disciplines": [
     "cardio",
     "strength"
@@ -20,17 +20,16 @@
     "Jogging 3 minutes at a time without heaviness, leaking or pain",
     "Dumbbells plus a home pulley or cable machine"
   ],
-  "tagline": "From walk/run to 25 minutes of easy running, with three short strength sessions.",
-  "summary": "Weekends are free. Three 15-minute strength sessions, Monday, Wednesday and Friday, with dumbbells and a pulley, and two runs on Tuesday and Thursday that go from walk/run to 20–25 minutes of easy running without stopping. Friday adds an uphill walk after your strength session, or later in the day. Every fourth week is lighter. Pick weights you could lift about 15 times and stop at 10. Heaviness, dragging, leaking or pain means drop back a step and talk to a pelvic-health physio. Tip: turn on Walk in Settings → My Training so your walks count as training.",
+  "tagline": "Build up to 25 minutes of easy running, with three short strength sessions.",
+  "summary": "Each week has three 15-minute strength sessions, two runs and an uphill walk. The runs go from walk/run to 20–25 minutes of easy running without stopping, and every fourth week is easier. If heaviness, leaking or pain starts, see a pelvic-health physio before going further.",
   "goodFit": [
     "You finished Postpartum Return I",
-    "You want to run without walk breaks again, gently",
-    "You have a pulley or cable machine at home"
+    "You want your weekends free"
   ],
   "notFor": [
-    "It's under 12 weeks since the birth, or you haven't tried jogging yet: start with Postpartum Return I",
+    "It's under 12 weeks since the birth: try Postpartum Return I",
     "You already run 20 minutes easily: try First 5K",
-    "You have leaking, heaviness or pelvic pain: see a pelvic-health physio first"
+    "You have leaking, heaviness or pelvic pain and haven't seen a pelvic-health physio"
   ],
   "research": [
     "docs/research/TRAINING_PLAN_RESEARCH.md#37-returning-to-training-after-childbirth-postpartum",

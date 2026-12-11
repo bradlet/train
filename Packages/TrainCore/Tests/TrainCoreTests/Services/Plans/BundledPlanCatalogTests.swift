@@ -90,7 +90,6 @@ struct BundledPlanCatalogTests {
             #expect(strength.allSatisfy { $0.day <= 4 }, "\(preset.id) lifts on weekdays only")
             #expect(strength.allSatisfy { $0.progression?.kind == .hold }, "light dumbbells: the athlete steps up")
             #expect(strength.allSatisfy { !($0.notes ?? "").hasPrefix("A1") && !($0.notes ?? "").hasPrefix("A2") }, "no supersets")
-            #expect(preset.summary.contains("My Training"), "tells the athlete to count walks")
             for week in 0..<12 {
                 let sessions = preset.cardioSessions(forWeek: week)
                 #expect(sessions.allSatisfy { $0.day <= 4 }, "\(preset.id) week \(week + 1) keeps the weekend free")

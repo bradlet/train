@@ -3,7 +3,7 @@
   "version": 1,
   "id": "postpartum-return-1",
   "name": "Postpartum Return I",
-  "persona": "Women about 2–3 months after giving birth, cleared to exercise, who trained before and want a very gentle way back to walking, running and strength in short sessions.",
+  "persona": "Women 2–3 months after giving birth, cleared to exercise, who want a gentle way back to walking, running and strength.",
   "disciplines": [
     "cardio",
     "strength"
@@ -22,14 +22,13 @@
     "A pair of light dumbbells"
   ],
   "tagline": "A gentle, weekdays-only way back to moving after having a baby.",
-  "summary": "Weekends are free. Two 15-minute strength sessions, Monday and Thursday, and three walks, uphill where you can: walking uphill works your heart hard without the jolt of running. From week 5, Wednesday's walk becomes a gentle walk/run, but only once it's been 12 weeks since the birth and you can jog on the spot and hop without heaviness, leaking or pain. Otherwise, keep walking. Every fourth week is lighter. For strength, pick a weight you could lift about 15 times and stop at 10. Start lighter than before pregnancy, and if a card shows an old target, lower it. Heaviness, dragging, leaking or pain means drop back a step and talk to a pelvic-health physio. Tip: turn on Walk in Settings → My Training so your walks count as training.",
+  "summary": "Two 15-minute strength sessions and three brisk walks a week, and from week 5 one walk becomes a gentle walk/run. If heaviness, leaking or pain starts at any point, talk to a pelvic-health physio before going further.",
   "goodFit": [
     "You exercised before pregnancy and want to rebuild gently",
-    "You have 15–30 minutes at a time, on weekdays",
-    "You train at home with a pair of dumbbells"
+    "You have 15–30 minutes at a time, on weekdays"
   ],
   "notFor": [
-    "You have leaking, heaviness, pelvic pain or a tummy gap that worries you: see a pelvic-health physio first",
+    "You have leaking, heaviness, pelvic pain or a worrying tummy gap, and haven't seen a pelvic-health physio",
     "You already walk/jog comfortably: try Postpartum Return II"
   ],
   "research": [
