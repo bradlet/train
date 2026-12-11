@@ -74,6 +74,14 @@ public enum PresetValidator {
         if preset.schemaVersion != PlanPreset.currentSchemaVersion { problems.append("unsupported schemaVersion \(preset.schemaVersion)") }
         if preset.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { problems.append("no name") }
         problems += structureProblems(preset, libraryIDs: libraryIDs, groupIDs: groupIDs, mode: mode)
+        if let preferences = preset.preferences {
+            let types = Array((preferences.training ?? [:]).keys) + Array((preferences.keyWorkouts ?? [:]).keys)
+            for raw in types where ExerciseType(rawValue: raw) == nil { problems.append("preferences: unknown type \(raw)") }
+            if let day = preferences.weekStartDay, !(1...7).contains(day) { problems.append("preferences: week start \(day) not 1–7") }
+            if mode == .bundled {
+                for id in (preferences.liftTraining ?? [:]).keys where !libraryIDs.contains(id) { problems.append("preferences: unknown lift \(id)") }
+            }
+        }
         guard mode == .bundled else { return problems }
         if preset.prerequisites.isEmpty { problems.append("no prerequisites") }
         if preset.tagline.isEmpty || preset.summary.isEmpty { problems.append("missing promo copy") }

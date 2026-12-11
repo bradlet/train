@@ -481,6 +481,9 @@ public struct PlanPreset: Codable, Equatable, Identifiable {
     /// around a time budget (e.g. 30). `nil` = no cap. Checked by hallmark
     /// H13 against `SessionTimeEstimate`.
     public var sessionCapMinutes: Int?
+    /// Settings the plan suggests (#46), offered on apply only where they
+    /// differ from the athlete's. Importing a plan never applies them.
+    public var preferences: PlanPreferences?
     /// What the plan is for (the library's goal picker). Required on bundled
     /// presets; `.race` exactly when race-anchored. `nil` on older snapshots
     /// and on custom plans that never chose one.
@@ -620,8 +623,10 @@ public struct PlanPreset: Codable, Equatable, Identifiable {
         sessionCapMinutes: Int? = nil,
         goals: [PlanGoal]? = nil,
         audience: [PlanAudience]? = nil,
-        extraEquipment: [PlanEquipment]? = nil
+        extraEquipment: [PlanEquipment]? = nil,
+        preferences: PlanPreferences? = nil
     ) {
+        self.preferences = preferences
         self.schemaVersion = schemaVersion
         self.id = id
         self.version = version
