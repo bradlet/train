@@ -86,9 +86,10 @@ deciding whether to pick the plan, reading once on a phone. The `plan-copy-score
     fits three build weeks and a light week.
 - `phaseRules` values: `full`, `maintain`, `lightOnce`, `primerOnly`, `off`. Hybrid plans default to
   maintain at peak, a light day in the taper and the primer in race week.
-- **Superset pairs:** start the notes with `A1:` / `A2:` (`B1`/`B2`, …) on the same day. H13's time
-  estimate rests once per pair, and the review page shows the pair. This convention stands in for
-  proper pairing until #41.
+- `superset`: items on the same day sharing a key (`"A"`, `"B"`…) are a superset (#41): two for a
+  pair, more for a circuit. The board labels them A1/A2… and keeps them together, H13's estimate
+  rests once per round, and the review page shows them. Don't repeat the pairing in `notes`. Older
+  files' `A1:` / `A2:` note labels still count for the estimate.
 - `optional: true` marks a lift optional (#44), as for cardio. A day of only optional lifts shows
   as "+ 1 optional" in the library, not as a lift day.
 - **Phase-scoped items** (`phases`, `phaseChanges`) are for custom plans. Don't use them in built-ins.
@@ -111,8 +112,8 @@ deciding whether to pick the plan, reading once on a phone. The `plan-copy-score
 | H12 | *Advisory:* ≥ 6 pressing sets → include a shoulder-health item | all |
 | H13 | Each lift day fits `sessionCapMinutes` | when set |
 
-Lift-time model (H13): 3 min warm-up. A straight set is 45 s of work + 90 s rest. A superset pair is
-2 × 45 s + 15 s + 75 s per round. Region counting (H11): pattern first, then muscle group.
+Lift-time model (H13): 3 min warm-up. A straight set is 45 s of work + 90 s rest. A superset is
+n × 45 s + (n − 1) × 15 s + 75 s per round (a pair: 2 × 45 s + 15 s + 75 s). Region counting (H11): pattern first, then muscle group.
 Single-leg work counts toward both leg regions, and power lifts count toward pulling. Rear-delt and
 cuff work have no pattern, so they count as Push.
 

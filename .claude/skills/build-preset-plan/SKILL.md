@@ -70,8 +70,8 @@ many of these. Ask about anything in it that looks accidental, so it isn't mista
   library adds clutter, not value. If it's a near-duplicate, suggest editing or forking that
   preset instead.
 - Check that the shape fits the format (`references/preset-format.md`). A slow progressive build
-  needs a fixed plan, because steady plans can't step up or have light weeks. Supersets are only
-  note labels. A session or lift can be marked `optional`. Built-in groups may include equipment the persona
+  needs a fixed plan, because steady plans can't step up or have light weeks. Supersets are a
+  `superset` key on the items. A session or lift can be marked `optional`. Built-in groups may include equipment the persona
   lacks.
 - If there's a starting plan:
   - Run `swift run plan-lint <file>` (in `Packages/TrainCore`) and
@@ -144,7 +144,7 @@ reviewer explicitly asks for it now.
 
 - **Generate the JSON from a script** in the scratchpad, never by hand. Siblings stay in sync, and
   rebuilding after feedback is one command. `references/make_presets_example.py` shows the pattern.
-  Set `sessionCapMinutes` when there's a time budget, label superset pairs `A1:`/`A2:` in notes,
+  Set `sessionCapMinutes` when there's a time budget, give superset items a shared `superset` key,
   and fill `research` and `sources`. Write the promo copy to the **Promo copy rules** in
   `references/preset-format.md` (summary at most 3 sentences). Phase 8 polishes it.
 - **Validate:**

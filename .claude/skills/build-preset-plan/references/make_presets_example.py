@@ -3,8 +3,10 @@ Pattern for a new preset or sibling pair: one strength week, per-version cardio 
 import json, sys
 out = sys.argv[1]
 
-def item(id, day, lift=None, group=None, sets=3, reps=10, prog="hold", notes=None, steps=3):
+def item(id, day, lift=None, group=None, sets=3, reps=10, prog="hold", notes=None, steps=3, superset=None, optional=False):
     d = {"id": id, "day": day, "sets": sets, "reps": reps}
+    if superset: d["superset"] = superset   # items on a day sharing a key are a superset (#41)
+    if optional: d["optional"] = True       # skipping it is never missing the plan (#44)
     if lift: d["lift"] = lift
     if group: d["group"] = group
     d["progression"] = {"kind": "wave", "steps": steps} if prog == "wave" else {"kind": "hold"}
@@ -13,29 +15,29 @@ def item(id, day, lift=None, group=None, sets=3, reps=10, prog="hold", notes=Non
 
 TUE, WED, THU, SAT, SUN = 1, 2, 3, 5, 6
 strength = [
-    item("bench", TUE, "dumbbell-bench-press", sets=4, reps=8, prog="wave", notes="A1: superset with the cable row."),
-    item("row", TUE, "seated-cable-row", sets=4, reps=10, prog="wave", notes="A2: superset with the bench press."),
-    item("face-pull", TUE, "face-pull", sets=2, reps=15, notes="B1: superset with external rotation. Shoulder health: light and smooth."),
-    item("ext-rot", TUE, "band-external-rotation", sets=2, reps=15, notes="B2: a band or a cable at elbow height."),
-    item("curl", TUE, "dumbbell-curl", sets=2, reps=10, notes="C1: superset with the pushdown."),
-    item("pushdown", TUE, "triceps-pushdown", sets=2, reps=12, notes="C2"),
-    item("squat", WED, "heels-elevated-goblet-squat", sets=3, reps=12, prog="wave", notes="After the tempo run. A1: superset with the ball leg curl."),
-    item("ham-curl", WED, "stability-ball-hamstring-curl", sets=3, reps=10, notes="A2: a yoga or exercise ball works."),
-    item("calf", WED, "single-leg-calf-raise", sets=3, reps=12, notes="B1: superset with the Pallof press."),
-    item("pallof", WED, "pallof-press", sets=3, reps=10, notes="B2"),
-    item("press", THU, "seated-dumbbell-shoulder-press", sets=3, reps=8, prog="wave", notes="A1: superset with the pulldown."),
-    item("pulldown", THU, "lat-pulldown", sets=3, reps=10, prog="wave", notes="A2"),
-    item("lateral", THU, "lateral-raise", sets=3, reps=15, notes="B1: superset with the rear-delt fly."),
-    item("rear-delt", THU, "rear-delt-fly", sets=3, reps=15, notes="B2: shoulder health."),
-    item("hammer", THU, "hammer-curl", sets=2, reps=12, notes="C1: superset with the overhead extension."),
-    item("oh-triceps", THU, "overhead-triceps-extension", sets=2, reps=12, notes="C2"),
+    item("bench", TUE, "dumbbell-bench-press", sets=4, reps=8, prog="wave", superset="A"),
+    item("row", TUE, "seated-cable-row", sets=4, reps=10, prog="wave", superset="A"),
+    item("face-pull", TUE, "face-pull", sets=2, reps=15, superset="B", notes="Shoulder health: light and smooth."),
+    item("ext-rot", TUE, "band-external-rotation", sets=2, reps=15, superset="B", notes="A band or a cable at elbow height."),
+    item("curl", TUE, "dumbbell-curl", sets=2, reps=10, superset="C"),
+    item("pushdown", TUE, "triceps-pushdown", sets=2, reps=12, superset="C"),
+    item("squat", WED, "heels-elevated-goblet-squat", sets=3, reps=12, prog="wave", superset="A", notes="After the tempo run."),
+    item("ham-curl", WED, "stability-ball-hamstring-curl", sets=3, reps=10, superset="A", notes="A yoga or exercise ball works."),
+    item("calf", WED, "single-leg-calf-raise", sets=3, reps=12, superset="B"),
+    item("pallof", WED, "pallof-press", sets=3, reps=10, superset="B"),
+    item("press", THU, "seated-dumbbell-shoulder-press", sets=3, reps=8, prog="wave", superset="A"),
+    item("pulldown", THU, "lat-pulldown", sets=3, reps=10, prog="wave", superset="A"),
+    item("lateral", THU, "lateral-raise", sets=3, reps=15, superset="B"),
+    item("rear-delt", THU, "rear-delt-fly", sets=3, reps=15, superset="B", notes="Shoulder health."),
+    item("hammer", THU, "hammer-curl", sets=2, reps=12, superset="C"),
+    item("oh-triceps", THU, "overhead-triceps-extension", sets=2, reps=12, superset="C"),
     item("split", SAT, "bulgarian-split-squat", sets=3, reps=8, prog="wave", notes="Per leg. Rest between legs, not between sets."),
-    item("hinge", SAT, group="group-hinge-dumbbell-cable", sets=3, reps=10, prog="wave", notes="B1: rotates the dumbbell RDL, cable pull-through and hip thrust. Superset with the calf raise."),
-    item("soleus", SAT, "bent-knee-single-leg-calf-raise", sets=3, reps=15, notes="B2: knee bent to work the soleus."),
-    item("core-1", SUN, group="group-core-anti-extension", sets=2, reps=10, notes="A1: optional Sunday circuit, about 15 minutes. Superset with the flexion move."),
-    item("core-2", SUN, group="group-core-flexion", sets=2, reps=12, notes="A2"),
-    item("core-3", SUN, group="group-core-rotation", sets=2, reps=10, notes="B1: superset with external rotation."),
-    item("sun-ext-rot", SUN, "band-external-rotation", sets=2, reps=15, notes="B2: light band work."),
+    item("hinge", SAT, group="group-hinge-dumbbell-cable", sets=3, reps=10, prog="wave", superset="B", notes="Rotates the dumbbell RDL, cable pull-through and hip thrust."),
+    item("soleus", SAT, "bent-knee-single-leg-calf-raise", sets=3, reps=15, superset="B", notes="Knee bent to work the soleus."),
+    item("core-1", SUN, group="group-core-anti-extension", sets=2, reps=10, superset="A", notes="Sunday circuit, about 15 minutes.", optional=True),
+    item("core-2", SUN, group="group-core-flexion", sets=2, reps=12, superset="A", optional=True),
+    item("core-3", SUN, group="group-core-rotation", sets=2, reps=10, superset="B", optional=True),
+    item("sun-ext-rot", SUN, "band-external-rotation", sets=2, reps=15, superset="B", notes="Light band work.", optional=True),
 ]
 
 EASY = "Easy, conversational."

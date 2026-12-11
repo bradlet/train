@@ -62,12 +62,19 @@ def version(path, repo, library, groups):
         runs = [{"type": s["type"], "mi": s.get("distance"), "min": s.get("duration"), "key": bool(s.get("key")), "notes": s.get("notes", "")}
                 for s in week1 if s["day"] == d]
         lifts = []
-        for i in items:
-            if i["day"] != d:
-                continue
+        day_items = [i for i in items if i["day"] == d]
+        # Superset labels (#41): letter by first appearance, number by order.
+        letters, counts, pairs = {}, {}, {}
+        for i in day_items:
+            key = i.get("superset")
+            if key and sum(1 for j in day_items if j.get("superset") == key) > 1:
+                letters.setdefault(key, "ABCDEFGHIJ"[len(letters)])
+                counts[key] = counts.get(key, 0) + 1
+                pairs[i["id"]] = f"{letters[key]}{counts[key]}"
+        for i in day_items:
             m = PAIR.match(i.get("notes") or "")
             sx = f'{i["sets"]}×{i["reps"]}' if i.get("sets") else "target"
-            lifts.append({"name": label(i, library, groups), "sx": sx, "pair": m.group(1) if m else "",
+            lifts.append({"name": label(i, library, groups), "sx": sx, "pair": pairs.get(i["id"]) or (m.group(1) if m else ""),
                           "wave": (i.get("progression") or {}).get("kind") == "wave"})
         days.append({"runs": runs, "lifts": lifts, "min": minutes.get(d, 0)})
     return {"name": plan["name"], "persona": plan.get("persona", ""), "summary": plan.get("summary", ""),
