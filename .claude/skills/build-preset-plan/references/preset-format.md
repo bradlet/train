@@ -32,6 +32,7 @@ wins, so update the sheet.
 | `unit` | `mi` or `km`. |
 | `phases` | `[{name, weeks: [from, to]}]`, 1-based, inclusive, contiguous, covering every week. Names: `base`, `build`, `peak`, `taper`, `race`, `steady`. |
 | `lightWeeks` | 1-based weeks. **Fixed plans only**: a steady plan can't have light weeks or a progressive ladder. On a light week strength drops one set and keeps the target weight. |
+| `freshStart` | Optional (#47). `true` = Apply seeds no targets from old records (stale after a break); each lift's first full session in the plan sets its target. For return-from-break plans. |
 | `sessionCapMinutes` | Optional lift-day budget. H13 checks it against the lift-time estimate. |
 | `preferences` | Optional settings the plan suggests (#46): `training` (type → counts toward training), `keyWorkouts` (type → key by default), `weekStartDay` (1 = Sunday), `liftTraining` (library lift id → counts). Apply shows only the ones that differ and the athlete confirms. Use it instead of copy that sends people to Settings. |
 | `cardio.weeks` | `[{week, sessions: [...]}]`, numbered 1…lengthWeeks (steady: 1…n, cycled). |
