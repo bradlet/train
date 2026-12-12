@@ -498,7 +498,7 @@ public enum ScheduleSwap {
             parts.append("\(n) strength card\(n == 1 ? "" : "s")")
         }
         if !parts.isEmpty {
-            sentences.append("\(parts.joined(separator: " and ")) will be replaced. They'll be saved as \u{201C}\(backupName)\u{201D} in My Plans, so you can restore them.")
+            sentences.append("\(parts.joined(separator: " and ")) will be replaced. Back up first to keep them as \u{201C}\(backupName)\u{201D} in My Plans.")
         }
         return sentences.joined(separator: " ")
     }
@@ -521,14 +521,15 @@ public enum ScheduleSwap {
 
     /// Clears the way for a plan or a restored backup: stops the running
     /// plans in its tracks (their sessions outside the span stay as the
-    /// athlete's own, their cards keep this week's targets), saves a backup
-    /// of what is replaced (when anything is), then removes the replaced
-    /// sessions and cards. Returns the backup, if one was made.
+    /// athlete's own, their cards keep this week's targets), keeps what is
+    /// replaced (saved as a backup when the athlete asks, otherwise only in
+    /// the result, for Undo), then removes the replaced sessions and cards.
     /// - Parameters:
     ///   - disciplines: The tracks being taken over.
     ///   - layout: The incoming plan's layout.
     ///   - firstWeekday: The athlete's week start.
     ///   - useMetricUnits: For freezing a stopped plan's targets.
+    ///   - keepBackup: Whether to save what's replaced in My Plans (#52).
     ///   - context: The context to write to.
     ///   - now: Today.
     @discardableResult
@@ -537,9 +538,10 @@ public enum ScheduleSwap {
         layout: PlanLayout,
         firstWeekday: Int,
         useMetricUnits: Bool,
+        keepBackup: Bool = true,
         in context: ModelContext,
         now: Date = Date()
-    ) -> CustomPlan? {
+    ) -> ScheduleSwapResult {
         // Stop first, so the backup holds the stopped plans' cards with
         // this week's targets, as the athlete would find them.
         for plan in plansToStop(for: disciplines, in: (try? context.fetch(FetchDescriptor<TrainingPlan>())) ?? []) {
@@ -551,8 +553,46 @@ public enum ScheduleSwap {
             sessions: (try? context.fetch(FetchDescriptor<Exercise>())) ?? [],
             cards: (try? context.fetch(FetchDescriptor<StrengthExercise>())) ?? []
         )
-        let backup = ScheduleBackup.save(replacement, firstWeekday: firstWeekday, in: context, now: now)
+        let replaced = ScheduleBackup.preset(
+            from: replacement,
+            name: ScheduleBackup.nextName(in: context, now: now),
+            firstWeekday: firstWeekday,
+            metric: { StrengthLiftRegistry.metric(for: $0, in: context) },
+            now: now
+        ).map { ReplacedSchedule(preset: $0, anchorDate: ScheduleBackup.anchorDate(for: replacement, firstWeekday: firstWeekday)) }
+        let backup = keepBackup ? replaced.map {
+            CustomPlanStore.insert($0.preset, kind: .backup, anchorDate: $0.anchorDate, in: context, now: now)
+        } : nil
         ScheduleBackup.remove(replacement, in: context)
-        return backup
+        return ScheduleSwapResult(backup: backup, replaced: replaced)
+    }
+}
+
+/// The schedule a swap replaced, held for Undo whether or not it was
+/// saved as a backup.
+public struct ReplacedSchedule {
+    /// What was replaced, as a plan.
+    public let preset: PlanPreset
+    /// The first day of its first week.
+    public let anchorDate: Date
+
+    /// Memberwise.
+    public init(preset: PlanPreset, anchorDate: Date) {
+        self.preset = preset
+        self.anchorDate = anchorDate
+    }
+}
+
+/// What `ScheduleSwap.clear` did with the schedule it replaced.
+public struct ScheduleSwapResult {
+    /// The backup saved in My Plans, when the athlete kept one.
+    public let backup: CustomPlan?
+    /// What was replaced (`nil` when nothing was), for Undo.
+    public let replaced: ReplacedSchedule?
+
+    /// Memberwise.
+    public init(backup: CustomPlan?, replaced: ReplacedSchedule?) {
+        self.backup = backup
+        self.replaced = replaced
     }
 }

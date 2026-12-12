@@ -125,7 +125,7 @@ struct ScheduleBackupTests {
 
         let preset = PlanFixtures.hybrid
         let backup = try #require(ScheduleSwap.clear(for: Set(preset.disciplines), layout: layout(preset), firstWeekday: 2,
-                                                     useMetricUnits: false, in: context, now: monday))
+                                                     useMetricUnits: false, in: context, now: monday).backup)
         #expect(backup.isBackup && backup.name.hasPrefix("Schedule backup"))
         #expect(backup.anchorDate == monday)
         var sessions = try context.fetch(FetchDescriptor<Exercise>())
@@ -154,7 +154,7 @@ struct ScheduleBackupTests {
         short.cardio?.weeks = [cardioPlan.cardio!.weeks[0]]
         short.phases = [PlanPhase(name: .base, weeks: [1, 1])]
         let shortLayout = PlanMaterializer.layout(short, parameters: params(PlanFixtures.day(-7)), library: PlanFixtures.library, groups: PlanFixtures.groups)
-        let backup = ScheduleSwap.clear(for: [.cardio], layout: shortLayout, firstWeekday: 2, useMetricUnits: false, in: context, now: monday)
+        let backup = ScheduleSwap.clear(for: [.cardio], layout: shortLayout, firstWeekday: 2, useMetricUnits: false, in: context, now: monday).backup
         #expect(running.status == .stopped)
         #expect(backup?.preset?.cardio?.weeks.count == 1)
         let left = try context.fetch(FetchDescriptor<Exercise>()).filter { $0.date >= PlanFixtures.day(0) }
@@ -172,6 +172,30 @@ struct ScheduleBackupTests {
         let message = ScheduleSwap.confirmationMessage(replacement, stopping: [], backupName: "Schedule backup Dec 3, 2026")
         #expect(message.hasPrefix("2 cardio sessions ("))
         #expect(message.contains(") and 1 strength card will be replaced."))
-        #expect(message.contains("\u{201C}Schedule backup Dec 3, 2026\u{201D} in My Plans"))
+        #expect(message.hasSuffix("Back up first to keep them as \u{201C}Schedule backup Dec 3, 2026\u{201D} in My Plans."))
+    }
+
+    @Test func applyingWithoutABackupSavesNothingButCanStillPutItBack() throws {
+        let context = context()
+        let own = run(3)
+        context.insert(own)
+        let preset = PlanFixtures.hybrid
+        let result = ScheduleSwap.clear(for: Set(preset.disciplines), layout: layout(preset), firstWeekday: 2,
+                                        useMetricUnits: false, keepBackup: false, in: context, now: monday)
+        #expect(result.backup == nil)
+        #expect(try context.fetch(FetchDescriptor<CustomPlan>()).isEmpty, "no backup in My Plans")
+        #expect(try context.fetch(FetchDescriptor<Exercise>()).isEmpty)
+
+        let replaced = try #require(result.replaced)
+        ScheduleBackup.restore(replaced.preset, startDate: replaced.anchorDate, firstWeekday: 2, in: context, now: monday)
+        let back = try #require(try context.fetch(FetchDescriptor<Exercise>()).first)
+        #expect(back.name == "Run 3" && back.date == own.date, "Undo still has what was replaced")
+    }
+
+    @Test func nothingReplacedMeansNothingKept() throws {
+        let context = context()
+        let result = ScheduleSwap.clear(for: [.cardio], layout: layout(PlanFixtures.hybrid), firstWeekday: 2,
+                                        useMetricUnits: false, in: context, now: monday)
+        #expect(result.backup == nil && result.replaced == nil)
     }
 }
