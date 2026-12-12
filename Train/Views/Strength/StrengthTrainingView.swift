@@ -162,6 +162,16 @@ struct StrengthTrainingView: View {
                         onUnpair: { card in
                             withAnimation { Superset.unpair(card, in: allExercises) }
                         },
+                        onToggleLink: { upper, lower in
+                            withAnimation {
+                                let lane = StrengthBoardPlanner.lane(allExercises, day: upper.weekdayIndex, offloaded: upper.isOffloaded)
+                                if Superset.isLinked(upper, lower, in: lane) {
+                                    Superset.unlink(upper, lower, in: allExercises)
+                                } else {
+                                    Superset.link(upper, lower, in: allExercises)
+                                }
+                            }
+                        },
                         waitingIDs: waitingIDs,
                         waitingLabel: PlanPhaseBoard.waitingLabel(planWeek: phaseWeek),
                         onAddFromPlan: { addFromPlan([$0]) },

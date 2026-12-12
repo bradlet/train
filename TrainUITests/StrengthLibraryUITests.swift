@@ -194,4 +194,41 @@ final class StrengthLibraryUITests: XCTestCase {
             "The destination day's chip count should reflect the moved exercise"
         )
     }
+
+    /// Adds a library lift to today's lane by name.
+    @MainActor
+    private func addLift(_ name: String, in app: XCUIApplication) {
+        app.buttons["strength.libraryButton"].tap()
+        let search = app.searchFields.firstMatch
+        if !search.waitForExistence(timeout: 2) { app.swipeDown() }
+        XCTAssertTrue(search.waitForExistence(timeout: 5), "Search field should exist")
+        search.tap()
+        search.typeText(name)
+        let row = app.staticTexts[name].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "Library should list \(name)")
+        row.tap()
+        let add = app.buttons["exerciseLibrary.add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "Detail view should offer Add")
+        add.tap()
+    }
+
+    /// Supersets (#54): the link between two cards joins them, the
+    /// superset is headed with what it means, and the link breaks it.
+    @MainActor
+    func testLinkingTwoCardsMakesASupersetAndBreakingItUndoes() {
+        let app = launchOnStrengthTab()
+        addLift("Barbell Bench Press", in: app)
+        addLift("Barbell Row", in: app)
+        XCTAssertTrue(app.staticTexts["Barbell Row"].waitForExistence(timeout: 5), "both cards are on the lane")
+
+        let link = app.buttons["superset.link.Barbell Bench Press"]
+        XCTAssertTrue(link.waitForExistence(timeout: 5), "the gap between the cards offers a link")
+        link.tap()
+        let header = app.descendants(matching: .any)["superset.header.A"].firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 5), "the superset is headed")
+        XCTAssertTrue(app.descendants(matching: .any)["strengthCard.superset"].firstMatch.exists, "cards carry A1/A2")
+
+        link.tap()
+        XCTAssertTrue(header.waitForNonExistence(timeout: 5), "breaking the link ends the superset")
+    }
 }

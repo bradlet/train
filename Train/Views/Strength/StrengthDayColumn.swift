@@ -62,6 +62,8 @@ struct StrengthDayColumn: View {
     var onPair: ((StrengthExercise, StrengthExercise) -> Void)? = nil
     /// Takes a card out of its superset.
     var onUnpair: ((StrengthExercise) -> Void)? = nil
+    /// Links two neighbouring cards into a superset, or breaks their link.
+    var onToggleLink: ((StrengthExercise, StrengthExercise) -> Void)? = nil
     /// Plan lifts whose phase started and that wait to be added
     /// (`PlanPhaseBoard.waiting`).
     var waitingIDs: Set<UUID> = []
@@ -203,7 +205,11 @@ struct StrengthDayColumn: View {
             } else {
                 let labels = Superset.labels(in: exercises)
                 let brackets = Superset.bracket(in: exercises)
-                ForEach(exercises) { exercise in
+                VStack(spacing: 0) {
+                ForEach(Array(exercises.enumerated()), id: \.element.id) { index, exercise in
+                    if brackets[exercise.id] == .first, let label = labels[exercise.id] {
+                        SupersetHeader(letter: String(label.prefix(1)))
+                    }
                     StrengthExerciseCard(
                         exercise: exercise,
                         latestRecord: latestRecords[assignments[exercise.id]?.member.liftKey ?? exercise.liftKey],
@@ -237,6 +243,22 @@ struct StrengthDayColumn: View {
                         onDrop(item.exerciseID, offloaded, exercise)
                         return true
                     }
+                    if index + 1 < exercises.count {
+                        let next = exercises[index + 1]
+                        SupersetLinkGap(
+                            upper: exercise,
+                            lower: next,
+                            isLinked: Superset.isLinked(exercise, next, in: exercises),
+                            onToggle: offloaded ? nil : onToggleLink.map { handler in { handler(exercise, next) } }
+                        )
+                        // Dropping in the gap inserts before the card below.
+                        .dropDestination(for: StrengthExerciseDragItem.self) { items, _ in
+                            guard let item = items.first, item.exerciseID != next.id else { return false }
+                            onDrop(item.exerciseID, offloaded, next)
+                            return true
+                        }
+                    }
+                }
                 }
             }
         }
@@ -310,5 +332,75 @@ private struct ConflictBadge: View {
         default:
             return reason
         }
+    }
+}
+
+// MARK: - Supersets (#54)
+
+/// Heads a superset on the board, so the bracket says what it means.
+struct SupersetHeader: View {
+    /// The superset's letter, as on its cards' A1/A2 labels.
+    let letter: String
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "link")
+            Text("Superset \(letter)").bold()
+            Text("· back to back, rest after each round")
+                .foregroundStyle(.secondary)
+        }
+        .font(.caption2)
+        .foregroundStyle(.tint)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, 4)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("superset.header.\(letter)")
+    }
+}
+
+/// The gap between two neighbouring cards: a link button that joins them
+/// into a superset, or breaks them apart, with the bracket running
+/// through it while they're linked. Without `onToggle` (offloaded cards)
+/// it's only the gap.
+struct SupersetLinkGap: View {
+    let upper: StrengthExercise
+    let lower: StrengthExercise
+    let isLinked: Bool
+    var onToggle: (() -> Void)? = nil
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            if isLinked {
+                Rectangle()
+                    .fill(.tint)
+                    .frame(width: 3)
+                    .offset(x: -6)
+                    .accessibilityHidden(true)
+            }
+            if let onToggle {
+                Button(action: onToggle) {
+                    Image(systemName: "link")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(isLinked ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
+                        .frame(width: 34, height: 22)
+                        .background(
+                            Capsule().fill(isLinked ? AnyShapeStyle(.tint.opacity(0.15)) : AnyShapeStyle(Color.secondary.opacity(0.08)))
+                        )
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity)
+                .sensoryFeedback(.impact(weight: .light), trigger: isLinked)
+                .accessibilityLabel(isLinked
+                    ? "Break superset between \(upper.name) and \(lower.name)"
+                    : "Superset \(upper.name) with \(lower.name)")
+                .accessibilityIdentifier("superset.link.\(upper.name)")
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: onToggle == nil ? 8 : 26)
+        .contentShape(Rectangle())
     }
 }

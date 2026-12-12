@@ -220,8 +220,8 @@ struct StrengthExerciseCard: View {
             )
         }
         .buttonStyle(.plain)
-        // The superset bracket: a bar down the leading edge that runs
-        // through the gap to the next card of the superset.
+        // The superset bracket: a bar down the leading edge; the link gap
+        // below (`SupersetLinkGap`) carries it on to the next card.
         .overlay(alignment: .leading) {
             if let bracket {
                 UnevenRoundedRectangle(
@@ -233,7 +233,7 @@ struct StrengthExerciseCard: View {
                 .fill(.tint)
                 .frame(width: 3)
                 .padding(.top, bracket == .first ? 8 : 0)
-                .padding(.bottom, bracket == .last ? 8 : -8)
+                .padding(.bottom, bracket == .last ? 8 : 0)
                 .offset(x: -6)
                 .accessibilityHidden(true)
             }
