@@ -324,22 +324,35 @@ Built-in presets are **immutable**: bundled JSON that nothing writes. The athlet
 - Custom items may carry what the bundled catalog can't supply: `name`, `muscleGroup` and `metric` for the athlete's own lifts, and `target`, which is the athlete's own week-0 number (presets still never invent weights). `PresetValidator(mode: .custom)` checks structure only, and hallmarks aren't enforced: the athlete decides.
 - Custom plans and backups are listed under **My Plans** at the top of the library.
 
-**Apply replaces, within the plan's span, after backing up.** Cardio plans affect only cardio, strength plans only strength, and hybrids both:
+**Apply replaces, within the plan's span; backing up is the athlete's choice** (#52). Cardio plans affect only cardio, strength plans only strength, and hybrids both:
 
 ```mermaid
 flowchart TD
     A[Apply / Restore] --> B{"ScheduleReplacement.make<br/>anything replaced, or a plan to stop?"}
     B -- no --> E[Apply the plan]
-    B -- yes --> C["Confirm: what's replaced +<br/>“Schedule backup Dec 3, 2026”"]
-    C -- Back Up & Apply --> D["ScheduleSwap.clear:<br/>stop running plans in those tracks<br/>(their later sessions stay, unlinked)<br/>→ save backup → remove replaced"]
+    B -- yes --> C["Confirm: what's replaced"]
+    C -- Back Up & Apply --> D["ScheduleSwap.clear(keepBackup: true):<br/>stop running plans in those tracks<br/>(their later sessions stay, unlinked)<br/>→ save “Schedule backup Dec 3, 2026” → remove replaced"]
+    C -- Apply Without Backup --> D2["ScheduleSwap.clear(keepBackup: false):<br/>same, but what's replaced is kept only in memory"]
     D --> E
-    E --> F[Undo: undoApply + restore the backup]
+    D2 --> E
+    E --> F["Undo: undoApply + restore what was replaced<br/>(ScheduleSwapResult.replaced), deleting any backup"]
 ```
 
 - **Cardio:** every unrecorded session from the day the athlete joins the plan (its first day, or today for a plan joined mid-way) to its last (a steady plan: its materialised horizon), the athlete's own or another plan's.
 - **Strength:** every active board card, except the athlete's own cards the plan takes over (same lift or group, same day). Offloaded cards stay.
 - **Never touched:** recorded sessions and strength records.
+- In My Plans, swiping one of the athlete's plans or backups offers **Delete**, which asks first.
 - The backup is a custom plan of kind `backup`, anchored to its original first week. Its page offers **Restore Schedule**, which puts the sessions and cards back as the athlete's own (unlinked, with their targets) through the same confirm-and-back-up flow. Restoring can be undone the same way.
+
+### You're on this plan, and Reset to Plan Default (2026-12-11, #51)
+
+- A plan's page knows when it's the athlete's running plan (an active `TrainingPlan` with the page's `presetID`, built-in or custom). It shows a **You're on this plan** badge and no Apply; the library row reads **Active · Edited** once it's been changed.
+- "Edited" is measured against the plan as first applied, `TrainingPlan.appliedSpecData` (the snapshot plus each card's sets × reps and optional flag as laid down, so an adopted card's own sets aren't an edit). An app update that changes a bundled preset isn't an edit. `PlanEdits.summary` lists:
+  - plan-wide cardio edits (scoped edits, Ready for more miles);
+  - a lift swapped with Replace Lift;
+  - sets × reps changed for every week, and the optional flag;
+  - one-week changes for this week or later (earlier ones are history).
+- An edited plan offers **Reset to Plan Default**, confirmed with those lines. `PlanReset` keeps the athlete's place: the plan week, dates, nudges and repeats stay. The snapshot goes back to as applied; upcoming unrecorded runs are laid out again from it (a repeated week as its replay, never before today, never over a recorded run), which also undoes single-session moves; lifts swap back through `PlanCardReplacer` (target rebased); upcoming overrides are cleared. Recorded work and targets stay.
 
 ### Event plans (2026-12-04)
 A race-anchored preset (`anchor: race`) is **race prep**, and names its race in `event` (`PlanEvent`: `5k` · `10k` · `half-marathon` · `marathon`). `PresetValidator` requires the event on bundled race plans, refuses it on start-anchored ones, and checks that the final week's race matches its distance. A custom race plan may leave it out and reads as "Race". In the library, race plans carry a flag badge naming the event (`PlanCopy.eventBadge`), and race prep is a goal of its own with distance chips (see "Plan discovery: goal first"); My Plans follows it too. A plan's page names the date picker for its event ("Marathon day").
