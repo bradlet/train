@@ -312,6 +312,58 @@ final class TrainingPlansUITests: XCTestCase {
                       "restoring puts the athlete's own cards back")
     }
 
+    /// Applying without a backup leaves My Plans empty; back on the plan's
+    /// page, it says the athlete is on it and offers nothing to apply (#51, #52).
+    @MainActor
+    func testApplyWithoutABackupThenThePageKnowsYouAreOnIt() {
+        let app = launch()
+        openPlan("aerobic-base", in: app)
+        let apply = app.buttons["plans.apply"]
+        XCTAssertTrue(apply.waitForExistence(timeout: 5))
+        apply.tap()
+        let noBackup = app.buttons["plans.confirmApplyNoBackup"].firstMatch
+        if noBackup.waitForExistence(timeout: 2) {
+            XCTAssertTrue(app.buttons["plans.confirmApply"].firstMatch.exists, "backing up is still offered")
+            noBackup.tap()
+        }
+        XCTAssertTrue(app.staticTexts["plans.applied"].waitForExistence(timeout: 5))
+        app.buttons["plans.done"].tap()
+
+        openPlan("aerobic-base", in: app)
+        XCTAssertTrue(app.staticTexts["plans.onThisPlanNote"].waitForExistence(timeout: 5), "the page says you're on this plan")
+        XCTAssertFalse(app.buttons["plans.apply"].exists, "nothing to apply on the plan you're on")
+        XCTAssertFalse(app.buttons["plans.reset"].exists, "nothing to reset before an edit")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        let backups = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'plans.card.backup.'"))
+        for _ in 0..<3 { app.swipeDown() }
+        XCTAssertEqual(backups.count, 0, "no backup was saved")
+    }
+
+    /// Swiping one of the athlete's plans offers Delete, which asks first.
+    @MainActor
+    func testSwipeToDeleteOwnPlanAsksFirst() {
+        let app = launch()
+        openPlan("first-5k", distance: "5k", in: app)
+        app.buttons["plans.menu"].tap()
+        app.buttons["plans.duplicate"].tap()
+        XCTAssertTrue(app.buttons["planEditor.save"].waitForExistence(timeout: 5))
+        app.buttons["planEditor.save"].tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        let copy = app.buttons["plans.card.custom.First 5K (copy)"]
+        for _ in 0..<3 where !copy.waitForExistence(timeout: 1) { app.swipeDown() }
+        XCTAssertTrue(copy.exists)
+
+        copy.swipeLeft()
+        let delete = app.buttons["plans.swipeDelete"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 5), "swiping offers Delete")
+        delete.tap()
+        let confirm = app.buttons["plans.confirmDelete"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "deleting asks first")
+        XCTAssertTrue(copy.exists, "the row stays until confirmed")
+        confirm.tap()
+        XCTAssertTrue(copy.waitForNonExistence(timeout: 5), "the plan is gone")
+    }
+
     /// A built-in can't be edited, only duplicated; the copy opens in the editor.
     @MainActor
     func testDuplicateABuiltInIntoACustomPlan() {

@@ -30,6 +30,7 @@ struct PlanLibraryView: View {
     @Query private var plans: [TrainingPlan]
     @Query(sort: \UserMovementGroup.createdAt) private var userGroups: [UserMovementGroup]
     @Query private var customPlans: [CustomPlan]
+    @Query private var overrides: [PlanWeekOverride]
     @Environment(\.modelContext) private var modelContext
     /// A plan just created with +, opened in the editor.
     @State private var creating: CustomPlan?
@@ -38,6 +39,8 @@ struct PlanLibraryView: View {
     @State private var pickingFile = false
     @State private var sharingSchedule = false
     @State private var editingFilters = false
+    /// One of the athlete's plans waiting on its delete confirmation.
+    @State private var pendingDelete: CustomPlan?
 
     /// What the athlete is looking for.
     @State private var query = PlanQuery()
@@ -230,7 +233,7 @@ struct PlanLibraryView: View {
             Section(section.title) {
                 ForEach(section.matches) { match in
                     NavigationLink(value: match.id) {
-                        PlanRow(preset: match.preset, isActive: isActive(match.preset), unmet: match.unmetEquipment)
+                        PlanRow(preset: match.preset, isActive: isActive(match.preset), isEdited: isEdited(match.preset), unmet: match.unmetEquipment)
                     }
                     .accessibilityIdentifier("plans.card.\(match.id)")
                 }
@@ -271,14 +274,33 @@ struct PlanLibraryView: View {
                 ForEach(shown) { plan in
                     if let preset = plan.preset {
                         NavigationLink(value: preset.id) {
-                            PlanRow(preset: preset, isActive: isActive(preset), badge: plan.isBackup ? "Backup" : "Custom")
+                            PlanRow(preset: preset, isActive: isActive(preset), isEdited: isEdited(preset), badge: plan.isBackup ? "Backup" : "Custom")
                         }
                         .accessibilityIdentifier("plans.card.\(plan.isBackup ? "backup" : "custom").\(plan.name)")
                         .swipeActions {
-                            Button("Delete", role: .destructive) { CustomPlanStore.delete(plan, in: modelContext) }
+                            // Not `.destructive`: the row stays until the athlete confirms.
+                            Button { pendingDelete = plan } label: { Label("Delete", systemImage: "trash") }
+                                .tint(.red)
+                                .accessibilityIdentifier("plans.swipeDelete")
                         }
                     }
                 }
+            }
+            .confirmationDialog(
+                "Delete \(pendingDelete?.name ?? "plan")?",
+                isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
+                titleVisibility: .visible
+            ) {
+                Button("Delete Plan", role: .destructive) {
+                    if let pendingDelete { withAnimation { CustomPlanStore.delete(pendingDelete, in: modelContext) } }
+                    pendingDelete = nil
+                }
+                .accessibilityIdentifier("plans.confirmDelete")
+                Button("Cancel", role: .cancel) { pendingDelete = nil }
+            } message: {
+                Text(pendingDelete?.isBackup == true
+                     ? "You won\u{2019}t be able to restore this schedule."
+                     : "A plan you\u{2019}ve already applied keeps running.")
             }
         }
     }
@@ -306,6 +328,14 @@ struct PlanLibraryView: View {
     private func isActive(_ preset: PlanPreset) -> Bool {
         plans.contains { $0.presetID == preset.id && $0.status == .active }
     }
+
+    /// Whether the athlete's running copy of this plan has changed (#51).
+    private func isEdited(_ preset: PlanPreset) -> Bool {
+        plans.contains { plan in
+            plan.presetID == preset.id && plan.status == .active
+                && PlanEdits.isEdited(plan: plan, sessions: exercises, cards: cards, overrides: overrides)
+        }
+    }
 }
 
 /// A library row: name, who it's for, the facts line, audience tags and
@@ -314,6 +344,8 @@ struct PlanLibraryView: View {
 private struct PlanRow: View {
     let preset: PlanPreset
     let isActive: Bool
+    /// Whether the athlete has changed their running copy of it.
+    var isEdited = false
     /// "Custom" or "Backup" in place of the level, for the athlete's own.
     var badge: String? = nil
     /// Requirements the athlete's equipment doesn't cover.
@@ -324,7 +356,7 @@ private struct PlanRow: View {
             HStack {
                 Text(preset.name).font(.headline)
                 if isActive {
-                    Text("Active")
+                    Text(isEdited ? "Active \u{00B7} Edited" : "Active")
                         .font(.caption2.bold())
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(.green.opacity(0.15), in: Capsule())

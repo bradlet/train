@@ -15,8 +15,10 @@
 //
 //  Applying replaces the schedule in the plan's tracks within its span.
 //  When that would replace anything (or stop a running plan) the athlete
-//  confirms first, and what's replaced is saved as a "Schedule backup"
-//  custom plan; Undo restores it. A backup's own page restores it instead
+//  confirms first, choosing whether what's replaced is saved as a
+//  "Schedule backup" custom plan; Undo restores it either way. On the
+//  athlete's running plan there's nothing to apply: the page says so and,
+//  once they've edited it, offers Reset to Plan Default (#51). A backup's own page restores it instead
 //  of applying it. Every plan can be shared as a `.trainplan` file and
 //  duplicated; the athlete's own plans can be edited and deleted.
 //
@@ -51,8 +53,15 @@ struct PlanDetailView: View {
     @State private var applied: PlanApplyOutcome?
     /// What a backup's restore put back.
     @State private var restored: ScheduleRestoreOutcome?
-    /// The backup made by the last apply or restore, for Undo and copy.
+    /// The backup made by the last apply or restore, for Undo and copy
+    /// (`nil` when the athlete applied without one).
     @State private var backup: CustomPlan?
+    /// What the last apply or restore replaced, for Undo, backed up or not.
+    @State private var replaced: ReplacedSchedule?
+    /// Whether the Reset to Plan Default confirmation is showing (#51).
+    @State private var confirmReset = false
+    /// Whether the plan was just reset to its default.
+    @State private var didReset = false
     /// The pending confirmation's message, when one is showing.
     @State private var confirmation: String?
     /// The plan's suggested settings that differ from the athlete's, while
@@ -159,6 +168,23 @@ struct PlanDetailView: View {
     /// Whether this page is a schedule backup (restored, not applied).
     private var isBackup: Bool { customPlan?.isBackup ?? false }
 
+    /// The athlete's running plan, when it's this one (#51): a built-in
+    /// applied from this page, or this custom plan.
+    private var activePlan: TrainingPlan? {
+        guard !isBackup else { return nil }
+        return plans.first { $0.status == .active && $0.presetID == preset.id }
+    }
+
+    private var overrides: [PlanWeekOverride] {
+        (try? modelContext.fetch(FetchDescriptor<PlanWeekOverride>())) ?? []
+    }
+
+    /// What the athlete changed in their running copy of this plan, which
+    /// Reset to Plan Default puts back. Empty when it's as applied.
+    private func editLines(_ plan: TrainingPlan) -> [String] {
+        PlanEdits.summary(plan: plan, sessions: exercises, cards: cards, overrides: overrides, groups: groups)
+    }
+
     /// Share and Duplicate for every plan; Edit and Delete for the
     /// athlete's own. Built-ins are never edited in place.
     @ToolbarContentBuilder
@@ -194,6 +220,23 @@ struct PlanDetailView: View {
     private var promo: some View {
         VStack(alignment: .leading, spacing: 10) {
             PlanFacts(preset: preset, badge: customPlan.map { $0.isBackup ? "Backup" : "Custom" })
+            if let activePlan, applied == nil {
+                HStack(spacing: 6) {
+                    Label("You\u{2019}re on this plan", systemImage: "checkmark.circle.fill")
+                        .font(.caption.bold())
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(.green.opacity(0.15), in: Capsule())
+                        .foregroundStyle(.green)
+                        .accessibilityIdentifier("plans.onThisPlan")
+                    if !editLines(activePlan).isEmpty {
+                        Text("Edited")
+                            .font(.caption.bold())
+                            .padding(.horizontal, 6).padding(.vertical, 2)
+                            .background(.secondary.opacity(0.12), in: Capsule())
+                            .accessibilityIdentifier("plans.edited")
+                    }
+                }
+            }
             if !preset.tagline.isEmpty {
                 Text(preset.tagline)
                     .font(.title3.weight(.semibold))
@@ -476,6 +519,15 @@ struct PlanDetailView: View {
                 Button("Done") { onApplied() }
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("plans.done")
+            } else if didReset {
+                Text("Back to the plan\u{2019}s default.")
+                    .font(.subheadline)
+                    .accessibilityIdentifier("plans.resetDone")
+                Button("Done") { onApplied() }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("plans.done")
+            } else if let activePlan {
+                onThisPlanBar(activePlan)
             } else {
                 Button {
                     startApply(layout)
@@ -490,16 +542,54 @@ struct PlanDetailView: View {
                     isPresented: Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }),
                     titleVisibility: .visible
                 ) {
-                    Button(isBackup ? "Back Up & Restore" : "Back Up & Apply") { perform(layout) }
+                    Button(isBackup ? "Back Up & Restore" : "Back Up & Apply") { perform(layout, keepBackup: true) }
                         .accessibilityIdentifier("plans.confirmApply")
+                    Button(isBackup ? "Restore Without Backup" : "Apply Without Backup") { perform(layout, keepBackup: false) }
+                        .accessibilityIdentifier("plans.confirmApplyNoBackup")
                     Button("Cancel", role: .cancel) {}
                 } message: {
                     Text(confirmation ?? "")
                 }
             }
         }
+        .frame(maxWidth: .infinity)
         .padding()
         .background(.bar)
+    }
+
+    /// The bar on the athlete's own running plan: nothing to apply, or,
+    /// once they've changed it, Reset to Plan Default (confirmed with
+    /// exactly what goes back).
+    @ViewBuilder
+    private func onThisPlanBar(_ plan: TrainingPlan) -> some View {
+        let lines = editLines(plan)
+        if lines.isEmpty {
+            Text("You\u{2019}re on this plan.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("plans.onThisPlanNote")
+        } else {
+            Button {
+                confirmReset = true
+            } label: {
+                Text("Reset to Plan Default").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .accessibilityIdentifier("plans.reset")
+            .confirmationDialog("Reset to the plan\u{2019}s default?", isPresented: $confirmReset, titleVisibility: .visible) {
+                Button("Reset") {
+                    PlanReset.apply(plan, sessions: exercises, cards: cards, overrides: overrides, groups: groups,
+                                    useMetricUnits: useMetricUnits, in: modelContext)
+                    withAnimation { didReset = true }
+                }
+                .accessibilityIdentifier("plans.confirmReset")
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text((lines + ["Your recorded workouts and targets stay."]).joined(separator: "\n"))
+            }
+        }
     }
 
     /// The tracks this page takes over: a plan lined up with the running
@@ -542,19 +632,20 @@ struct PlanDetailView: View {
         if ScheduleSwap.needsConfirmation(replacement, stopping: names) {
             confirmation = ScheduleSwap.confirmationMessage(replacement, stopping: names, backupName: ScheduleBackup.nextName(in: modelContext))
         } else {
-            perform(layout)
+            perform(layout, keepBackup: false)
         }
     }
 
-    /// Backs up and clears what's replaced, then applies the plan — or, on
-    /// a backup's page, puts the backup's schedule back.
-    private func perform(_ layout: PlanLayout) {
+    /// Clears what's replaced (backing it up when the athlete chose to),
+    /// then applies the plan — or, on a backup's page, puts the backup's
+    /// schedule back.
+    private func perform(_ layout: PlanLayout, keepBackup: Bool) {
         confirmation = nil
-        let made = ScheduleSwap.clear(for: disciplines, layout: layout, firstWeekday: weekStartDay,
-                                      useMetricUnits: useMetricUnits, in: modelContext)
+        let swap = ScheduleSwap.clear(for: disciplines, layout: layout, firstWeekday: weekStartDay,
+                                      useMetricUnits: useMetricUnits, keepBackup: keepBackup, in: modelContext)
         if isBackup {
             let outcome = ScheduleBackup.restore(preset, startDate: startDate, firstWeekday: weekStartDay, groups: groups, in: modelContext)
-            withAnimation { backup = made; restored = outcome }
+            withAnimation { backup = swap.backup; replaced = swap.replaced; restored = outcome }
             return
         }
         do {
@@ -569,14 +660,14 @@ struct PlanDetailView: View {
                 outcome = try PlanApplier.apply(preset, parameters: parameters, in: modelContext, useMetricUnits: useMetricUnits)
             }
             PlanPreferenceDiff.applyLifts(acceptedChanges, in: modelContext)
-            withAnimation { backup = made; applied = outcome }
+            withAnimation { backup = swap.backup; replaced = swap.replaced; applied = outcome }
         } catch {
             // ScheduleSwap stopped any plan in these tracks; nothing else
             // can fail here, but never leave the schedule half-cleared.
-            if let made, let saved = made.preset, let anchor = made.anchorDate {
-                ScheduleBackup.restore(saved, startDate: anchor, firstWeekday: weekStartDay, groups: groups, in: modelContext)
-                CustomPlanStore.delete(made, in: modelContext)
+            if let gone = swap.replaced {
+                ScheduleBackup.restore(gone.preset, startDate: gone.anchorDate, firstWeekday: weekStartDay, groups: groups, in: modelContext)
             }
+            if let made = swap.backup { CustomPlanStore.delete(made, in: modelContext) }
         }
     }
 
@@ -585,11 +676,12 @@ struct PlanDetailView: View {
     private func undo(_ outcome: PlanApplyOutcome) {
         withAnimation {
             PlanRemover.undoApply(outcome.plan, in: modelContext)
-            if let backup, let saved = backup.preset, let anchor = backup.anchorDate {
-                ScheduleBackup.restore(saved, startDate: anchor, firstWeekday: weekStartDay, groups: groups, in: modelContext)
-                CustomPlanStore.delete(backup, in: modelContext)
+            if let replaced {
+                ScheduleBackup.restore(replaced.preset, startDate: replaced.anchorDate, firstWeekday: weekStartDay, groups: groups, in: modelContext)
             }
+            if let backup { CustomPlanStore.delete(backup, in: modelContext) }
             backup = nil
+            replaced = nil
             applied = nil
         }
     }
