@@ -90,6 +90,50 @@ public enum Superset {
         dissolveIfLone(key, in: StrengthBoardPlanner.lane(all, day: card.weekdayIndex, offloaded: card.isOffloaded))
     }
 
+    /// Whether two neighbouring cards are linked: in one superset.
+    public static func isLinked(_ upper: StrengthExercise, _ lower: StrengthExercise, in lane: [StrengthExercise]) -> Bool {
+        guard let key = upper.supersetGroup, key == lower.supersetGroup else { return false }
+        return lane.filter { $0.supersetGroup == key }.count > 1
+    }
+
+    /// Links two neighbouring cards in a lane (the board's link between
+    /// them): they join one superset. A card already in one brings its
+    /// partners, so linking next to a superset grows it and linking two
+    /// supersets merges them.
+    /// - Parameters:
+    ///   - upper: The card above the link.
+    ///   - lower: The card right below it.
+    ///   - all: Every card.
+    public static func link(_ upper: StrengthExercise, _ lower: StrengthExercise, in all: [StrengthExercise]) {
+        guard upper.id != lower.id, upper.weekdayIndex == lower.weekdayIndex, upper.isOffloaded == lower.isOffloaded else { return }
+        let lane = StrengthBoardPlanner.lane(all, day: upper.weekdayIndex, offloaded: upper.isOffloaded)
+        let live = { (card: StrengthExercise) in card.supersetGroup.flatMap { k in lane.filter { $0.supersetGroup == k }.count > 1 ? k : nil } }
+        let upperKey = live(upper), lowerKey = live(lower)
+        let key = upperKey ?? lowerKey ?? freeKey(in: lane)
+        for card in lane where card.id == upper.id || card.id == lower.id
+            || (upperKey != nil && card.supersetGroup == upperKey) || (lowerKey != nil && card.supersetGroup == lowerKey) {
+            card.supersetGroup = key
+        }
+    }
+
+    /// Breaks the link between two neighbouring cards of a superset: it
+    /// splits there. Cards below the break keep together under a free key,
+    /// and a card left alone on either side leaves the superset.
+    /// - Parameters:
+    ///   - upper: The card above the link.
+    ///   - lower: The card right below it.
+    ///   - all: Every card.
+    public static func unlink(_ upper: StrengthExercise, _ lower: StrengthExercise, in all: [StrengthExercise]) {
+        let lane = StrengthBoardPlanner.lane(all, day: upper.weekdayIndex, offloaded: upper.isOffloaded)
+        guard isLinked(upper, lower, in: lane), let key = upper.supersetGroup,
+              let split = lane.firstIndex(where: { $0.id == lower.id }) else { return }
+        let below = lane[split...].filter { $0.supersetGroup == key }
+        let fresh = freeKey(in: lane)
+        below.forEach { $0.supersetGroup = fresh }
+        dissolveIfLone(key, in: lane)
+        dissolveIfLone(fresh, in: lane)
+    }
+
     /// The result of a move on the board.
     public enum MoveOutcome: Equatable {
         /// The card (and its partners, if any) moved.
