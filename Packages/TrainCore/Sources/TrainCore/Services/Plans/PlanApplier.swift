@@ -246,6 +246,7 @@ public enum PlanApplier {
             let planWeek = StrengthPlanWeek(planID: plan.id, preset: preset, week: week, lengthWeeks: plan.lengthWeeks)
             PlanPhaseBoard.reconcile(all + inserted.inserted, planWeek: planWeek)
         }
+        plan.appliedSpecData = appliedSnapshot(preset, cards: inserted.inserted + reused + adopted)
         return PlanApplyOutcome(
             plan: plan,
             sessionsAdded: sessions.count,
@@ -253,6 +254,20 @@ public enum PlanApplier {
             cardsAdopted: (reused + adopted).map(\.name),
             cardsSkipped: inserted.skipped
         )
+    }
+
+    /// The snapshot as applied (#51): the preset with each plan card's base
+    /// sets × reps and optional flag as laid down (an adopted card keeps
+    /// the athlete's own), so only later changes read as edits.
+    static func appliedSnapshot(_ preset: PlanPreset, cards: [StrengthExercise]) -> Data? {
+        var applied = preset
+        for card in cards {
+            guard let id = card.planItemID, let index = applied.strength?.base.firstIndex(where: { $0.id == id }) else { continue }
+            if let sets = card.plannedSets { applied.strength?.base[index].sets = sets }
+            if let reps = card.plannedReps { applied.strength?.base[index].reps = reps }
+            applied.strength?.base[index].optional = card.isOptional ? true : nil
+        }
+        return try? JSONEncoder().encode(applied)
     }
 
     /// The athlete's own (unlinked, active) card on the proposed card's day

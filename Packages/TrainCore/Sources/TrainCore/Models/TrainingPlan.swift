@@ -53,6 +53,11 @@ public final class TrainingPlan {
     /// set by Not Yet, and by accepting a nudge so the bigger runs get
     /// three weeks before the next one.
     public var mileageNudgeSnoozedUntil: Date? = nil
+    /// The snapshot as first applied, with each plan card's sets × reps
+    /// and optional flag as they were laid down (#51), so the plan page
+    /// can tell the athlete's edits from the plan and Reset to Plan
+    /// Default can undo them. `nil` on plans applied before it existed.
+    public var appliedSpecData: Data? = nil
     /// Raw `PlanStatus`. Access through `status`.
     private var statusRaw: String = PlanStatus.active.rawValue
     /// Comma-joined raw `PlanDiscipline`s. Access through `disciplines`.
@@ -87,6 +92,12 @@ public final class TrainingPlan {
     /// The preset as applied (the snapshot), or `nil` for a custom plan.
     public var preset: PlanPreset? {
         specData.flatMap { try? JSONDecoder().decode(PlanPreset.self, from: $0) }
+    }
+
+    /// The preset as first applied (`appliedSpecData`), falling back to the
+    /// current snapshot for plans applied before it was kept.
+    public var appliedPreset: PlanPreset? {
+        appliedSpecData.flatMap { try? JSONDecoder().decode(PlanPreset.self, from: $0) } ?? preset
     }
 
     /// The pure calendar for this plan's weeks.
