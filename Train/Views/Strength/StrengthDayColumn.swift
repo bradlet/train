@@ -22,6 +22,12 @@ struct StrengthDayColumn: View {
     /// Whether This Week Only is on: the lane hides its template tools
     /// (copy, log, add, placement warnings).
     var isEditingWeek: Bool = false
+    /// Lifts staged for this lane this week only, shown as dashed rows.
+    var pendingAdditions: [CardAddition] = []
+    /// Takes back a staged addition.
+    var onRemoveAddition: (UUID) -> Void = { _ in }
+    /// Whether This Week Only can add to this day (today or later).
+    var canAddThisWeek: Bool = false
     /// The latest record per lift key (see
     /// `StrengthLiftRegistry.latestByLiftKey`), for each card's summary.
     let latestRecords: [String: StrengthRecord]
@@ -254,7 +260,7 @@ struct StrengthDayColumn: View {
                     .accessibilityLabel("Log day")
                     .accessibilityIdentifier("strengthDayColumn.logDay.\(dayIndex)")
                 }
-                if !offloaded && !isEditingWeek {
+                if !offloaded && (!isEditingWeek || canAddThisWeek) {
                     Button(action: onAddExercise) {
                         Image(systemName: "plus.circle.fill")
                             .foregroundStyle(.blue)
@@ -270,14 +276,14 @@ struct StrengthDayColumn: View {
                 ConflictBadge(reason: conflict, onArrange: onArrange, onDismiss: onDismissConflict)
                     .accessibilityIdentifier("strengthDayColumn.conflict.\(dayIndex)")
             }
-            if exercises.isEmpty {
+            if exercises.isEmpty && (offloaded || pendingAdditions.isEmpty) {
                 Text(emptyHint)
                     .font(.caption)
                     .foregroundStyle(.tertiary)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 20)
-            } else {
+            } else if !exercises.isEmpty {
                 let brackets = Superset.bracket(in: exercises)
                 VStack(spacing: 0) {
                 ForEach(Array(exercises.enumerated()), id: \.element.id) { index, exercise in
@@ -352,6 +358,14 @@ struct StrengthDayColumn: View {
                         .zIndex(1)
                     }
                 }
+                }
+            }
+            // This Week Only additions land at the end of the lane.
+            if !offloaded {
+                ForEach(pendingAdditions, id: \.id) { addition in
+                    PendingAdditionRow(name: addition.name, detail: addition.planSummary) {
+                        withAnimation { onRemoveAddition(addition.id) }
+                    }
                 }
             }
         }

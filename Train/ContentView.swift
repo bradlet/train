@@ -101,6 +101,10 @@ struct ContentView: View {
             if phase == .active {
                 PlanApplier.topUpSteadyPlans(in: modelContext)
                 weekEdit.dropIfStale(now: Date(), firstWeekday: weekStartDay)
+                // Cards added for a week that's over come off the board.
+                if let cards = try? modelContext.fetch(FetchDescriptor<StrengthExercise>()) {
+                    WeekEditCommitter.removeExpiredWeekOnlyCards(cards, now: Date(), firstWeekday: weekStartDay, in: modelContext)
+                }
             }
         }
         .onAppear {

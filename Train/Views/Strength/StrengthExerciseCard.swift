@@ -363,6 +363,7 @@ struct StrengthExerciseCard: View {
     /// confirmed batch placed; `nil` otherwise.
     private var thisWeekNote: String? {
         if boardWeek.isSkipped(exercise) { return "Skipped this week" }
+        if exercise.weekOnlyStart != nil { return "This week only" }
         if let usual = boardWeek.usualDay(of: exercise) {
             return "This week · usually \(Calendar.current.shortWeekdaySymbols[usual])"
         }

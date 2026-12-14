@@ -85,3 +85,38 @@ extension View {
         modifier(WeekEditOutline(isOn: isOn))
     }
 }
+
+/// A staged This Week Only addition, drawn where it will land: a dashed
+/// indigo row with what's added and a button to take it back.
+struct PendingAdditionRow: View {
+    let name: String
+    let detail: String?
+    let onRemove: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "plus.circle")
+            VStack(alignment: .leading, spacing: 1) {
+                Text(name).font(.subheadline.bold())
+                Text(["Added this week only", detail].compactMap { $0 }.joined(separator: " · "))
+                    .font(.caption2)
+            }
+            Spacer(minLength: 0)
+            Button(action: onRemove) {
+                Image(systemName: "xmark.circle.fill")
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Remove \(name)")
+            .accessibilityIdentifier("weekEdit.addition.remove")
+        }
+        .foregroundStyle(Color.weekEdit)
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(
+            RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(Color.weekEdit, style: StrokeStyle(lineWidth: 1.5, dash: [5, 3]))
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("weekEdit.addition")
+    }
+}

@@ -130,6 +130,9 @@ struct StrengthTrainingView: View {
                         allExercises: allExercises,
                         boardWeek: boardWeek,
                         isEditingWeek: weekEdit.isOn,
+                        pendingAdditions: weekEdit.isOn ? weekEdit.draft?.addedCards(onDay: dayIndex) ?? [] : [],
+                        onRemoveAddition: { id in weekEdit.stage { $0.removeAddition(id) } },
+                        canAddThisWeek: canAddThisWeek(day: dayIndex),
                         latestRecords: latestRecords,
                         drag: drag,
                         weekRecords: weekRecords,
@@ -278,8 +281,12 @@ struct StrengthTrainingView: View {
         .sheet(isPresented: $showLibrary) {
             ExerciseLibrarySheet(
                 provider: .withUserLibrary(container: modelContext.container),
-                onSelect: { entry, plan in addFromLibrary(entry, plan: plan) },
-                onSelectGroup: { group, plan in addGroup(group, plan: plan) }
+                onSelect: { entry, plan in
+                    if weekEdit.isOn { stageAddition(entry: entry, plan: plan) } else { addFromLibrary(entry, plan: plan) }
+                },
+                onSelectGroup: { group, plan in
+                    if weekEdit.isOn { stageAddition(group: group, plan: plan) } else { addGroup(group, plan: plan) }
+                }
             )
         }
         .sheet(item: $replacingCard) { card in
@@ -638,6 +645,30 @@ struct StrengthTrainingView: View {
     }
 
     // MARK: - This Week Only
+
+    /// Whether This Week Only can add a lift to a day: today or later this week.
+    private func canAddThisWeek(day: Int) -> Bool {
+        let now = Date()
+        let date = StrengthWeek.date(ofLane: day, now: now, firstWeekday: weekStartDay)
+        return WeekEditMenu.acceptsMove(to: date, now: now, weekStart: now.startOfWeek(firstWeekday: weekStartDay))
+    }
+
+    /// Stages a library lift for the selected day, this week only.
+    private func stageAddition(entry: LibraryExercise, plan: StrengthPlanDraft) {
+        guard canAddThisWeek(day: selectedDay) else { return }
+        let addition = CardAddition(name: entry.name, libraryExerciseID: entry.id, muscleGroup: entry.muscleGroup,
+                                    metric: entry.primaryMetric, day: selectedDay,
+                                    sets: plan.plannedSets, reps: plan.plannedReps)
+        withAnimation { weekEdit.stage { $0.addCard(addition) } }
+    }
+
+    /// Stages a movement group for the selected day, this week only.
+    private func stageAddition(group: MovementGroup, plan: StrengthPlanDraft) {
+        guard canAddThisWeek(day: selectedDay) else { return }
+        let addition = CardAddition(name: group.name, groupID: group.id, muscleGroup: group.muscleGroup, day: selectedDay,
+                                    sets: plan.plannedSets, reps: plan.plannedReps)
+        withAnimation { weekEdit.stage { $0.addCard(addition) } }
+    }
 
     /// Copy Day, or `nil` while This Week Only is on.
     private func copyDayHandler(for dayIndex: Int) -> ((Int) -> Void)? {

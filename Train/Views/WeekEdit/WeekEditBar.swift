@@ -284,9 +284,25 @@ struct PendingEditsSheet: View {
                                     }
                                 }
                         }
+                        ForEach(draft.addedCards, id: \.id) { addition in
+                            row(name: addition.name, icon: "dumbbell.fill", badge: "Added")
+                                .swipeActions {
+                                    Button("Remove", role: .destructive) {
+                                        weekEdit.stage { $0.removeAddition(addition.id) }
+                                    }
+                                }
+                        }
+                        ForEach(draft.addedSessions, id: \.id) { addition in
+                            row(name: addition.name, icon: "figure.run", badge: "Added")
+                                .swipeActions {
+                                    Button("Remove", role: .destructive) {
+                                        weekEdit.stage { $0.removeAddition(addition.id) }
+                                    }
+                                }
+                        }
                     } footer: {
                         Text(draft.isEmpty
-                             ? "Nothing pending. Drag cards to other days, or long-press one to skip or edit it this week."
+                             ? "Nothing pending. Drag cards to other days, tap + to add something for this week only, or long-press a card to skip or edit it."
                              : "Nothing changes until you review and apply. Swipe to remove one.")
                     }
                 }
