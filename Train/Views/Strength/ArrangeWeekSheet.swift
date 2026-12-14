@@ -65,11 +65,9 @@ struct ArrangeWeekSheet: View {
                     }
                     Section {
                         ForEach(proposal.moves, id: \.from) { move in
-                            Label(
-                                "\(laneName(move.from)): \(dayName(move.from)) → \(dayName(move.to))",
-                                systemImage: "arrow.right"
-                            )
-                            .font(.callout)
+                            ChangeLineRow(line: ChangeLine(
+                                laneName(move.from), kind: .move, before: dayName(move.from), after: dayName(move.to)
+                            ))
                         }
                     } footer: {
                         Text("Whole days move together. Pinned days stay put.")

@@ -21,16 +21,9 @@ struct PlanPreferencesSheet: View {
             List {
                 Section {
                     ForEach(changes) { change in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(change.title)
-                            HStack(spacing: 4) {
-                                Text(change.current).foregroundStyle(.secondary)
-                                Image(systemName: "arrow.right").font(.caption).foregroundStyle(.secondary)
-                                Text(change.suggested).bold()
-                            }
-                            .font(.subheadline)
-                        }
-                        .accessibilityElement(children: .combine)
+                        ChangeLineRow(line: ChangeLine(
+                            change.title, kind: .edit, before: change.current, after: change.suggested
+                        ))
                         .accessibilityIdentifier("planPrefs.change")
                     }
                 } header: {

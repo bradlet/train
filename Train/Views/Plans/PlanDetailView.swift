@@ -58,8 +58,8 @@ struct PlanDetailView: View {
     @State private var backup: CustomPlan?
     /// What the last apply or restore replaced, for Undo, backed up or not.
     @State private var replaced: ReplacedSchedule?
-    /// Whether the Reset to Plan Default confirmation is showing (#51).
-    @State private var confirmReset = false
+    /// The Reset to Plan Default review while it's showing (#51).
+    @State private var pendingReset: ChangeReview?
     /// Whether the plan was just reset to its default.
     @State private var didReset = false
     /// The pending confirmation's message, when one is showing.
@@ -571,24 +571,24 @@ struct PlanDetailView: View {
                 .accessibilityIdentifier("plans.onThisPlanNote")
         } else {
             Button {
-                confirmReset = true
+                pendingReset = ChangeReview(
+                    title: "Reset to Plan Default?",
+                    sections: [ChangeSection(header: "This puts back", lines: lines.changeLines())],
+                    footer: "Your recorded workouts and targets stay.",
+                    confirmTitle: "Reset", identifier: "plans.resetReview",
+                    perform: {
+                        PlanReset.apply(plan, sessions: exercises, cards: cards, overrides: overrides, groups: groups,
+                                        useMetricUnits: useMetricUnits, in: modelContext)
+                        withAnimation { didReset = true }
+                    }
+                )
             } label: {
                 Text("Reset to Plan Default").frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
             .accessibilityIdentifier("plans.reset")
-            .confirmationDialog("Reset to the plan\u{2019}s default?", isPresented: $confirmReset, titleVisibility: .visible) {
-                Button("Reset") {
-                    PlanReset.apply(plan, sessions: exercises, cards: cards, overrides: overrides, groups: groups,
-                                    useMetricUnits: useMetricUnits, in: modelContext)
-                    withAnimation { didReset = true }
-                }
-                .accessibilityIdentifier("plans.confirmReset")
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text((lines + ["Your recorded workouts and targets stay."]).joined(separator: "\n"))
-            }
+            .changeReview($pendingReset)
         }
     }
 

@@ -26,7 +26,7 @@ struct ActivePlanHeader: View {
     @Environment(\.useMetricUnits) private var useMetricUnits
     @Environment(\.weekStartDay) private var weekStartDay
     /// The Settle / Run It Again change list waiting for the athlete's OK.
-    @State private var pendingChange: PlanChangeConfirmation?
+    @State private var pendingChange: ChangeReview?
     /// What stopping would do, while its confirmation shows.
     @State private var stopSummary: PlanStopSummary?
     @State private var message: String?
@@ -77,11 +77,7 @@ struct ActivePlanHeader: View {
         .background(.tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("plan.header")
-        .sheet(item: $pendingChange) { change in
-            PlanChangeConfirmationSheet(change: change) {
-                withAnimation { change.perform() }
-            }
-        }
+        .changeReview($pendingChange)
         .confirmationDialog(
             "Repeat a week?",
             isPresented: $repeatOptions.isPresent(),
@@ -196,9 +192,11 @@ struct ActivePlanHeader: View {
     /// Lays out what settling changes, for the athlete to confirm.
     private func confirmSettle() {
         let summary = PlanTransitions.settleSummary(plan, now: Date(), in: modelContext)
-        pendingChange = PlanChangeConfirmation(
-            title: "Settle Into It?", planName: plan.name, lines: summary.lines, confirmTitle: "Settle",
-            perform: { PlanTransitions.settle(plan, useMetricUnits: useMetricUnits, in: modelContext) }
+        pendingChange = ChangeReview(
+            title: "Settle Into It?",
+            sections: [ChangeSection(header: "\(plan.name): this will", lines: summary.lines.changeLines())],
+            confirmTitle: "Settle", identifier: "planChange",
+            perform: { withAnimation { PlanTransitions.settle(plan, useMetricUnits: useMetricUnits, in: modelContext) } }
         )
     }
 
@@ -206,11 +204,15 @@ struct ActivePlanHeader: View {
     private func confirmRunAgain() {
         let nextWeek = PlanCalendar.adding(days: 7, to: Date().startOfWeek(firstWeekday: weekStartDay))
         guard let summary = PlanTransitions.runAgainSummary(plan, startDate: nextWeek, useMetricUnits: useMetricUnits, in: modelContext) else { return }
-        pendingChange = PlanChangeConfirmation(
-            title: "Run It Again?", planName: plan.name, lines: summary.lines, confirmTitle: "Run Again",
+        pendingChange = ChangeReview(
+            title: "Run It Again?",
+            sections: [ChangeSection(header: "\(plan.name): this will", lines: summary.lines.changeLines())],
+            confirmTitle: "Run Again", identifier: "planChange",
             perform: {
-                _ = try? PlanTransitions.runAgain(plan, startDate: nextWeek, firstWeekday: weekStartDay,
-                                                  useMetricUnits: useMetricUnits, in: modelContext)
+                withAnimation {
+                    _ = try? PlanTransitions.runAgain(plan, startDate: nextWeek, firstWeekday: weekStartDay,
+                                                      useMetricUnits: useMetricUnits, in: modelContext)
+                }
             }
         )
     }
@@ -245,56 +247,6 @@ extension Array where Element == TrainingPlan {
     var liveCalendars: [UUID: PlanCalendar] {
         Dictionary(filter { $0.status == .active }.map { ($0.id, $0.calendar) },
                    uniquingKeysWith: { first, _ in first })
-    }
-}
-
-/// A plan change waiting for the athlete's OK: what it does, line by line.
-struct PlanChangeConfirmation: Identifiable {
-    let id = UUID()
-    let title: String
-    let planName: String
-    let lines: [String]
-    let confirmTitle: String
-    let perform: () -> Void
-}
-
-/// Lists exactly what a plan change will do; nothing happens until the
-/// athlete confirms.
-private struct PlanChangeConfirmationSheet: View {
-    let change: PlanChangeConfirmation
-    let onConfirm: () -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    ForEach(Array(change.lines.enumerated()), id: \.offset) { _, line in
-                        Label(line, systemImage: "arrow.right.circle")
-                            .font(.subheadline)
-                            .accessibilityIdentifier("planChange.line")
-                    }
-                } header: {
-                    Text("\(change.planName): this will")
-                }
-            }
-            .navigationTitle(change.title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                        .accessibilityIdentifier("planChange.cancel")
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(change.confirmTitle) {
-                        onConfirm()
-                        dismiss()
-                    }
-                    .accessibilityIdentifier("planChange.confirm")
-                }
-            }
-        }
-        .presentationDetents([.medium, .large])
     }
 }
 

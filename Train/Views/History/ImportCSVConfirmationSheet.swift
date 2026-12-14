@@ -57,6 +57,7 @@ struct ImportCSVConfirmationSheet: View {
                 }
             }
         }
+        .presentationDetents([.medium, .large])
     }
 
     /// Files read and what they hold.
