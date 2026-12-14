@@ -61,12 +61,15 @@ struct AddExerciseSheet: View {
     var staged: SessionChange? = nil
     /// The days a staged edit can move to: today through the week's end.
     var stageDays: ClosedRange<Date>? = nil
+    /// This Week Only: set, Save stages a new session for this week only.
+    var onStageNew: ((SessionAddition) -> Void)? = nil
 
     init(exercise: Exercise?, defaultDate: Date, favorites: [FavoriteWorkout] = [],
          onStageThisWeek: ((SessionChange) -> Void)? = nil, staged: SessionChange? = nil,
-         stageDays: ClosedRange<Date>? = nil) {
+         stageDays: ClosedRange<Date>? = nil, onStageNew: ((SessionAddition) -> Void)? = nil) {
         self.exercise = exercise
         self.onStageThisWeek = onStageThisWeek
+        self.onStageNew = onStageNew
         self.staged = staged
         self.stageDays = stageDays
         self.defaultDate = defaultDate
@@ -86,6 +89,9 @@ struct AddExerciseSheet: View {
         NavigationStack {
             Form {
                 if isStaging {
+                    if exercise == nil {
+                        FavoriteMenuSection(favorites: favorites) { apply($0) }
+                    }
                     Section {
                         Label("This week only. Nothing changes until you review and apply.", systemImage: "calendar.badge.clock")
                             .font(.footnote)
@@ -124,7 +130,7 @@ struct AddExerciseSheet: View {
                 }
                 }
             }
-            .navigationTitle(exercise == nil ? "Schedule Exercise" : "Edit Exercise")
+            .navigationTitle(exercise == nil ? (onStageNew != nil ? "Add This Week" : "Schedule Exercise") : "Edit Exercise")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -132,7 +138,9 @@ struct AddExerciseSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        if isStaging {
+                        if isStaging && exercise == nil {
+                            stageNew()
+                        } else if isStaging {
                             stageEdit()
                         } else if exercise?.planID != nil {
                             showPlanScopeDialog = true
@@ -512,7 +520,18 @@ struct AddExerciseSheet: View {
     }
 
     /// Whether Save stages a This Week Only edit.
-    private var isStaging: Bool { onStageThisWeek != nil && exercise != nil }
+    private var isStaging: Bool { (onStageThisWeek != nil && exercise != nil) || (onStageNew != nil && exercise == nil) }
+
+    /// Stages a new session for this week only, then closes.
+    private func stageNew() {
+        guard let onStageNew else { return }
+        onStageNew(SessionAddition(
+            name: name.trimmingCharacters(in: .whitespaces), type: type,
+            distanceMiles: enteredDistanceMiles, durationSeconds: enteredDurationSeconds,
+            date: scheduledDate, isKeyWorkout: isKeyWorkout, countsTowardTraining: countsTowardTraining
+        ))
+        dismiss()
+    }
 
     /// Stages what differs from the session, then closes.
     private func stageEdit() {

@@ -36,6 +36,8 @@ struct AerobicTrainingView: View {
     @State private var editingExercise: Exercise?
     /// A session being edited for this week only.
     @State private var stagingExercise: Exercise?
+    /// A day a session is being added to for this week only.
+    @State private var stagingAddRequest: AddExerciseRequest?
     @Environment(\.weekEdit) private var weekEdit
     /// The completed exercise opened in the unified planned + completed editor.
     @State private var detailExercise: Exercise?
@@ -132,7 +134,11 @@ struct AerobicTrainingView: View {
                     days: selectedWeek.daysInWeek(firstWeekday: weekStartDay),
                     exercises: weekExercises,
                     onAdd: { date in
-                        addExerciseRequest = AddExerciseRequest(date: date)
+                        if weekEdit.isOn {
+                            stagingAddRequest = AddExerciseRequest(date: date)
+                        } else {
+                            addExerciseRequest = AddExerciseRequest(date: date)
+                        }
                     },
                     onQuickAdd: { date in
                         quickAddRequest = QuickAddRequest(date: date)
@@ -207,6 +213,13 @@ struct AerobicTrainingView: View {
         }
         .sheet(item: $editingExercise) { exercise in
             AddExerciseSheet(exercise: exercise, defaultDate: exercise.date)
+        }
+        .sheet(item: $stagingAddRequest) { request in
+            AddExerciseSheet(
+                exercise: nil, defaultDate: request.date, favorites: favorites,
+                stageDays: stageDays,
+                onStageNew: { addition in weekEdit.stage { $0.addSession(addition) } }
+            )
         }
         .sheet(item: $stagingExercise) { exercise in
             AddExerciseSheet(

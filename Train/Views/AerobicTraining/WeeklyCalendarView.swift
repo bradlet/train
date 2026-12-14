@@ -140,11 +140,29 @@ private struct DaySwimlane: View {
     /// Whether this swimlane is for today.
     private var isToday: Bool { day.isSameDay(as: Date()) }
     @Environment(\.weekEdit) private var weekEdit
+    @Environment(\.weekStartDay) private var weekStartDay
+    @Environment(\.useMetricUnits) private var useMetricUnits
+
+    /// Whether This Week Only can schedule on this day: today or later this week.
+    private var canAddThisWeek: Bool {
+        let now = Date()
+        return WeekEditMenu.acceptsMove(to: day, now: now, weekStart: now.startOfWeek(firstWeekday: weekStartDay))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             dayHeader
             exerciseList
+            if weekEdit.isOn, let draft = weekEdit.draft {
+                ForEach(draft.addedSessions(on: day), id: \.id) { addition in
+                    PendingAdditionRow(
+                        name: addition.name,
+                        detail: "\(addition.distanceMiles.formattedDistance(metric: useMetricUnits)) · \(addition.durationSeconds.formattedDuration)"
+                    ) {
+                        withAnimation { weekEdit.stage { $0.removeAddition(addition.id) } }
+                    }
+                }
+            }
         }
         .padding(.vertical, 8)
         .padding(.horizontal, 12)
@@ -155,6 +173,8 @@ private struct DaySwimlane: View {
                 : (isToday ? Color.blue.opacity(0.05) : Color.clear)
         )
         .contentShape(Rectangle())
+        // A container, so its buttons keep their own identifiers.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("daySwimlane.\(WeeklyCalendarView.dayID(day))")
         .dropDestination(for: ExerciseDragItem.self) { items, _ in
             guard let item = items.first else { return false }
@@ -173,8 +193,20 @@ private struct DaySwimlane: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Spacer()
-            // This Week Only changes what's planned; adding waits until it's off.
-            if !weekEdit.isOn {
+            // This Week Only schedules for this week only; recording waits until it's off.
+            if weekEdit.isOn {
+                if canAddThisWeek {
+                    HStack(spacing: 12) {
+                        Button(action: onAdd) {
+                            Image(systemName: "calendar.badge.plus")
+                                .font(.body)
+                                .foregroundStyle(Color.weekEdit)
+                        }
+                        .accessibilityLabel("Schedule for this week only")
+                        .accessibilityIdentifier("daySwimlane.schedule.\(WeeklyCalendarView.dayID(day))")
+                    }
+                }
+            } else {
             HStack(spacing: 12) {
                 Button(action: onQuickAdd) {
                     Image(systemName: "plus.circle.fill")
