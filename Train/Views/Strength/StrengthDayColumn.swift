@@ -60,8 +60,6 @@ struct StrengthDayColumn: View {
     let onLogDay: () -> Void
     /// The lane's "Done as planned" button (#26), or `nil` to hide it.
     var asPlanned: AsPlannedAction? = nil
-    /// Takes a card out of its superset.
-    var onUnpair: ((StrengthExercise) -> Void)? = nil
     /// Breaks the link between two neighbouring cards of a superset.
     var onUnlink: ((StrengthExercise, StrengthExercise) -> Void)? = nil
     /// A card (by id) dropped onto a lone card after holding over it:
@@ -296,7 +294,6 @@ struct StrengthDayColumn: View {
                         waitingLabel: waitingIDs.contains(exercise.id) ? waitingLabel : nil,
                         onAddFromPlan: waitingIDs.contains(exercise.id) ? onAddFromPlan.map { handler in { handler(exercise) } } : nil,
                         bracket: brackets[exercise.id],
-                        onUnpair: onUnpair.map { handler in { handler(exercise) } },
                         // Only which card is lifted: the hints wait for the
                         // drag to hover the lane (a long press for the menu
                         // builds the payload too, and must show nothing).

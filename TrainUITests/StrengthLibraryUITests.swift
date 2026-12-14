@@ -303,6 +303,13 @@ final class StrengthLibraryUITests: XCTestCase {
         let header = app.descendants(matching: .any)["superset.header"].firstMatch
         XCTAssertTrue(header.waitForExistence(timeout: 5), "the two are a superset")
 
+        // Leaving a superset is a drag or its link, never a menu item.
+        row.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Record"].waitForExistence(timeout: 5), "the menu opens")
+        XCTAssertFalse(app.buttons["strengthCard.unpair"].exists, "no Unpair in the menu")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.84)).tap()
+        sleep(1)
+
         let link = app.buttons["superset.link.Barbell Bench Press"]
         XCTAssertTrue(link.waitForExistence(timeout: 5), "the superset's link can break it")
         link.tap()
