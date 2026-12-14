@@ -224,6 +224,10 @@ final class StrengthLibraryUITests: XCTestCase {
         let bench = app.staticTexts["Barbell Bench Press"]
         XCTAssertTrue(row.waitForExistence(timeout: 5), "both cards are on the lane")
 
+        // A long press for the menu, dismissed, leaves no hints behind.
+        row.press(forDuration: 1.2)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.84)).tap()
+        sleep(1)
         let from = row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         let to = bench.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         from.press(forDuration: 0.6, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 1.5)
@@ -238,5 +242,6 @@ final class StrengthLibraryUITests: XCTestCase {
         link.tap()
         XCTAssertTrue(header.waitForNonExistence(timeout: 5), "breaking the link ends the superset")
         XCTAssertFalse(link.exists)
+        sleep(1)
     }
 }

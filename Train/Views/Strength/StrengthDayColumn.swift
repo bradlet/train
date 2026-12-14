@@ -301,10 +301,10 @@ struct StrengthDayColumn: View {
                         pairCandidates: onPair == nil ? [] : Superset.candidates(for: exercise, in: allExercises),
                         onPair: onPair.map { handler in { partner in handler(exercise, partner) } },
                         onUnpair: onUnpair.map { handler in { handler(exercise) } },
-                        onDragStart: {
-                            dragSource = exercise.id
-                            if !isDragging { withAnimation(.snappy) { isDragging = true } }
-                        },
+                        // Only which card is lifted: the hints wait for the
+                        // drag to hover the lane (a long press for the menu
+                        // builds the payload too, and must show nothing).
+                        onDragStart: { dragSource = exercise.id },
                         onRecord: { onRecord(exercise) },
                         onMoveToDay: { day in onMoveToDay(exercise, day) },
                         onToggleOffloaded: {
@@ -315,8 +315,8 @@ struct StrengthDayColumn: View {
                     .overlay {
                         if supersetTarget == exercise.id {
                             SupersetDropHint()
-                        } else if isDragging, onSupersetDrop != nil, brackets[exercise.id] == nil,
-                                  exercise.id != dragSource {
+                        } else if isDragging, let dragSource, dragSource != exercise.id,
+                                  onSupersetDrop != nil, brackets[exercise.id] == nil {
                             SupersetCandidateHint()
                         }
                     }
