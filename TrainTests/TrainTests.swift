@@ -30,7 +30,7 @@ struct ModelContainerFactoryTests {
         let names = Set(ModelContainerFactory.modelTypes.map { String(describing: $0) })
         #expect(names == [
             "Exercise", "StrengthExercise", "StrengthLift", "StrengthRecord",
-            "UserLibraryExercise", "UserMovementGroup", "StrengthTargetChange", "FavoriteWorkout", "ImportBatch", "TrainingPlan", "PlanWeekOverride", "CustomPlan", "AppConfiguration",
+            "UserLibraryExercise", "UserMovementGroup", "StrengthTargetChange", "FavoriteWorkout", "ImportBatch", "TrainingPlan", "PlanWeekOverride", "StrengthWeekOverride", "WeekAdjustment", "CustomPlan", "AppConfiguration",
         ])
     }
 
@@ -3588,3 +3588,80 @@ struct BindingPresenceTests {
     }
 }
 
+// MARK: - Week Edit Session Tests
+
+@MainActor
+struct WeekEditSessionTests {
+    /// A throwaway defaults suite per test.
+    private func defaults() -> UserDefaults {
+        let name = "test.weekEdit.\(UUID().uuidString)"
+        return UserDefaults(suiteName: name)!
+    }
+
+    private let monday = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 14))!
+
+    @Test func startsOffWithNoDraft() {
+        let session = WeekEditSession(defaults: defaults())
+        #expect(!session.isOn && session.draft == nil && session.pendingCount == 0)
+    }
+
+    @Test func turnOnStartsAThisWeekDraft() {
+        let session = WeekEditSession(defaults: defaults())
+        session.turnOn(now: monday.addingTimeInterval(3600 * 30), firstWeekday: 2)
+        #expect(session.isOn)
+        #expect(session.draft?.weekStart == monday)
+    }
+
+    @Test func stagesOnlyWhileOn() {
+        let session = WeekEditSession(defaults: defaults())
+        let id = UUID()
+        session.stage { $0.skipCard(id) }
+        #expect(session.pendingCount == 0)
+        session.turnOn(now: monday, firstWeekday: 2)
+        session.stage { $0.skipCard(id) }
+        #expect(session.pendingCount == 1)
+    }
+
+    @Test func draftSurvivesARestart() {
+        let store = defaults()
+        let id = UUID()
+        let first = WeekEditSession(defaults: store)
+        first.turnOn(now: monday, firstWeekday: 2)
+        first.stage { $0.moveCard(id, toDay: 4, usualDay: 2) }
+        let second = WeekEditSession(defaults: store)
+        #expect(second.isOn)
+        #expect(second.draft?.change(forCard: id)?.toDay == 4)
+    }
+
+    @Test func discardAndFinishClearEverything() {
+        let store = defaults()
+        let session = WeekEditSession(defaults: store)
+        session.turnOn(now: monday, firstWeekday: 2)
+        session.stage { $0.skipCard(UUID()) }
+        session.finish()
+        #expect(!session.isOn && session.draft == nil)
+        #expect(!WeekEditSession(defaults: store).isOn)
+    }
+
+    @Test func aStaleDraftIsDroppedAndReported() {
+        let session = WeekEditSession(defaults: defaults())
+        session.turnOn(now: monday, firstWeekday: 2)
+        session.stage { $0.skipCard(UUID()) }
+        session.dropIfStale(now: monday.addingTimeInterval(3600 * 24 * 8), firstWeekday: 2)
+        #expect(!session.isOn && session.draft == nil && session.droppedStaleDraft)
+    }
+
+    @Test func anEmptyStaleDraftIsDroppedQuietly() {
+        let session = WeekEditSession(defaults: defaults())
+        session.turnOn(now: monday, firstWeekday: 2)
+        session.dropIfStale(now: monday.addingTimeInterval(3600 * 24 * 8), firstWeekday: 2)
+        #expect(!session.isOn && !session.droppedStaleDraft)
+    }
+
+    @Test func thisWeeksDraftIsKept() {
+        let session = WeekEditSession(defaults: defaults())
+        session.turnOn(now: monday, firstWeekday: 2)
+        session.dropIfStale(now: monday.addingTimeInterval(3600 * 24 * 3), firstWeekday: 2)
+        #expect(session.isOn)
+    }
+}

@@ -16,9 +16,12 @@ struct ContentView: View {
     /// strength plan's computed week.
     @Query private var plans: [TrainingPlan]
     @Query private var planOverrides: [PlanWeekOverride]
+    /// This week's strength placements.
+    @Query private var weekOverrides: [StrengthWeekOverride]
     @Environment(\.modelContext) private var modelContext
     @Environment(\.coachLauncher) private var coachLauncher
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.weekEdit) private var weekEdit
 
     /// The selected tab, owned by the plan router so Home's week strip can
     /// open a day in Cardio or Strength (#19). Switches to Home when the
@@ -50,6 +53,12 @@ struct ContentView: View {
     private var strengthPhaseWeek: StrengthPlanWeek? {
         PlanApplier.activePlan(for: .strength, in: plans)
             .flatMap { StrengthPlanWeek.phaseWeek(plan: $0, overrides: planOverrides, now: Date()) }
+    }
+
+    /// The strength board as it is this week: the template plus This Week
+    /// Only's moves and skips.
+    private var strengthBoardWeek: StrengthBoardWeek {
+        StrengthBoardWeek(overrides: weekOverrides, now: Date(), firstWeekday: weekStartDay)
     }
 
     var body: some View {
@@ -85,10 +94,14 @@ struct ContentView: View {
         .environment(\.isLightWeek, strengthPlanWeek?.isLightWeek == true)
         .environment(\.strengthPlanWeek, strengthPlanWeek)
         .environment(\.strengthPhaseWeek, strengthPhaseWeek)
+        .environment(\.strengthBoardWeek, strengthBoardWeek)
         .onChange(of: scenePhase, initial: true) { _, phase in
             // A repeating plan's cardio is scheduled a few weeks ahead;
             // keep it topped up as weeks pass.
-            if phase == .active { PlanApplier.topUpSteadyPlans(in: modelContext) }
+            if phase == .active {
+                PlanApplier.topUpSteadyPlans(in: modelContext)
+                weekEdit.dropIfStale(now: Date(), firstWeekday: weekStartDay)
+            }
         }
         .onAppear {
             ensureConfigurationExists()

@@ -20,6 +20,8 @@ struct HomeView: View {
     @Environment(\.weekStartDay) private var weekStartDay
     @Environment(\.isLightWeek) private var isLightWeek
     @Environment(\.strengthPlanWeek) private var planWeek
+    /// This week's strength placements.
+    @Environment(\.strengthBoardWeek) private var boardWeek
     @Environment(\.keyDayStrategy) private var keyDayStrategy
     @Environment(\.planRouter) private var planRouter
     @Query private var allLifts: [StrengthLift]
@@ -78,7 +80,7 @@ struct HomeView: View {
 
     /// Today's active strength lane.
     private var todayStrength: [StrengthExercise] {
-        TodayTraining.strength(allStrengthExercises, on: Date())
+        TodayTraining.strength(allStrengthExercises, on: Date(), week: boardWeek)
     }
 
     /// The running plans (#33): one header each (a hybrid plan once), and
@@ -149,7 +151,7 @@ struct HomeView: View {
         let groups = StrengthSlotResolver.byID(StrengthSlotResolver.orderedGroups(rows: userGroups))
         let days = HybridWeek.days(
             cardio: allExercises, cards: allStrengthExercises, records: allStrengthRecords,
-            groups: groups, now: Date(), firstWeekday: weekStartDay
+            groups: groups, now: Date(), firstWeekday: weekStartDay, boardWeek: boardWeek
         )
         let hints = HintDismissals.visible(
             HybridWeek.hints(days, records: allStrengthRecords, lifts: allLifts, now: Date(), isLightWeek: isLightWeek),
@@ -192,6 +194,8 @@ struct HomeView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(spacing: 20) {
+                    // This Week Only: the lever's on, or this week was adjusted.
+                    WeekEditBar()
                     if let alert = connectionAlert {
                         ConnectionAlertBanner(
                             alert: alert,
@@ -234,7 +238,8 @@ struct HomeView: View {
                             allStrengthRecords, now: Date(), firstWeekday: weekStartDay
                         ),
                         carryover: StrengthWeek.carryover(
-                            allStrengthExercises, records: allStrengthRecords, now: Date(), firstWeekday: weekStartDay
+                            allStrengthExercises, records: allStrengthRecords, now: Date(), firstWeekday: weekStartDay,
+                            week: boardWeek
                         ),
                         showsStackCue: showsStackCue,
                         groupAssignments: GroupRotation.assignments(

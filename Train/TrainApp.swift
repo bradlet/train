@@ -43,6 +43,8 @@ struct TrainApp: App {
     @State private var csvAutoExport: CSVAutoExportTarget
     /// Keeps every auto-export target current.
     @State private var syncEngine: SyncEngine
+    /// This Week Only: the lever and its staged draft.
+    @State private var weekEdit: WeekEditSession
 
     /// The coach conversation for this app session. App-scope so the transcript
     /// survives tab switches and navigation pops; deliberately not persisted,
@@ -89,6 +91,15 @@ struct TrainApp: App {
         )
         _csvAutoExport = State(initialValue: csv)
         _syncEngine = State(initialValue: SyncEngine(targets: [sheets, csv]))
+        // This Week Only's draft is this device's; UI tests start clean.
+        let weekEditDefaults: UserDefaults
+        if isUITest {
+            UserDefaults().removePersistentDomain(forName: "uiTest.weekEdit")
+            weekEditDefaults = UserDefaults(suiteName: "uiTest.weekEdit") ?? .standard
+        } else {
+            weekEditDefaults = .standard
+        }
+        _weekEdit = State(initialValue: WeekEditSession(defaults: weekEditDefaults))
 
         // When launched by the UI test harness with `-uiTestSeed`, replace any
         // existing workouts in the container with a deterministic fixture set.
@@ -131,6 +142,7 @@ struct TrainApp: App {
                 .environment(\.googleSheets, googleSheets)
                 .environment(\.csvAutoExport, csvAutoExport)
                 .environment(\.syncEngine, syncEngine)
+                .environment(\.weekEdit, weekEdit)
                 .environment(\.healthWatcher, healthWatcher)
                 .environment(\.coachChat, coachChat)
                 .environment(\.coachSpeech, coachSpeech)

@@ -25,6 +25,9 @@ struct ActivePlanHeader: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.useMetricUnits) private var useMetricUnits
     @Environment(\.weekStartDay) private var weekStartDay
+    /// This Week Only hides the plan menu: nudges, repeats and
+    /// stopping change more than this week.
+    @Environment(\.weekEdit) private var weekEdit
     /// The Settle / Run It Again change list waiting for the athlete's OK.
     @State private var pendingChange: ChangeReview?
     /// What stopping would do, while its confirmation shows.
@@ -52,7 +55,7 @@ struct ActivePlanHeader: View {
                         .accessibilityIdentifier("plan.header.detail")
                 }
                 Spacer()
-                menu(state)
+                if !weekEdit.isOn { menu(state) }
             }
             if let onMoreMiles {
                 Button(action: onMoreMiles) {
