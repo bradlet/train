@@ -17,6 +17,11 @@ struct StrengthDayColumn: View {
     let dayIndex: Int
     /// All strength exercises (the column filters its own lanes).
     let allExercises: [StrengthExercise]
+    /// This week's placements: where moved and skipped cards sit.
+    var boardWeek: StrengthBoardWeek = .template
+    /// Whether This Week Only is on: the lane hides its template tools
+    /// (copy, log, add, placement warnings).
+    var isEditingWeek: Bool = false
     /// The latest record per lift key (see
     /// `StrengthLiftRegistry.latestByLiftKey`), for each card's summary.
     let latestRecords: [String: StrengthRecord]
@@ -101,12 +106,12 @@ struct StrengthDayColumn: View {
 
     /// Exercises in this day's active plan, in board order.
     private var activeExercises: [StrengthExercise] {
-        StrengthBoardPlanner.lane(allExercises, day: dayIndex, offloaded: false)
+        boardWeek.lane(allExercises, day: dayIndex, offloaded: false)
     }
 
     /// Exercises in this day's offloaded section, in board order.
     private var offloadedExercises: [StrengthExercise] {
-        StrengthBoardPlanner.lane(allExercises, day: dayIndex, offloaded: true)
+        boardWeek.lane(allExercises, day: dayIndex, offloaded: true)
     }
 
     var body: some View {
@@ -190,7 +195,7 @@ struct StrengthDayColumn: View {
     /// comes from this day's other section.
     private func showsSectionHint(offloaded: Bool) -> Bool {
         guard let card = drag.dragged(in: allExercises) else { return false }
-        return card.weekdayIndex == dayIndex && card.isOffloaded != offloaded
+        return boardWeek.day(of: card) == dayIndex && boardWeek.isOffloaded(card) != offloaded
     }
 
     /// The lane's one-tap "Done as planned" button; long-press for the
@@ -225,7 +230,7 @@ struct StrengthDayColumn: View {
                     .font(.caption.bold())
                     .foregroundStyle(.secondary)
                 Spacer()
-                if !offloaded && !exercises.isEmpty, let onCopyDay {
+                if !offloaded && !exercises.isEmpty && !isEditingWeek, let onCopyDay {
                     Menu {
                         Section("Copy this day to") {
                             ForEach(0..<7, id: \.self) { day in
@@ -241,7 +246,7 @@ struct StrengthDayColumn: View {
                     .accessibilityLabel("Copy day")
                     .accessibilityIdentifier("strengthDayColumn.copyDay.\(dayIndex)")
                 }
-                if !offloaded && !exercises.isEmpty {
+                if !offloaded && !exercises.isEmpty && !isEditingWeek {
                     Button(action: onLogDay) {
                         Image(systemName: "checklist")
                             .foregroundStyle(.green)
@@ -249,7 +254,7 @@ struct StrengthDayColumn: View {
                     .accessibilityLabel("Log day")
                     .accessibilityIdentifier("strengthDayColumn.logDay.\(dayIndex)")
                 }
-                if !offloaded {
+                if !offloaded && !isEditingWeek {
                     Button(action: onAddExercise) {
                         Image(systemName: "plus.circle.fill")
                             .foregroundStyle(.blue)
@@ -261,7 +266,7 @@ struct StrengthDayColumn: View {
             if !offloaded, let asPlanned {
                 asPlannedButton(asPlanned)
             }
-            if !offloaded, let conflict {
+            if !offloaded && !isEditingWeek, let conflict {
                 ConflictBadge(reason: conflict, onArrange: onArrange, onDismiss: onDismissConflict)
                     .accessibilityIdentifier("strengthDayColumn.conflict.\(dayIndex)")
             }

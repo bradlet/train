@@ -73,11 +73,17 @@ struct StrengthExerciseCard: View {
     @Environment(\.useMetricUnits) private var useMetricUnits
     @Environment(\.strengthPlanWeek) private var planWeek
     @Environment(\.strengthPhaseWeek) private var phaseWeek
+    /// This Week Only.
+    @Environment(\.weekEdit) private var weekEdit
+    @Environment(\.strengthBoardWeek) private var boardWeek
+    @Environment(\.weekStartDay) private var weekStartDay
 
     /// The plan badge: this week's computed sets × reps for a plan card (#33).
     private var weekSummary: String? { exercise.weekSummary(planWeek, metric: metric) }
     @State private var showDeleteConfirmation = false
     @State private var showPlanEditor = false
+    /// "Edit This Week…".
+    @State private var showWeekEditor = false
 
     /// Cached formatter for the latest-workout date, e.g. "Jun 12".
     private static let workoutDateFormatter: DateFormatter = {
@@ -113,6 +119,11 @@ struct StrengthExerciseCard: View {
                             .accessibilityLabel("Done this week")
                             .accessibilityIdentifier("strengthCard.weekCheck.\(exercise.name)")
                     }
+                }
+                if let staged = weekEdit.draft?.change(forCard: exercise.id), weekEdit.isOn {
+                    PendingBadge(text: staged.badge)
+                } else if let note = thisWeekNote {
+                    ThisWeekTag(text: note)
                 }
                 if let assignment {
                     Text(memberLine(assignment))
@@ -184,7 +195,7 @@ struct StrengthExerciseCard: View {
                             .foregroundStyle(.tertiary)
                     }
                 }
-                if let nudge = target?.nudge, let onAcceptNudge {
+                if let nudge = target?.nudge, let onAcceptNudge, !weekEdit.isOn {
                     nudgeChip(nudge, accept: onAcceptNudge)
                 }
             }
@@ -234,6 +245,11 @@ struct StrengthExerciseCard: View {
         // The payload is built only when a drag starts, so it reports it.
         .draggable(dragPayload())
         .contextMenu {
+            // This Week Only replaces the whole menu; off, it's the
+            // normal menu, untouched.
+            if let items = weekMenuItems {
+                WeekEditCardMenu(items: items, perform: performWeekEdit)
+            } else {
             StrengthCardMenu(
                 exercise: exercise,
                 ownsPlan: planWeek?.owns(exercise) == true,
@@ -244,6 +260,12 @@ struct StrengthExerciseCard: View {
                 onGroup: onGroup,
                 onDelete: { showDeleteConfirmation = true }
             )
+            }
+        }
+        .sheet(isPresented: $showWeekEditor) {
+            EditStrengthPlanSheet(exercise: exercise) { prescription in
+                weekEdit.stage { $0.prescribeCard(exercise.id, prescription) }
+            }
         }
         .sheet(isPresented: $showPlanEditor) {
             EditStrengthPlanSheet(exercise: exercise)
@@ -285,11 +307,66 @@ struct StrengthExerciseCard: View {
         }
         .buttonStyle(.borderless)
         .contextMenu {
-            if let onSnoozeNudge {
+            if let onSnoozeNudge, !weekEdit.isOn {
                 Button("Not Yet", action: onSnoozeNudge)
             }
         }
         .accessibilityIdentifier("strengthCard.nudge.\(exercise.name)")
+    }
+
+    // MARK: This Week Only
+
+    /// The card's This Week Only menu, or `nil` while the lever is off. A
+    /// card parked in Offloaded on the template isn't this week's work, so
+    /// it gets no menu.
+    private var weekMenuItems: [WeekEditMenuItem]? {
+        guard weekEdit.isOn else { return nil }
+        guard !exercise.isOffloaded else { return [] }
+        let staged = weekEdit.draft?.change(forCard: exercise.id)
+        let now = Date()
+        let weekStart = now.startOfWeek(firstWeekday: weekStartDay)
+        let day = StrengthWeek.date(ofLane: boardWeek.day(of: exercise), now: now, firstWeekday: weekStartDay)
+        let canEdit = planWeek.map { $0.owns(exercise) && !$0.isHeld } ?? false
+        return WeekEditMenu.items(
+            canEdit: canEdit,
+            isSkipStaged: staged?.skip ?? boardWeek.isSkipped(exercise),
+            hasStagedChange: staged != nil,
+            isLocked: WeekEditMenu.isLocked(day: day, isRecorded: weekRecord != nil, now: now, weekStart: weekStart)
+        )
+    }
+
+    /// Stages what the This Week Only menu asked for.
+    private func performWeekEdit(_ item: WeekEditMenuItem) {
+        switch item {
+        case .editThisWeek:
+            showWeekEditor = true
+        case .skip:
+            withAnimation { weekEdit.stage { $0.skipCard(exercise.id) } }
+        case .unskip:
+            withAnimation {
+                if weekEdit.draft?.change(forCard: exercise.id)?.skip == true {
+                    weekEdit.stage { $0.skipCard(exercise.id, false) }
+                } else {
+                    // Skipped by an earlier batch: put it back on its day.
+                    let day = boardWeek.day(of: exercise)
+                    weekEdit.stage { $0.moveCard(exercise.id, toDay: day, usualDay: -1) }
+                }
+            }
+        case .undoPending:
+            withAnimation { weekEdit.stage { $0.discardCard(exercise.id) } }
+        case .alreadyDone:
+            break
+        }
+    }
+
+    /// "This week · usually Tue" or "Skipped this week" on a card a
+    /// confirmed batch placed; `nil` otherwise.
+    private var thisWeekNote: String? {
+        if boardWeek.isSkipped(exercise) { return "Skipped this week" }
+        if let usual = boardWeek.usualDay(of: exercise) {
+            return "This week · usually \(Calendar.current.shortWeekdaySymbols[usual])"
+        }
+        return nil
     }
 
     /// The group card's member line: "Up next: Incline Dumbbell Press",

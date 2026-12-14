@@ -23,6 +23,9 @@ struct StrengthTrainingView: View {
     @Environment(\.strengthPlanWeek) private var planWeek
     /// The week that places phase-scoped plan lifts (`PlanPhaseBoard`).
     @Environment(\.strengthPhaseWeek) private var phaseWeek
+    /// This Week Only: the lever and this week's placements.
+    @Environment(\.weekEdit) private var weekEdit
+    @Environment(\.strengthBoardWeek) private var boardWeek
     @Query private var allExercises: [StrengthExercise]
     @Query private var allRecords: [StrengthRecord]
     @Query(sort: \UserMovementGroup.createdAt) private var userGroups: [UserMovementGroup]
@@ -85,6 +88,7 @@ struct StrengthTrainingView: View {
         let waiting = PlanPhaseBoard.waiting(allExercises, planWeek: phaseWeek)
         let waitingIDs = Set(waiting.map(\.id))
         VStack(spacing: 0) {
+            WeekEditBar()
             if let plan = PlanApplier.activePlan(for: .strength, in: plans) {
                 ActivePlanHeader(
                     plan: plan,
@@ -124,6 +128,8 @@ struct StrengthTrainingView: View {
                     StrengthDayColumn(
                         dayIndex: dayIndex,
                         allExercises: allExercises,
+                        boardWeek: boardWeek,
+                        isEditingWeek: weekEdit.isOn,
                         latestRecords: latestRecords,
                         drag: drag,
                         weekRecords: weekRecords,
@@ -141,9 +147,7 @@ struct StrengthTrainingView: View {
                             historyRoute = slot.groupID.map(StrengthProgressRoute.group) ?? .lift(slot.liftKey)
                         },
                         onReplace: { replacingCard = $0 },
-                        onCopyDay: { day in
-                            copy(StrengthBoardPlanner.lane(allExercises, day: dayIndex, offloaded: false), toDay: day)
-                        },
+                        onCopyDay: copyDayHandler(for: dayIndex),
                         targets: targets,
                         onAcceptNudge: { slot, value in
                             let metric = targets[slot.id]?.metric ?? .weight
@@ -156,13 +160,13 @@ struct StrengthTrainingView: View {
                             // Dated to that weekday's most recent occurrence,
                             // so earlier days this week can be backfilled.
                             loggingDay = LogStrengthDayRequest(
-                                slots: StrengthBoardPlanner.lane(allExercises, day: dayIndex, offloaded: false),
+                                slots: boardWeek.lane(allExercises, day: dayIndex, offloaded: false),
                                 date: Date().mostRecent(weekdayIndex: dayIndex)
                             )
                         },
-                        asPlanned: asPlannedAction(for: dayIndex),
-                        onUnlink: unlink,
-                        onSupersetDrop: { id, target in offerSuperset(id, onto: target, day: dayIndex) },
+                        asPlanned: weekEdit.isOn ? nil : asPlannedAction(for: dayIndex),
+                        onUnlink: unlinkHandler,
+                        onSupersetDrop: supersetDropHandler(for: dayIndex),
                         waitingIDs: waitingIDs,
                         waitingLabel: PlanPhaseBoard.waitingLabel(planWeek: phaseWeek),
                         onAddFromPlan: { addFromPlan([$0]) },
@@ -177,6 +181,7 @@ struct StrengthTrainingView: View {
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            .weekEditOutline(weekEdit.isOn)
         }
         // Between the lane and the chips a drag crosses no drop target, so
         // the board itself keeps the drag (and its hints) on. It takes no drop.
@@ -185,6 +190,10 @@ struct StrengthTrainingView: View {
             return false
         } isTargeted: { drag.note(targeted: $0) }
         .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                WeekEditToggle()
+            }
+            if !weekEdit.isOn {
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     showLibrary = true
@@ -217,6 +226,7 @@ struct StrengthTrainingView: View {
                     Label("More", systemImage: "ellipsis.circle")
                 }
                 .accessibilityIdentifier("strength.moreMenu")
+            }
             }
         }
         .modifier(DayDropDialog(pending: $pendingDayDrop, allExercises: allExercises, onMove: { pending in
@@ -327,7 +337,7 @@ struct StrengthTrainingView: View {
         guard let date = PlannedDayLogger.logDate(forLane: dayIndex, now: now, firstWeekday: weekStartDay) else {
             return nil
         }
-        let lane = StrengthBoardPlanner.lane(allExercises, day: dayIndex, offloaded: false)
+        let lane = boardWeek.lane(allExercises, day: dayIndex, offloaded: false)
         guard !PlannedDayLogger.pending(lane, on: date, records: allRecords).isEmpty else { return nil }
         let isToday = Calendar.current.isDate(date, inSameDayAs: now)
         return StrengthDayColumn.AsPlannedAction(
@@ -385,7 +395,7 @@ struct StrengthTrainingView: View {
     private func dayChip(_ dayIndex: Int, cardio: CardioDayClass, hasWaiting: Bool) -> some View {
         let isSelected = selectedDay == dayIndex
         let isToday = Date().weekdayIndex == dayIndex
-        let count = StrengthBoardPlanner.lane(allExercises, day: dayIndex, offloaded: false).count
+        let count = boardWeek.lane(allExercises, day: dayIndex, offloaded: false).count
         return Button {
             withAnimation { selectedDay = dayIndex }
         } label: {
@@ -429,7 +439,7 @@ struct StrengthTrainingView: View {
         .buttonStyle(.plain)
         // While a card is dragged, every other day's chip invites the drop.
         .overlay {
-            if let card = drag.dragged(in: allExercises), card.weekdayIndex != dayIndex {
+            if let card = drag.dragged(in: allExercises), boardWeek.day(of: card) != dayIndex {
                 DayChipDropHint(isTargeted: hoveredChip == dayIndex)
             }
         }
@@ -439,15 +449,18 @@ struct StrengthTrainingView: View {
             hasWaiting ? "Plan lift ready to add" : "",
         ].filter { !$0.isEmpty }.joined(separator: ", "))
         .contextMenu {
-            Button {
-                togglePin(dayIndex)
-            } label: {
-                Label(
-                    isPinned(dayIndex)
-                        ? "Unpin \(Calendar.current.weekdaySymbols[dayIndex])"
-                        : "Pin \(Calendar.current.weekdaySymbols[dayIndex])'s Plan",
-                    systemImage: isPinned(dayIndex) ? "pin.slash" : "pin"
-                )
+            // Pinning shapes the template, so This Week Only hides it.
+            if !weekEdit.isOn {
+                Button {
+                    togglePin(dayIndex)
+                } label: {
+                    Label(
+                        isPinned(dayIndex)
+                            ? "Unpin \(Calendar.current.weekdaySymbols[dayIndex])"
+                            : "Pin \(Calendar.current.weekdaySymbols[dayIndex])'s Plan",
+                        systemImage: isPinned(dayIndex) ? "pin.slash" : "pin"
+                    )
+                }
             }
         }
         // Dropping a card on another day's chip asks Move or Duplicate; on
@@ -458,6 +471,9 @@ struct StrengthTrainingView: View {
             drag.end()
             hoveredChip = nil
             guard let item = items.first, let card = allExercises.first(where: { $0.id == item.exerciseID }) else { return false }
+            if weekEdit.isOn {
+                return stageMove(card, toDay: dayIndex)
+            }
             if StrengthDayDrop.asks(card, toDay: dayIndex) {
                 pendingDayDrop = PendingDayDrop(card: card, day: dayIndex)
             } else {
@@ -600,6 +616,10 @@ struct StrengthTrainingView: View {
 
     private func handleDrop(id: UUID, day: Int, offloaded: Bool, target: StrengthExercise?) {
         guard let moving = allExercises.first(where: { $0.id == id }) else { return }
+        if weekEdit.isOn {
+            stageSectionDrop(moving, day: day, offloaded: offloaded)
+            return
+        }
         withAnimation {
             let partners = Superset.partners(of: moving, in: allExercises)
             // A superset moves together; dragged away from its partners
@@ -610,6 +630,78 @@ struct StrengthTrainingView: View {
             for card in [moving] + partners where card.weekdayIndex == day {
                 PlanPhaseBoard.settle(card, planWeek: phaseWeek)
             }
+            // A template move takes effect this week too.
+            for card in [moving] + partners {
+                WeekEditCommitter.clearPlacement(of: card, now: Date(), firstWeekday: weekStartDay, in: modelContext)
+            }
+        }
+    }
+
+    // MARK: - This Week Only
+
+    /// Copy Day, or `nil` while This Week Only is on.
+    private func copyDayHandler(for dayIndex: Int) -> ((Int) -> Void)? {
+        guard !weekEdit.isOn else { return nil }
+        return { day in
+            copy(StrengthBoardPlanner.lane(allExercises, day: dayIndex, offloaded: false), toDay: day)
+        }
+    }
+
+    /// Breaking a superset, or `nil` while This Week Only is on.
+    private var unlinkHandler: ((StrengthExercise, StrengthExercise) -> Void)? {
+        guard !weekEdit.isOn else { return nil }
+        return { upper, lower in unlink(upper, lower) }
+    }
+
+    /// Making a superset by drop, or `nil` while This Week Only is on.
+    private func supersetDropHandler(for dayIndex: Int) -> ((UUID, StrengthExercise) -> Void)? {
+        guard !weekEdit.isOn else { return nil }
+        return { id, target in offerSuperset(id, onto: target, day: dayIndex) }
+    }
+
+    /// Stages a card (and its superset partners) onto another day this
+    /// week. Only today and later take a card, and a recorded one stays.
+    @discardableResult
+    private func stageMove(_ card: StrengthExercise, toDay day: Int) -> Bool {
+        let now = Date()
+        let weekStart = now.startOfWeek(firstWeekday: weekStartDay)
+        let weekRecords = StrengthWeek.recordsBySlot(allRecords, now: now, firstWeekday: weekStartDay)
+        let from = StrengthWeek.date(ofLane: boardWeek.day(of: card), now: now, firstWeekday: weekStartDay)
+        let to = StrengthWeek.date(ofLane: day, now: now, firstWeekday: weekStartDay)
+        guard !WeekEditMenu.isLocked(day: from, isRecorded: weekRecords[card.id] != nil, now: now, weekStart: weekStart),
+              WeekEditMenu.acceptsMove(to: to, now: now, weekStart: weekStart) else {
+            boardToast = .notice("Only today and later days can change this week.", id: UUID())
+            return false
+        }
+        let cards = [card] + Superset.partners(of: card, in: allExercises)
+        withAnimation {
+            weekEdit.stage { draft in
+                for moving in cards {
+                    draft.moveCard(moving.id, toDay: day, usualDay: boardWeek.day(of: moving))
+                }
+            }
+        }
+        return true
+    }
+
+    /// A drop into a lane section in This Week Only: into Offloaded skips
+    /// the card this week, back into the plan un-skips it. Reordering
+    /// within a section isn't a this-week change, so it does nothing.
+    private func stageSectionDrop(_ card: StrengthExercise, day: Int, offloaded: Bool) {
+        guard boardWeek.day(of: card) == day else {
+            stageMove(card, toDay: day)
+            return
+        }
+        let staged = weekEdit.draft?.change(forCard: card.id)?.skip == true
+        let isOut = boardWeek.isOffloaded(card) || staged
+        guard offloaded != isOut else { return }
+        if offloaded {
+            withAnimation { weekEdit.stage { $0.skipCard(card.id) } }
+        } else if staged {
+            withAnimation { weekEdit.stage { $0.skipCard(card.id, false) } }
+        } else if boardWeek.isSkipped(card) {
+            // Skipped by an earlier batch: moving it back onto its day undoes that.
+            withAnimation { weekEdit.stage { $0.moveCard(card.id, toDay: day, usualDay: -1) } }
         }
     }
 

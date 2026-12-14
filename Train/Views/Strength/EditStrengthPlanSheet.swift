@@ -19,6 +19,9 @@ import SwiftData
 struct EditStrengthPlanSheet: View {
     /// The exercise whose plan is being edited.
     let exercise: StrengthExercise
+    /// This Week Only: set, Save stages this week's sets × reps and
+    /// target here instead of writing anything, and nothing else is offered.
+    var onStageThisWeek: ((CardPrescription) -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -35,6 +38,13 @@ struct EditStrengthPlanSheet: View {
         return planWeek
     }
 
+    /// The plan week whose prescription the sheet starts from: the program
+    /// week, or, staging This Week Only, any plan week that owns the card.
+    private var prescriptionWeek: StrengthPlanWeek? {
+        if onStageThisWeek != nil, let planWeek, planWeek.owns(exercise), !planWeek.isHeld { return planWeek }
+        return programWeek
+    }
+
     @State private var draft: StrengthPlanDraft
     /// The target, edited with the same value editor as recording.
     @State private var targetDraft = StrengthRecordDraft(metric: .weight)
@@ -47,8 +57,9 @@ struct EditStrengthPlanSheet: View {
     /// Creates the sheet, seeding the draft from the existing plan (or a
     /// switched-off 3×8 when the exercise has no plan yet).
     /// - Parameter exercise: The exercise whose plan is being edited.
-    init(exercise: StrengthExercise) {
+    init(exercise: StrengthExercise, onStageThisWeek: ((CardPrescription) -> Void)? = nil) {
         self.exercise = exercise
+        self.onStageThisWeek = onStageThisWeek
         _draft = State(
             initialValue: StrengthPlanDraft(
                 plannedSets: exercise.plannedSets,
@@ -61,6 +72,14 @@ struct EditStrengthPlanSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                if onStageThisWeek != nil {
+                    Section {
+                        Label("This week only. Nothing changes until you review and apply.", systemImage: "calendar.badge.clock")
+                            .font(.footnote)
+                            .foregroundStyle(Color.weekEdit)
+                            .accessibilityIdentifier("editPlan.thisWeekNote")
+                    }
+                }
                 if didLoadTarget {
                     StrengthPlanFields(draft: $draft, metric: metric)
                 }
@@ -73,11 +92,13 @@ struct EditStrengthPlanSheet: View {
                         Text("Optional. Recording starts on it, and after two sessions at or above it you'll be offered a small step up. Leave blank to just track the trend.")
                     }
                 }
+                if onStageThisWeek == nil {
                 Section {
                     Toggle("Optional", isOn: $isOptional)
                         .accessibilityIdentifier("editPlan.optional")
                 } footer: {
                     Text("Skipping an optional lift never counts as missing your week.")
+                }
                 }
             }
             .onAppear {
@@ -86,7 +107,7 @@ struct EditStrengthPlanSheet: View {
                 let metric = StrengthPrefill.resolve(for: exercise, in: modelContext).metric
                 self.metric = exercise.isGroup ? nil : metric
                 targetDraft = StrengthRecordDraft(metric: metric)
-                if let programWeek,
+                if let programWeek = prescriptionWeek,
                    let planned = programWeek.prescription(for: exercise, metric: metric, useMetricUnits: useMetricUnits) {
                     // A program card edits what this week asks for.
                     weekPrescription = planned
@@ -106,7 +127,15 @@ struct EditStrengthPlanSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        if programWeek != nil {
+                        if let onStageThisWeek {
+                            if let entered = enteredTarget {
+                                onStageThisWeek(CardPrescription(
+                                    sets: draft.plannedSets, reps: draft.plannedReps,
+                                    target: exercise.isGroup ? nil : entered
+                                ))
+                            }
+                            dismiss()
+                        } else if programWeek != nil {
                             showPlanScope = true
                         } else {
                             exercise.isOptional = isOptional
