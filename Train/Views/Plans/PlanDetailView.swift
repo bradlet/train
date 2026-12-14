@@ -11,7 +11,10 @@
 //  A race plan counts back from race day. When the race is closer than the
 //  plan is long, the athlete joins mid-plan: the page says where, what is
 //  skipped and what the joined week asks for, and nothing is laid before
-//  today.
+//  today. A fixed start-anchored plan can start at a chosen week (#40),
+//  each shown with what it asks for, so an athlete who's already partway
+//  fit joins where the load matches theirs; that week falls on the start
+//  date and the same join note shows.
 //
 //  Applying replaces the schedule in the plan's tracks within its span.
 //  When that would replace anything (or stop a running plan) the athlete
@@ -48,6 +51,8 @@ struct PlanDetailView: View {
     @State private var startDate = Date()
     @State private var raceDate = Date()
     @State private var longRunWeekday: Int?
+    /// The 0-based week a fixed start-anchored plan starts at (#40).
+    @State private var startWeek = 0
     @State private var previewWeek = 0
     @State private var previewMonth = Date()
     @State private var applied: PlanApplyOutcome?
@@ -111,7 +116,8 @@ struct PlanDetailView: View {
             firstWeekday: weekStartDay,
             // A backup goes back exactly where it was; a plan starts today
             // at the earliest.
-            now: isBackup ? nil : Date()
+            now: isBackup ? nil : Date(),
+            startWeek: isBackup ? 0 : startWeek
         )
     }
 
@@ -406,14 +412,22 @@ struct PlanDetailView: View {
             } else if preset.anchor == .race {
                 DatePicker("\(preset.event?.displayName ?? "Race") day", selection: $raceDate, in: Date()..., displayedComponents: .date)
                     .accessibilityIdentifier("plans.raceDate")
-                if let join = PlanJoin.make(preset: preset, layout: layout) {
-                    Label(PlanCopy.joinNote(join, metric: useMetricUnits), systemImage: "info.circle")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .accessibilityIdentifier("plans.joinNote")
-                }
             } else {
-                DatePicker("Start week of", selection: $startDate, displayedComponents: .date)
+                let startWeeks = isBackup ? [] : PlanStartWeek.options(preset)
+                if !startWeeks.isEmpty {
+                    LabeledContent("Start at") {
+                        Picker("Start at", selection: $startWeek) {
+                            ForEach(startWeeks) { option in
+                                Text(PlanCopy.startWeekLabel(option, metric: useMetricUnits)).tag(option.week)
+                            }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                        .accessibilityIdentifier("plans.startWeek")
+                    }
+                }
+                DatePicker(startWeek > 0 ? "Week \(startWeek + 1) starts week of" : "Start week of",
+                           selection: $startDate, displayedComponents: .date)
                     .accessibilityIdentifier("plans.startDate")
                 if PlanMaterializer.longRunDay(preset) != nil {
                     Picker("Long run on", selection: $longRunWeekday) {
@@ -421,6 +435,12 @@ struct PlanDetailView: View {
                         ForEach(0..<7, id: \.self) { Text(Calendar.current.weekdaySymbols[$0]).tag(Int?.some($0)) }
                     }
                 }
+            }
+            if parent == nil, let join = PlanJoin.make(preset: preset, layout: layout) {
+                Label(PlanCopy.joinNote(join, metric: useMetricUnits), systemImage: "info.circle")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("plans.joinNote")
             }
             Text(summaryLine(layout, busyDays: busy))
                 .font(.caption)
@@ -452,8 +472,12 @@ struct PlanDetailView: View {
             .background(.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
             legend
         }
-        // Open on the month the athlete joins in (a too-soon race starts mid-plan).
-        .onChange(of: layout.joinDate, initial: true) { _, start in previewMonth = start }
+        // Open on the month and week the athlete joins in (a too-soon race
+        // or a chosen start week starts mid-plan).
+        .onChange(of: layout.joinDate, initial: true) { _, start in
+            previewMonth = start
+            previewWeek = 0
+        }
     }
 
     private var legend: some View {
