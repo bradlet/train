@@ -333,6 +333,7 @@ The This Week Only lever stages changes for the current calendar week, and nothi
 - **Cardio sessions** change in place, as a drag does. They keep their plan link, and a skipped session is removed.
 - **A strength card never changes.** Its move or skip is a `StrengthWeekOverride` row (`cardID`, `weekStart`, `weekdayIndex?`, `skipped`). The row matches only that week, so next week the card is back on its usual day without anything running at the rollover.
 - **A plan card's sets × reps and target** for the week go into its `PlanWeekOverride`. An override can add a skip but never remove one.
+- **Additions for this week only.** A cardio session is an ordinary new `Exercise`. A strength card is a `StrengthExercise` with `weekOnlyStart` set: it shows in that week alone and is removed once the week is over, while its records stay with the lift.
 - **Every batch is a `WeekAdjustment` row.** It records the week and a JSON snapshot of everything as it was before the batch. Undo and Restore put that back; a session recorded since is left alone.
 
 `StrengthBoardWeek` reads this week's overrides over the template. Everything that shows or counts this week's strength uses it: the board, Today, the hybrid week, "Still to do" and one-tap logging.
