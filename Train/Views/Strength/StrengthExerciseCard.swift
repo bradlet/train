@@ -62,8 +62,7 @@ struct StrengthExerciseCard: View {
     var waitingLabel: String? = nil
     /// Adds a waiting plan lift to the day's active lane.
     var onAddFromPlan: (() -> Void)? = nil
-    /// The card's superset label ("A1") and where it sits in the bracket (#41).
-    var supersetLabel: String? = nil
+    /// Where the card sits in its superset's bracket (#41), if it's in one.
     var bracket: Superset.BracketPosition? = nil
     /// Cards in the lane this one can be paired with.
     var pairCandidates: [StrengthExercise] = []
@@ -100,20 +99,9 @@ struct StrengthExerciseCard: View {
         Button(action: onRecord) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
-                    if let supersetLabel {
-                        Text(supersetLabel)
-                            .font(.caption2.bold().monospacedDigit())
-                            .foregroundStyle(.tint)
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 1)
-                            .background(.tint.opacity(0.15), in: Capsule())
-                            .accessibilityLabel("Superset \(supersetLabel)")
-                            .accessibilityIdentifier("strengthCard.superset")
-                    } else {
-                        Image(systemName: "dumbbell.fill")
-                            .foregroundStyle(exercise.muscleGroup.color)
-                            .font(.caption)
-                    }
+                    Image(systemName: "dumbbell.fill")
+                        .foregroundStyle(exercise.muscleGroup.color)
+                        .font(.caption)
                     Text(exercise.name)
                         .font(.subheadline.bold())
                         .foregroundStyle(.primary)
@@ -309,7 +297,7 @@ struct StrengthExerciseCard: View {
                 }
                 .accessibilityIdentifier("strengthCard.pairWith")
             }
-            if let onUnpair, supersetLabel != nil {
+            if let onUnpair, bracket != nil {
                 Button(action: onUnpair) {
                     Label("Unpair", systemImage: "scissors")
                 }

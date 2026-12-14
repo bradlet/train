@@ -224,11 +224,31 @@ final class StrengthLibraryUITests: XCTestCase {
         let link = app.buttons["superset.link.Barbell Bench Press"]
         XCTAssertTrue(link.waitForExistence(timeout: 5), "the gap between the cards offers a link")
         link.tap()
-        let header = app.descendants(matching: .any)["superset.header.A"].firstMatch
+        let header = app.descendants(matching: .any)["superset.header"].firstMatch
         XCTAssertTrue(header.waitForExistence(timeout: 5), "the superset is headed")
-        XCTAssertTrue(app.descendants(matching: .any)["strengthCard.superset"].firstMatch.exists, "cards carry A1/A2")
 
         link.tap()
         XCTAssertTrue(header.waitForNonExistence(timeout: 5), "breaking the link ends the superset")
+    }
+
+    /// Supersets (#54): a card dragged and held over a lone card offers a
+    /// superset on drop, and confirming makes one.
+    @MainActor
+    func testHoldingADraggedCardOverAnotherOffersASuperset() {
+        let app = launchOnStrengthTab()
+        addLift("Barbell Bench Press", in: app)
+        addLift("Barbell Row", in: app)
+        let row = app.staticTexts["Barbell Row"]
+        let bench = app.staticTexts["Barbell Bench Press"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "both cards are on the lane")
+
+        let from = row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let to = bench.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        from.press(forDuration: 0.6, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 1.5)
+        let confirm = app.buttons["superset.confirmDrop"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "holding first offers a superset")
+        confirm.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["superset.header"].firstMatch.waitForExistence(timeout: 5),
+                      "the two are a superset")
     }
 }

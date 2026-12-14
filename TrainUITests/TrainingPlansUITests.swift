@@ -221,7 +221,7 @@ final class TrainingPlansUITests: XCTestCase {
         let tuesday = app.buttons["strength.dayChip.2"]
         XCTAssertTrue(tuesday.waitForExistence(timeout: 5))
         tuesday.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["strengthCard.superset"].firstMatch.waitForExistence(timeout: 5), "cards carry their A1/A2 label")
+        XCTAssertTrue(app.descendants(matching: .any)["superset.header"].firstMatch.waitForExistence(timeout: 5), "the plan's superset is headed")
 
         let bench = app.staticTexts["Dumbbell Bench Press"].firstMatch
         XCTAssertTrue(bench.waitForExistence(timeout: 5))

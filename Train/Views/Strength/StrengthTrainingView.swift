@@ -43,6 +43,9 @@ struct StrengthTrainingView: View {
     @State private var arrangeUndo: [UUID: Int]?
     /// A card dragged out of its superset, for Undo (#41).
     @State private var supersetUndo: SupersetUndo?
+    /// A card dropped onto a lone card after holding there: asks before
+    /// making the two a superset.
+    @State private var pendingSuperset: PendingSuperset?
 
     /// The day column currently shown (Sunday=0 ... Saturday=6).
     @State private var selectedDay: Int = Date().weekdayIndex
@@ -162,16 +165,8 @@ struct StrengthTrainingView: View {
                         onUnpair: { card in
                             withAnimation { Superset.unpair(card, in: allExercises) }
                         },
-                        onToggleLink: { upper, lower in
-                            withAnimation {
-                                let lane = StrengthBoardPlanner.lane(allExercises, day: upper.weekdayIndex, offloaded: upper.isOffloaded)
-                                if Superset.isLinked(upper, lower, in: lane) {
-                                    Superset.unlink(upper, lower, in: allExercises)
-                                } else {
-                                    Superset.link(upper, lower, in: allExercises)
-                                }
-                            }
-                        },
+                        onToggleLink: toggleLink,
+                        onSupersetDrop: { id, target in offerSuperset(id, onto: target, day: dayIndex) },
                         waitingIDs: waitingIDs,
                         waitingLabel: PlanPhaseBoard.waitingLabel(planWeek: phaseWeek),
                         onAddFromPlan: { addFromPlan([$0]) },
@@ -225,6 +220,9 @@ struct StrengthTrainingView: View {
                 .accessibilityIdentifier("strength.moreMenu")
             }
         }
+        .modifier(SupersetDropDialog(pending: $pendingSuperset, allExercises: allExercises, onJustMove: { pending in
+            handleDrop(id: pending.card.id, day: pending.day, offloaded: pending.target.isOffloaded, target: pending.target)
+        }))
         .sheet(isPresented: $showMovementGroups) {
             MovementGroupsView()
         }
@@ -589,6 +587,28 @@ struct StrengthTrainingView: View {
     }
 
     /// Resolves a dropped card ID and moves it via the board planner.
+    /// A card dropped onto a lone card after holding there: asks before
+    /// making the two a superset, or just moves it when they can't be.
+    private func offerSuperset(_ id: UUID, onto target: StrengthExercise, day: Int) {
+        if let card = allExercises.first(where: { $0.id == id }), Superset.canPairByDrop(card, onto: target, in: allExercises) {
+            pendingSuperset = PendingSuperset(card: card, target: target, day: day)
+        } else {
+            handleDrop(id: id, day: day, offloaded: target.isOffloaded, target: target)
+        }
+    }
+
+    /// The link between two neighbouring cards: joins them, or breaks it.
+    private func toggleLink(_ upper: StrengthExercise, _ lower: StrengthExercise) {
+        withAnimation {
+            let lane = StrengthBoardPlanner.lane(allExercises, day: upper.weekdayIndex, offloaded: upper.isOffloaded)
+            if Superset.isLinked(upper, lower, in: lane) {
+                Superset.unlink(upper, lower, in: allExercises)
+            } else {
+                Superset.link(upper, lower, in: allExercises)
+            }
+        }
+    }
+
     private func handleDrop(id: UUID, day: Int, offloaded: Bool, target: StrengthExercise?) {
         guard let moving = allExercises.first(where: { $0.id == id }) else { return }
         withAnimation {
@@ -684,6 +704,39 @@ struct SlotGroupEdit: Identifiable {
         } else {
             let entry = MovementGroupCatalog.bundledLibrary.first { $0.id == slot.libraryExerciseID }
             self.group = MovementGroupDraft.seed(from: slot, entry: entry)
+        }
+    }
+}
+
+/// A card dropped onto a lone card, waiting for the athlete's OK to make
+/// them a superset (#54).
+private struct PendingSuperset {
+    let card: StrengthExercise
+    let target: StrengthExercise
+    let day: Int
+}
+
+/// Asks before making a superset of a card dropped onto a lone card.
+private struct SupersetDropDialog: ViewModifier {
+    @Binding var pending: PendingSuperset?
+    let allExercises: [StrengthExercise]
+    let onJustMove: (PendingSuperset) -> Void
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog(
+            "Make a superset?",
+            isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
+            titleVisibility: .visible,
+            presenting: pending
+        ) { pending in
+            Button("Make Superset") {
+                withAnimation { Superset.pairByDrop(pending.card, onto: pending.target, in: allExercises) }
+            }
+            .accessibilityIdentifier("superset.confirmDrop")
+            Button("Just Move") { onJustMove(pending) }
+            Button("Cancel", role: .cancel) {}
+        } message: { pending in
+            Text("\(pending.card.name) and \(pending.target.name), done back to back.")
         }
     }
 }
