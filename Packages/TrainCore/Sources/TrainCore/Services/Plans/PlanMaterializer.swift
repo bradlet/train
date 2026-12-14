@@ -10,7 +10,9 @@
 //  A fixed plan never lays a session before today. When a race is closer
 //  than the plan is long, its first week falls in the past, so the athlete
 //  joins mid-plan: the weeks stay numbered from the race (`firstWeek`), and
-//  only today onwards is laid down.
+//  only today onwards is laid down. A start-anchored plan can also start
+//  at a chosen week (`PlanParameters.startWeek`, #40): that week falls on
+//  the start date, and the weeks before are skipped the same way.
 //
 
 import Foundation
@@ -31,6 +33,10 @@ public struct PlanParameters: Equatable {
     /// too-soon race joins mid-plan. `nil` lays out every week, as a backup
     /// restore or a test pinned to fixed dates does.
     public var now: Date?
+    /// For a fixed start-anchored plan: the 0-based week the athlete starts
+    /// at, which falls on `startDate`'s week (#40). Ignored for race and
+    /// steady plans.
+    public var startWeek: Int
 
     /// Creates a value from each stored property (the memberwise initializer,
     /// made public for the app).
@@ -39,8 +45,10 @@ public struct PlanParameters: Equatable {
         raceDate: Date? = nil,
         longRunWeekday: Int? = nil,
         firstWeekday: Int,
-        now: Date? = nil
+        now: Date? = nil,
+        startWeek: Int = 0
     ) {
+        self.startWeek = startWeek
         self.startDate = startDate
         self.raceDate = raceDate
         self.longRunWeekday = longRunWeekday
@@ -218,7 +226,8 @@ public enum PlanMaterializer {
     ) -> PlanLayout {
         let rotation = rotation(for: preset, parameters: parameters)
         let start = startDate(for: preset, parameters: parameters)
-        let calendar = PlanCalendar(startDate: start, lengthWeeks: preset.lengthWeeks)
+        let chosen = startWeek(for: preset, parameters: parameters)
+        let calendar = PlanCalendar(startDate: start, lengthWeeks: preset.lengthWeeks, firstWeek: chosen)
         let first = firstWeek(preset, calendar: calendar, now: parameters.now)
         let range = weeks ?? first..<(preset.isSteady ? steadyHorizonWeeks : preset.lengthWeeks)
         let today = parameters.now?.startOfDay
@@ -235,17 +244,26 @@ public enum PlanMaterializer {
         )
     }
 
+    /// The week a start-anchored fixed plan starts at (#40), clamped to
+    /// the plan's weeks; 0 for race and steady plans.
+    public static func startWeek(for preset: PlanPreset, parameters: PlanParameters) -> Int {
+        guard preset.anchor != .race, !preset.isSteady, preset.lengthWeeks > 0 else { return 0 }
+        return min(max(0, parameters.startWeek), preset.lengthWeeks - 1)
+    }
+
     /// The plan week the athlete joins at: the week containing `now` when
-    /// the plan's first week has already begun, else 0. A steady plan
-    /// always starts at 0; a plan already over joins past its last week.
+    /// the plan's first week has already begun, else the calendar's first
+    /// week (a chosen start week, or 0). A steady plan always starts at 0;
+    /// a plan already over joins past its last week.
     /// - Parameters:
     ///   - preset: The preset.
     ///   - calendar: The plan's calendar.
     ///   - now: Today, or `nil` to lay out every week.
     public static func firstWeek(_ preset: PlanPreset, calendar: PlanCalendar, now: Date?) -> Int {
-        guard let now, !preset.isSteady else { return 0 }
+        guard !preset.isSteady else { return 0 }
+        guard let now else { return calendar.firstWeek }
         switch calendar.position(of: now) {
-        case .before, .gap: return 0
+        case .before, .gap: return calendar.firstWeek
         case .week(let week): return week
         case .after: return preset.lengthWeeks
         }
@@ -307,14 +325,16 @@ public enum PlanMaterializer {
         }
     }
 
-    /// The first day of plan week 0: the week containing the start date, or
+    /// The first day of plan week 0: the week containing the start date
+    /// (moved back by a chosen start week, so that week falls on it), or
     /// for a race plan the week `lengthWeeks - 1` before the race's week.
     public static func startDate(for preset: PlanPreset, parameters: PlanParameters) -> Date {
         if preset.anchor == .race, let race = parameters.raceDate {
             let raceWeek = race.startOfWeek(firstWeekday: parameters.firstWeekday)
             return PlanCalendar.adding(days: -7 * (preset.lengthWeeks - 1), to: raceWeek)
         }
-        return parameters.startDate.startOfWeek(firstWeekday: parameters.firstWeekday).startOfDay
+        let week = parameters.startDate.startOfWeek(firstWeekday: parameters.firstWeekday).startOfDay
+        return PlanCalendar.adding(days: -7 * startWeek(for: preset, parameters: parameters), to: week)
     }
 
     /// Days to rotate every preset day by: so the race lands on race day,
