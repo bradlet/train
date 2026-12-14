@@ -34,6 +34,9 @@ struct AerobicTrainingView: View {
     @State private var recordingExercise: Exercise?
     /// The exercise selected for editing its plan (uncompleted).
     @State private var editingExercise: Exercise?
+    /// A session being edited for this week only.
+    @State private var stagingExercise: Exercise?
+    @Environment(\.weekEdit) private var weekEdit
     /// The completed exercise opened in the unified planned + completed editor.
     @State private var detailExercise: Exercise?
     /// Quick-add request (records a workout directly without scheduling first).
@@ -93,6 +96,15 @@ struct AerobicTrainingView: View {
         WeekMileage.completed(weekExercises, includeNonTracked: true)
     }
 
+    /// The days a This Week Only edit can move a session to: today
+    /// through the end of this week.
+    private var stageDays: ClosedRange<Date> {
+        let now = Date()
+        let start = now.startOfWeek(firstWeekday: weekStartDay)
+        let last = Calendar.current.date(byAdding: .day, value: 6, to: start) ?? now
+        return now.startOfDay...max(now.startOfDay, last)
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
@@ -129,6 +141,16 @@ struct AerobicTrainingView: View {
                         recordingExercise = exercise
                     },
                     onEdit: { exercise in
+                        // This Week Only: an editable session opens
+                        // the staged editor; anything else waits.
+                        if weekEdit.isOn {
+                            let now = Date()
+                            let weekStart = now.startOfWeek(firstWeekday: weekStartDay)
+                            if !WeekEditMenu.isLocked(day: exercise.date, isRecorded: exercise.isCompleted, now: now, weekStart: weekStart) {
+                                stagingExercise = exercise
+                            }
+                            return
+                        }
                         // Completed exercises open the unified planned +
                         // completed editor; planned-only ones open the
                         // plan editor.
@@ -143,9 +165,16 @@ struct AerobicTrainingView: View {
                 .id(selectedWeek)
                 .transition(.push(from: weekSlideEdge))
                 .environment(\.planCalendars, plans.liveCalendars)
+                .weekEditOutline(weekEdit.isOn)
             }
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            WeekEditBar()
+        }
         .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                WeekEditToggle()
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     planRouter.openLibrary(for: .cardio)
@@ -178,6 +207,14 @@ struct AerobicTrainingView: View {
         }
         .sheet(item: $editingExercise) { exercise in
             AddExerciseSheet(exercise: exercise, defaultDate: exercise.date)
+        }
+        .sheet(item: $stagingExercise) { exercise in
+            AddExerciseSheet(
+                exercise: exercise, defaultDate: exercise.date,
+                onStageThisWeek: { change in weekEdit.stage { $0.editSession(change) } },
+                staged: weekEdit.draft?.change(forSession: exercise.id),
+                stageDays: stageDays
+            )
         }
         .sheet(item: $detailExercise) { exercise in
             WorkoutDetailSheet(exercise: exercise)

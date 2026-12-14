@@ -39,6 +39,8 @@ struct WeeklyCalendarView: View {
     let navigationRequest: ExerciseNavigationRequest?
 
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.weekEdit) private var weekEdit
+    @Environment(\.weekStartDay) private var weekStartDay
     /// Tracks which exercise card is currently showing the swipe-to-delete button.
     @State private var swipeDeleteActiveID: UUID?
 
@@ -92,6 +94,16 @@ struct WeeklyCalendarView: View {
     /// Moves an exercise to a new day by updating its date.
     private func rescheduleExercise(id: UUID, to day: Date) {
         guard let exercise = exercises.first(where: { $0.id == id }) else { return }
+        if weekEdit.isOn {
+            // This Week Only: stage the move; only an unrecorded
+            // session this week, onto today or later, can move.
+            let now = Date()
+            let weekStart = now.startOfWeek(firstWeekday: weekStartDay)
+            guard !WeekEditMenu.isLocked(day: exercise.date, isRecorded: exercise.isCompleted, now: now, weekStart: weekStart),
+                  WeekEditMenu.acceptsMove(to: day, now: now, weekStart: weekStart) else { return }
+            withAnimation { weekEdit.stage { $0.moveSession(exercise.id, to: day, currentDate: exercise.date) } }
+            return
+        }
         withAnimation {
             exercise.date = day.startOfDay
         }
@@ -127,6 +139,7 @@ private struct DaySwimlane: View {
 
     /// Whether this swimlane is for today.
     private var isToday: Bool { day.isSameDay(as: Date()) }
+    @Environment(\.weekEdit) private var weekEdit
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -160,6 +173,8 @@ private struct DaySwimlane: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Spacer()
+            // This Week Only changes what's planned; adding waits until it's off.
+            if !weekEdit.isOn {
             HStack(spacing: 12) {
                 Button(action: onQuickAdd) {
                     Image(systemName: "plus.circle.fill")
@@ -175,6 +190,7 @@ private struct DaySwimlane: View {
                 }
                 .accessibilityLabel("Schedule exercise")
                 .accessibilityIdentifier("daySwimlane.schedule.\(WeeklyCalendarView.dayID(day))")
+            }
             }
         }
         .contentShape(Rectangle())

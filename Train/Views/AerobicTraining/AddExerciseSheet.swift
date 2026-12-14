@@ -54,9 +54,21 @@ struct AddExerciseSheet: View {
     @State private var showPlanScopeDialog = false
     /// Whether the new-favorite form seeded from this plan is showing (edit mode).
     @State private var isSavingFavorite = false
+    /// This Week Only: set, Save stages the edit here and writes
+    /// nothing; only the type, name, targets and day (this week) are offered.
+    var onStageThisWeek: ((SessionChange) -> Void)? = nil
+    /// The edit already staged for this session, which the form starts from.
+    var staged: SessionChange? = nil
+    /// The days a staged edit can move to: today through the week's end.
+    var stageDays: ClosedRange<Date>? = nil
 
-    init(exercise: Exercise?, defaultDate: Date, favorites: [FavoriteWorkout] = []) {
+    init(exercise: Exercise?, defaultDate: Date, favorites: [FavoriteWorkout] = [],
+         onStageThisWeek: ((SessionChange) -> Void)? = nil, staged: SessionChange? = nil,
+         stageDays: ClosedRange<Date>? = nil) {
         self.exercise = exercise
+        self.onStageThisWeek = onStageThisWeek
+        self.staged = staged
+        self.stageDays = stageDays
         self.defaultDate = defaultDate
         self.favorites = favorites
         _scheduledDate = State(initialValue: defaultDate)
@@ -73,6 +85,29 @@ struct AddExerciseSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                if isStaging {
+                    Section {
+                        Label("This week only. Nothing changes until you review and apply.", systemImage: "calendar.badge.clock")
+                            .font(.footnote)
+                            .foregroundStyle(Color.weekEdit)
+                            .accessibilityIdentifier("addExercise.thisWeekNote")
+                    }
+                    nameAndTypeSection
+                    durationSection
+                    Section("Distance") {
+                        HStack {
+                            TextField("0.0", value: $distance, format: Double.distanceEntryFormat)
+                                .keyboardType(.decimalPad)
+                            Text(useMetricUnits ? "km" : "mi")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    if let stageDays {
+                        Section("Day") {
+                            DatePicker("Date", selection: $scheduledDate, in: stageDays, displayedComponents: .date)
+                        }
+                    }
+                } else {
                 if exercise == nil {
                     FavoriteMenuSection(favorites: favorites) { apply($0) }
                 }
@@ -87,6 +122,7 @@ struct AddExerciseSheet: View {
                 if exercise != nil {
                     saveAsFavoriteSection
                 }
+                }
             }
             .navigationTitle(exercise == nil ? "Schedule Exercise" : "Edit Exercise")
             .navigationBarTitleDisplayMode(.inline)
@@ -96,7 +132,9 @@ struct AddExerciseSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        if exercise?.planID != nil {
+                        if isStaging {
+                            stageEdit()
+                        } else if exercise?.planID != nil {
                             showPlanScopeDialog = true
                         } else if exercise?.seriesID != nil {
                             showSeriesSaveDialog = true
@@ -325,6 +363,20 @@ struct AddExerciseSheet: View {
             countsTowardTraining = exercise.countsTowardTraining
             isKeyWorkout = exercise.isKeyWorkout
             isOptional = exercise.isOptional
+            if let staged {
+                // Start from what's already staged for this week.
+                if let stagedName = staged.name { name = stagedName }
+                if let stagedType = staged.type { type = stagedType }
+                if let total = staged.durationSeconds {
+                    hours = total / 3600
+                    minutes = (total % 3600) / 60
+                    seconds = total % 60
+                }
+                if let miles = staged.distanceMiles {
+                    distance = useMetricUnits ? miles.toDisplayDistance(metric: true) : miles
+                }
+                if let date = staged.date { scheduledDate = date }
+            }
         } else {
             name = type.rawValue
             countsTowardTraining = TrainingInclusion.counts(type, excluded: trainingExcludedTypes)
@@ -456,6 +508,26 @@ struct AddExerciseSheet: View {
                 plan.carryCardioEdit(week: week, dayOffset: dayOffset, scope: scope, before: before, after: after, dayDelta: dayDelta)
             }
         }
+        dismiss()
+    }
+
+    /// Whether Save stages a This Week Only edit.
+    private var isStaging: Bool { onStageThisWeek != nil && exercise != nil }
+
+    /// Stages what differs from the session, then closes.
+    private func stageEdit() {
+        guard let exercise, let onStageThisWeek else { return }
+        let seconds = enteredDurationSeconds
+        let miles = enteredDistanceMiles
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        onStageThisWeek(SessionChange(
+            exerciseID: exercise.id,
+            date: Calendar.current.isDate(scheduledDate, inSameDayAs: exercise.date) ? nil : scheduledDate.startOfDay,
+            name: trimmed == exercise.name ? nil : trimmed,
+            type: type == exercise.type ? nil : type,
+            distanceMiles: abs(miles - exercise.distanceMiles) < 0.005 ? nil : miles,
+            durationSeconds: seconds == exercise.durationSeconds ? nil : seconds
+        ))
         dismiss()
     }
 

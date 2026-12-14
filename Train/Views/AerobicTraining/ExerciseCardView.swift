@@ -43,6 +43,9 @@ struct ExerciseCardView: View {
     @Environment(\.useMetricUnits) private var useMetricUnits
     @Environment(\.modelContext) private var modelContext
     @Environment(\.planCalendars) private var planCalendars
+    /// This Week Only.
+    @Environment(\.weekEdit) private var weekEdit
+    @Environment(\.weekStartDay) private var weekStartDay
     @State private var showDeleteConfirmation = false
 
     /// The running plan this session belongs to (#33), if any.
@@ -80,6 +83,8 @@ struct ExerciseCardView: View {
         .gesture(
             DragGesture(minimumDistance: 15)
                 .onEnded { value in
+                    // This Week Only skips rather than deletes.
+                    guard !weekEdit.isOn else { return }
                     let horizontal = value.translation.width
                     withAnimation(.spring(response: 0.3)) {
                         if horizontal < -60 {
@@ -101,6 +106,11 @@ struct ExerciseCardView: View {
             }
         }
         .contextMenu {
+            // This Week Only replaces the whole menu; off, it's the
+            // normal menu, untouched.
+            if let items = weekMenuItems {
+                WeekEditCardMenu(items: items, perform: performWeekEdit)
+            } else {
             CardioCardMenu(
                 hasRecordedWorkout: hasRecordedWorkout,
                 onRecord: onRecord,
@@ -108,6 +118,7 @@ struct ExerciseCardView: View {
                 onBackToPlanDay: planDayIfMoved.map { planDay in { withAnimation { exercise.date = planDay } } },
                 onDelete: { showDeleteConfirmation = true }
             )
+            }
         }
         .confirmationDialog(
             "Delete \(exercise.name)?",
@@ -149,6 +160,9 @@ struct ExerciseCardView: View {
                         .font(.caption.bold())
                         .lineLimit(1)
                     if exercise.isOptional { OptionalTag() }
+                    if weekEdit.isOn, let staged = weekEdit.draft?.change(forSession: exercise.id) {
+                        PendingBadge(text: staged.badge)
+                    }
                 }
                 HStack(spacing: 4) {
                     if let workout {
@@ -306,6 +320,35 @@ struct ExerciseCardView: View {
     }
     .modelContainer(container)
     .padding()
+}
+
+// MARK: - This Week Only
+
+extension ExerciseCardView {
+    /// The card's This Week Only menu, or `nil` while the lever is off.
+    var weekMenuItems: [WeekEditMenuItem]? {
+        guard weekEdit.isOn else { return nil }
+        let staged = weekEdit.draft?.change(forSession: exercise.id)
+        let now = Date()
+        return WeekEditMenu.items(
+            canEdit: true,
+            isSkipStaged: staged?.skip == true,
+            hasStagedChange: staged != nil,
+            isLocked: WeekEditMenu.isLocked(day: exercise.date, isRecorded: hasRecordedWorkout, now: now,
+                                            weekStart: now.startOfWeek(firstWeekday: weekStartDay))
+        )
+    }
+
+    /// Stages what the This Week Only menu asked for.
+    func performWeekEdit(_ item: WeekEditMenuItem) {
+        switch item {
+        case .editThisWeek: onEdit()
+        case .skip: withAnimation { weekEdit.stage { $0.skipSession(exercise.id) } }
+        case .unskip: withAnimation { weekEdit.stage { $0.skipSession(exercise.id, false) } }
+        case .undoPending: withAnimation { weekEdit.stage { $0.discardSession(exercise.id) } }
+        case .alreadyDone: break
+        }
+    }
 }
 
 /// A cardio card's long-press menu: Record, Edit, Back to Plan Day, Delete.
