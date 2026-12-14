@@ -8,7 +8,8 @@
 //  Discard. Review lists every staged change by day and the date the week
 //  goes back to normal (`WeekEditSummary`), and confirming writes the batch
 //  (`WeekEditCommitter`), and the bar offers Undo for a few seconds. Once a week has been adjusted,
-//  a slim bar says when it goes back to normal and offers Restore.
+//  a slim "Week altered" bar on the Plan segments says when it goes back to
+//  normal and offers Restore. Home leaves that bar out (`showsAdjusted`).
 //
 //  It owns its queries, like `LiftDetailView`, so it stays live wherever
 //  it's placed.
@@ -30,6 +31,10 @@ struct WeekEditBar: View {
     @Query private var lifts: [StrengthLift]
     @Query private var adjustments: [WeekAdjustment]
 
+    /// Whether to show the "Week altered" bar with Restore. Only the Plan
+    /// segments show it; Home keeps the lever's banner but not this.
+    var showsAdjusted = true
+
     @State private var review: ChangeReview?
     @State private var showPending = false
     /// The batch just applied, offering Undo in the bar for a few seconds.
@@ -48,7 +53,7 @@ struct WeekEditBar: View {
                 editingBar(draft)
             } else if let applied = justApplied, !applied.isReverted {
                 appliedBar(applied)
-            } else if !activeAdjustments.isEmpty {
+            } else if showsAdjusted, !activeAdjustments.isEmpty {
                 adjustedBar
             } else if let note {
                 noteBar(note)
@@ -174,7 +179,7 @@ struct WeekEditBar: View {
         let backToNormal = Calendar.current.date(byAdding: .day, value: 7, to: weekStart) ?? weekStart
         return slimBar {
             Image(systemName: "calendar.badge.clock")
-            Text("This week is adjusted · back to normal \(backToNormal.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))")
+            Text("Week altered · back to normal \(backToNormal.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))")
                 .font(.caption)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button("Restore") { openRestore() }
