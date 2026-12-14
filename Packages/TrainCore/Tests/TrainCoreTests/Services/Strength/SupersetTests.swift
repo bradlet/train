@@ -49,36 +49,6 @@ struct SupersetTests {
         #expect(bench.supersetGroup == nil && row.supersetGroup == nil)
     }
 
-    @Test func linkingNeighboursStartsAndGrowsASuperset() {
-        let bench = card("Bench", order: 0), row = card("Row", order: 1), curl = card("Curl", order: 2), dip = card("Dip", order: 3)
-        let all = [bench, row, curl, dip]
-        let lane = { StrengthBoardPlanner.lane(all, day: 1, offloaded: false) }
-        #expect(!Superset.isLinked(bench, row, in: lane()))
-        Superset.link(bench, row, in: all)
-        #expect(Superset.isLinked(bench, row, in: lane()))
-        Superset.link(row, curl, in: all)
-        #expect(Superset.labels(in: lane())[curl.id] == "A3", "linking below a superset grows it")
-        #expect(names(all) == ["Bench", "Row", "Curl", "Dip"], "linking never moves a card")
-    }
-
-    @Test func linkingTwoSupersetsMergesThem() {
-        let a1 = card("Bench", order: 0, key: "A"), a2 = card("Row", order: 1, key: "A")
-        let b1 = card("Curl", order: 2, key: "B"), b2 = card("Dip", order: 3, key: "B")
-        let all = [a1, a2, b1, b2]
-        Superset.link(a2, b1, in: all)
-        #expect(Set(all.map(\.supersetGroup)) == ["A"])
-    }
-
-    @Test func aLoneLeftoverKeyNeverJoinsAnotherSuperset() {
-        let bench = card("Bench", order: 0, key: "A"), row = card("Row", order: 1, key: "A")
-        let fly = card("Fly", order: 2, key: "Q"), curl = card("Curl", order: 3, key: "A2")
-        let all = [bench, row, fly, curl]
-        Superset.link(row, fly, in: all)
-        #expect(fly.supersetGroup == "A", "a lone key is no superset: Fly joins A")
-        Superset.link(fly, curl, in: all)
-        #expect(curl.supersetGroup == "A")
-    }
-
     @Test func unlinkingSplitsASupersetAtTheBreak() {
         let cards = ["Bench", "Row", "Curl", "Dip"].enumerated().map { card($1, order: $0, key: "A") }
         let lane = { StrengthBoardPlanner.lane(cards, day: 1, offloaded: false) }

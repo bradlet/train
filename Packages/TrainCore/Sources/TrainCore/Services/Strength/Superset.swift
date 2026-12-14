@@ -96,26 +96,6 @@ public enum Superset {
         return lane.filter { $0.supersetGroup == key }.count > 1
     }
 
-    /// Links two neighbouring cards in a lane (the board's link between
-    /// them): they join one superset. A card already in one brings its
-    /// partners, so linking next to a superset grows it and linking two
-    /// supersets merges them.
-    /// - Parameters:
-    ///   - upper: The card above the link.
-    ///   - lower: The card right below it.
-    ///   - all: Every card.
-    public static func link(_ upper: StrengthExercise, _ lower: StrengthExercise, in all: [StrengthExercise]) {
-        guard upper.id != lower.id, upper.weekdayIndex == lower.weekdayIndex, upper.isOffloaded == lower.isOffloaded else { return }
-        let lane = StrengthBoardPlanner.lane(all, day: upper.weekdayIndex, offloaded: upper.isOffloaded)
-        let live = { (card: StrengthExercise) in card.supersetGroup.flatMap { k in lane.filter { $0.supersetGroup == k }.count > 1 ? k : nil } }
-        let upperKey = live(upper), lowerKey = live(lower)
-        let key = upperKey ?? lowerKey ?? freeKey(in: lane)
-        for card in lane where card.id == upper.id || card.id == lower.id
-            || (upperKey != nil && card.supersetGroup == upperKey) || (lowerKey != nil && card.supersetGroup == lowerKey) {
-            card.supersetGroup = key
-        }
-    }
-
     /// Breaks the link between two neighbouring cards of a superset: it
     /// splits there. Cards below the break keep together under a free key,
     /// and a card left alone on either side leaves the superset.
