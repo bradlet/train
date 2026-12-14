@@ -97,6 +97,28 @@ public enum PlanCopy {
         return note
     }
 
+    /// A start-week choice (#40): the week, its phase and what it asks for.
+    /// e.g. "Week 5 · Build · 28 mi · long 10 mi · 14 sets", "Week 3 · Base
+    /// · light · 20 mi · long 8 mi · 10 sets", "Week 2 · Base · 12 sets".
+    /// - Parameters:
+    ///   - option: The week.
+    ///   - metric: Whether to show kilometres.
+    public static func startWeekLabel(_ option: PlanStartWeekOption, metric: Bool) -> String {
+        var parts = ["Week \(option.week + 1)"]
+        if let phase = option.phase { parts.append(phase.displayName) }
+        if option.isLight { parts.append("light") }
+        let unit = metric ? "km" : "mi"
+        let scale = metric ? 1.609344 : 1
+        if option.miles > 0 {
+            parts.append("\(Int((option.miles * scale).rounded())) \(unit)")
+            if let long = option.longRunMiles { parts.append("long \(Int((long * scale).rounded())) \(unit)") }
+        } else if option.minutes > 0 {
+            parts.append("\(Int(option.minutes.rounded())) min")
+        }
+        if let sets = option.liftSets, sets > 0 { parts.append(count(sets, "set")) }
+        return parts.joined(separator: " · ")
+    }
+
     /// "1 week", "7 weeks".
     private static func weeks(_ count: Int) -> String {
         "\(count) week\(count == 1 ? "" : "s")"

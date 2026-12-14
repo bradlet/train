@@ -151,3 +151,52 @@ struct PlanStartWeekTests {
         #expect(StrengthPlanWeek(plan: plan, overrides: [], now: lightWeekDay)?.week == 2)
     }
 }
+
+// MARK: - Start-week options
+
+struct PlanStartWeekOptionTests {
+
+    @Test func everyWeekOfAFixedStartPlanIsAnOption() {
+        let options = PlanStartWeek.options(PlanStartWeekTests.sixWeekBase)
+        #expect(options.map(\.week) == Array(0..<6))
+        let first = options[0]
+        #expect(first.phase == .base && !first.isLight)
+        #expect(first.miles == 12 && first.longRunMiles == 8 && first.minutes == 0)
+        #expect(options[3].phase == .build && options[3].miles == 18 && options[3].longRunMiles == 11)
+    }
+
+    @Test func liftSetsDropOnALightWeek() {
+        let options = PlanStartWeek.options(PlanStartWeekTests.sixWeekBase)
+        #expect(options[1].liftSets == 9, "3 × 3 sets")
+        #expect(options[2].isLight)
+        #expect(options[2].liftSets == 6, "one set fewer each: volume, never load")
+    }
+
+    @Test func liftSetsFollowPhasesAndSkipOutOfPhaseAndOptionalLifts() {
+        var phased = PlanFixtures.phased
+        #expect(PlanStartWeek.option(week: 0, in: phased).liftSets == 6, "the deadlift waits for Build")
+        #expect(PlanStartWeek.option(week: 2, in: phased).liftSets == 11, "squat 5 × 5, deadlift 3, press 3")
+        #expect(PlanStartWeek.option(week: 0, in: phased).miles == 0)
+        phased.strength?.base[2].optional = true
+        #expect(PlanStartWeek.option(week: 0, in: phased).liftSets == 3, "optional work is never owed")
+    }
+
+    @Test func raceSteadyAndOneWeekPlansOfferNoChoice() {
+        #expect(PlanStartWeek.options(PlanFixtures.race).isEmpty)
+        #expect(PlanStartWeek.options(PlanFixtures.hybrid).isEmpty)
+        var short = PlanStartWeekTests.sixWeekBase
+        short.lengthWeeks = 1
+        #expect(PlanStartWeek.options(short).isEmpty)
+    }
+
+    @Test func labelsNameTheWeekAndItsLoad() {
+        let options = PlanStartWeek.options(PlanStartWeekTests.sixWeekBase)
+        #expect(PlanCopy.startWeekLabel(options[3], metric: false) == "Week 4 · Build · 18 mi · long 11 mi · 9 sets")
+        #expect(PlanCopy.startWeekLabel(options[2], metric: false) == "Week 3 · Base · light · 16 mi · long 10 mi · 6 sets")
+        #expect(PlanCopy.startWeekLabel(options[0], metric: true) == "Week 1 · Base · 19 km · long 13 km · 9 sets")
+        let strengthOnly = PlanStartWeek.option(week: 2, in: PlanFixtures.phased)
+        #expect(PlanCopy.startWeekLabel(strengthOnly, metric: false) == "Week 3 · Build · 11 sets")
+        let timed = PlanStartWeekOption(week: 0, phase: nil, isLight: false, miles: 0, minutes: 90, longRunMiles: nil, liftSets: nil)
+        #expect(PlanCopy.startWeekLabel(timed, metric: false) == "Week 1 · 90 min")
+    }
+}
