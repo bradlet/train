@@ -45,7 +45,7 @@ private struct ProgressCSVExportModifier: ViewModifier {
             }
             .alert(
                 "Export failed",
-                isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }),
+                isPresented: $errorMessage.isPresent(),
                 presenting: errorMessage
             ) { _ in
                 Button("OK", role: .cancel) {}

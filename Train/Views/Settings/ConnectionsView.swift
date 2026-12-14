@@ -99,7 +99,7 @@ struct ConnectionsView: View {
         }
         .confirmationDialog(
             "Undo this import?",
-            isPresented: Binding(get: { undoCandidate != nil }, set: { if !$0 { undoCandidate = nil } }),
+            isPresented: $undoCandidate.isPresent(),
             titleVisibility: .visible,
             presenting: undoCandidate
         ) { batch in
@@ -110,7 +110,7 @@ struct ConnectionsView: View {
         }
         .alert(
             "Something went wrong",
-            isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }),
+            isPresented: $errorMessage.isPresent(),
             presenting: errorMessage
         ) { _ in
             Button("OK", role: .cancel) { errorMessage = nil }
@@ -125,7 +125,7 @@ struct ConnectionsView: View {
         }
         .alert(
             "Sync failed",
-            isPresented: Binding(get: { pendingFailureRetry != nil }, set: { if !$0 { pendingFailureRetry = nil } }),
+            isPresented: $pendingFailureRetry.isPresent(),
             presenting: pendingFailureRetry
         ) { _ in
             Button("Cancel", role: .cancel) { pendingFailureRetry = nil }

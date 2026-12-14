@@ -736,7 +736,7 @@ private struct SupersetDropDialog: ViewModifier {
     func body(content: Content) -> some View {
         content.confirmationDialog(
             "Make a superset?",
-            isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
+            isPresented: $pending.isPresent(),
             titleVisibility: .visible,
             presenting: pending
         ) { pending in
@@ -770,7 +770,7 @@ private struct DayDropDialog: ViewModifier {
         let dayName = pending.map { Calendar.current.weekdaySymbols[$0.day] } ?? ""
         content.confirmationDialog(
             pending.map { StrengthDayDrop.title($0.card, dayName: dayName) } ?? "",
-            isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
+            isPresented: $pending.isPresent(),
             titleVisibility: .visible,
             presenting: pending
         ) { pending in

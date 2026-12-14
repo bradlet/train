@@ -104,7 +104,7 @@ struct MovementGroupsView: View {
             }
             .confirmationDialog(
                 "Delete \(pendingDelete?.name ?? "group")?",
-                isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
+                isPresented: $pendingDelete.isPresent(),
                 titleVisibility: .visible,
                 presenting: pendingDelete
             ) { group in

@@ -288,7 +288,7 @@ struct PlanLibraryView: View {
             }
             .confirmationDialog(
                 "Delete \(pendingDelete?.name ?? "plan")?",
-                isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
+                isPresented: $pendingDelete.isPresent(),
                 titleVisibility: .visible
             ) {
                 Button("Delete Plan", role: .destructive) {

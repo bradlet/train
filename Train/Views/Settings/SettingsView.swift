@@ -105,7 +105,7 @@ struct SettingsView: View {
         }
         .confirmationDialog(
             pendingInclusion.map { "\($0.counts ? "Count" : "Stop counting") \($0.type.rawValue.lowercased()) workouts?" } ?? "",
-            isPresented: Binding(get: { pendingInclusion != nil }, set: { if !$0 { pendingInclusion = nil } }),
+            isPresented: $pendingInclusion.isPresent(),
             titleVisibility: .visible,
             presenting: pendingInclusion
         ) { pending in

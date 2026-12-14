@@ -84,7 +84,7 @@ struct ActivePlanHeader: View {
         }
         .confirmationDialog(
             "Repeat a week?",
-            isPresented: Binding(get: { repeatOptions != nil }, set: { if !$0 { repeatOptions = nil } }),
+            isPresented: $repeatOptions.isPresent(),
             titleVisibility: .visible,
             presenting: repeatOptions
         ) { options in
@@ -98,7 +98,7 @@ struct ActivePlanHeader: View {
         }
         .confirmationDialog(
             "Stop \(plan.name)?",
-            isPresented: Binding(get: { stopSummary != nil }, set: { if !$0 { stopSummary = nil } }),
+            isPresented: $stopSummary.isPresent(),
             titleVisibility: .visible,
             presenting: stopSummary
         ) { summary in

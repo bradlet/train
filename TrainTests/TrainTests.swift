@@ -3564,3 +3564,27 @@ struct BundledResourcesInAppTests {
         #expect(!exercises.isEmpty)
     }
 }
+
+// MARK: - Binding Presence Tests
+
+struct BindingPresenceTests {
+    /// Reads `true` while the optional holds a value, `false` when it's nil.
+    @Test func readsPresence() {
+        var value: String? = "x"
+        let binding = Binding(get: { value }, set: { value = $0 }).isPresent()
+        #expect(binding.wrappedValue)
+        value = nil
+        #expect(!binding.wrappedValue)
+    }
+
+    /// Setting `false` (a dismissal) clears the optional; `true` leaves it.
+    @Test func dismissClears() {
+        var value: Int? = 3
+        let binding = Binding(get: { value }, set: { value = $0 }).isPresent()
+        binding.wrappedValue = true
+        #expect(value == 3)
+        binding.wrappedValue = false
+        #expect(value == nil)
+    }
+}
+

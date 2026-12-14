@@ -362,10 +362,7 @@ struct HomeView: View {
             }
             .alert(
                 "Couldn't apply that",
-                isPresented: Binding(
-                    get: { applyErrorMessage != nil },
-                    set: { if !$0 { applyErrorMessage = nil } }
-                ),
+                isPresented: $applyErrorMessage.isPresent(),
                 presenting: applyErrorMessage
             ) { _ in
                 Button("OK", role: .cancel) { applyErrorMessage = nil }

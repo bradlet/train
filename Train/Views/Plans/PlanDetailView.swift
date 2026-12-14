@@ -153,7 +153,7 @@ struct PlanDetailView: View {
         } message: {
             Text("A plan you've already applied keeps running.")
         }
-        .sheet(isPresented: Binding(get: { suggestedChanges != nil }, set: { if !$0 { suggestedChanges = nil } })) {
+        .sheet(isPresented: $suggestedChanges.isPresent()) {
             PlanPreferencesSheet(
                 changes: suggestedChanges ?? [],
                 onApplyWith: { continueApply(accepting: suggestedChanges ?? []) },
@@ -539,7 +539,7 @@ struct PlanDetailView: View {
                 .accessibilityIdentifier("plans.apply")
                 .confirmationDialog(
                     "Replace your schedule?",
-                    isPresented: Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }),
+                    isPresented: $confirmation.isPresent(),
                     titleVisibility: .visible
                 ) {
                     Button(isBackup ? "Back Up & Restore" : "Back Up & Apply") { perform(layout, keepBackup: true) }
