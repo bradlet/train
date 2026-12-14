@@ -75,6 +75,11 @@ public final class StrengthExercise {
     /// moves a phase-scoped lift only when this changes, so the athlete's
     /// moves inside a phase stand.
     public var planPhaseIndex: Int? = nil
+    /// Set on a card added through This Week Only: midnight on the first
+    /// day of the only week it belongs to. `StrengthBoardWeek` shows it in
+    /// that week alone, and it's removed once the week is over (its records
+    /// stay with the lift). `nil` for a template card.
+    public var weekOnlyStart: Date? = nil
 
     /// Primary muscle group, denormalized from the library for card display.
     /// Unknown stored raw values (e.g. synced from a newer app version) read

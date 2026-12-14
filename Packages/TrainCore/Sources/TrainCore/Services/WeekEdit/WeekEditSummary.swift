@@ -94,6 +94,19 @@ public enum WeekEditSummary {
             }
         }
 
+        for addition in draft.addedCards {
+            let day = date(ofWeekday: addition.day, weekStart: draft.weekStart)
+            let detail = addition.planSummary.map { ", \($0)" } ?? ""
+            byDay[day, default: []].append(ChangeLine("\(addition.name)\(detail): added for this week only", kind: .add))
+        }
+
+        for addition in draft.addedSessions {
+            let text = sessionText(type: addition.type, miles: addition.distanceMiles, seconds: addition.durationSeconds, metric: metric)
+            byDay[addition.date.startOfDay, default: []].append(
+                ChangeLine("\(addition.name) (\(text)): added for this week only", kind: .add)
+            )
+        }
+
         let sections = byDay.keys.sorted().map { day in
             ChangeSection(header: Self.sectionFormatter.string(from: day), lines: byDay[day] ?? [])
         }
@@ -134,6 +147,17 @@ public enum WeekEditSummary {
                 } else {
                     lines.append(ChangeLine("\(saved.name) comes back on \(shortDayFormatter.string(from: saved.date))", kind: .add))
                 }
+            }
+            for id in snapshot.addedCardIDs where seen.insert("added-\(id)").inserted {
+                if let card = cardsByID[id] {
+                    lines.append(ChangeLine("\(card.name): added this week, comes off", kind: .remove))
+                }
+            }
+            for id in snapshot.addedSessionIDs where seen.insert("added-\(id)").inserted {
+                guard let session = sessionsByID[id] else { continue }
+                lines.append(session.isCompleted
+                    ? ChangeLine("\(session.name): recorded, so it stays", kind: .keep)
+                    : ChangeLine("\(session.name): added this week, comes off", kind: .remove))
             }
         }
         return lines.map { line in

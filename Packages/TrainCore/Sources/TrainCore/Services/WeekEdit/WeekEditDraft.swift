@@ -83,6 +83,72 @@ public struct SessionChange: Codable, Hashable, Sendable {
     public var isEmpty: Bool { date == nil && !skip && !editsValues }
 }
 
+/// A lift or movement group added for this week only.
+public struct CardAddition: Codable, Hashable, Sendable {
+    /// The card's id once added (stable, so Undo finds it).
+    public var id: UUID
+    public var name: String
+    public var libraryExerciseID: String?
+    public var groupID: String?
+    public var muscleGroupRaw: String
+    /// The lift's metric (a library entry's primary metric), `nil` for a group.
+    public var metricRaw: String?
+    /// The day it's added to (Sunday=0 ... Saturday=6).
+    public var day: Int
+    public var sets: Int?
+    public var reps: Int?
+
+    /// An addition.
+    public init(id: UUID = UUID(), name: String, libraryExerciseID: String? = nil, groupID: String? = nil,
+                muscleGroup: MuscleGroup, metric: LiftMetric? = nil, day: Int, sets: Int? = nil, reps: Int? = nil) {
+        self.id = id
+        self.name = name
+        self.libraryExerciseID = libraryExerciseID
+        self.groupID = groupID
+        self.muscleGroupRaw = muscleGroup.rawValue
+        self.metricRaw = metric?.rawValue
+        self.day = day
+        self.sets = sets
+        self.reps = reps
+    }
+
+    /// "3×8", or `nil` without sets × reps.
+    public var planSummary: String? {
+        guard let sets, let reps else { return nil }
+        return "\(sets)×\(reps)"
+    }
+}
+
+/// A cardio session added for this week only.
+public struct SessionAddition: Codable, Hashable, Sendable {
+    /// The session's id once added (stable, so Undo finds it).
+    public var id: UUID
+    public var name: String
+    public var typeRaw: String
+    public var distanceMiles: Double
+    public var durationSeconds: Int
+    /// Midnight on its day.
+    public var date: Date
+    public var isKeyWorkout: Bool
+    public var countsTowardTraining: Bool
+
+    /// An addition.
+    public init(id: UUID = UUID(), name: String, type: ExerciseType, distanceMiles: Double, durationSeconds: Int,
+                date: Date, isKeyWorkout: Bool = false, countsTowardTraining: Bool = true) {
+        self.id = id
+        self.name = name
+        self.typeRaw = type.rawValue
+        self.distanceMiles = distanceMiles
+        self.durationSeconds = durationSeconds
+        self.date = date.startOfDay
+        self.isKeyWorkout = isKeyWorkout
+        self.countsTowardTraining = countsTowardTraining
+    }
+
+    /// Its type.
+    public var type: ExerciseType { ExerciseType(rawValue: typeRaw) ?? .run }
+}
+
 /// Every staged change for one week.
 public struct WeekEditDraft: Codable, Equatable, Sendable {
     /// Midnight on the week's first day.
@@ -91,6 +157,10 @@ public struct WeekEditDraft: Codable, Equatable, Sendable {
     public private(set) var cards: [CardChange] = []
     /// Staged session changes, in the order first touched.
     public private(set) var sessions: [SessionChange] = []
+    /// Lifts and groups added for this week only.
+    public private(set) var addedCards: [CardAddition] = []
+    /// Cardio sessions added for this week only.
+    public private(set) var addedSessions: [SessionAddition] = []
 
     /// An empty draft for the week starting `weekStart`.
     public init(weekStart: Date) {
@@ -103,7 +173,45 @@ public struct WeekEditDraft: Codable, Equatable, Sendable {
     }
 
     /// How many things the draft changes.
-    public var count: Int { cards.count + sessions.count }
+    public var count: Int { cards.count + sessions.count + addedCards.count + addedSessions.count }
+
+    // MARK: Decoding
+
+    private enum CodingKeys: String, CodingKey {
+        case weekStart, cards, sessions, addedCards, addedSessions
+    }
+
+    /// Decodes a draft; a draft saved before additions existed has none.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        weekStart = try container.decode(Date.self, forKey: .weekStart)
+        cards = try container.decodeIfPresent([CardChange].self, forKey: .cards) ?? []
+        sessions = try container.decodeIfPresent([SessionChange].self, forKey: .sessions) ?? []
+        addedCards = try container.decodeIfPresent([CardAddition].self, forKey: .addedCards) ?? []
+        addedSessions = try container.decodeIfPresent([SessionAddition].self, forKey: .addedSessions) ?? []
+    }
+
+    // MARK: Additions
+
+    /// Stages a lift or group added for this week only.
+    public mutating func addCard(_ addition: CardAddition) { addedCards.append(addition) }
+
+    /// Stages a cardio session added for this week only.
+    public mutating func addSession(_ addition: SessionAddition) { addedSessions.append(addition) }
+
+    /// Drops a staged addition (card or session) by id.
+    public mutating func removeAddition(_ id: UUID) {
+        addedCards.removeAll { $0.id == id }
+        addedSessions.removeAll { $0.id == id }
+    }
+
+    /// The lifts added to a day, in the order added.
+    public func addedCards(onDay day: Int) -> [CardAddition] { addedCards.filter { $0.day == day } }
+
+    /// The sessions added on a date's day, in the order added.
+    public func addedSessions(on date: Date) -> [SessionAddition] {
+        addedSessions.filter { Calendar.current.isDate($0.date, inSameDayAs: date) }
+    }
 
     /// Whether nothing is staged.
     public var isEmpty: Bool { count == 0 }

@@ -91,6 +91,36 @@ public enum WeekEditCommitter {
             if let seconds = change.durationSeconds { session.durationSeconds = seconds }
         }
 
+        for addition in draft.addedCards {
+            let card = StrengthExercise(
+                name: addition.name,
+                libraryExerciseID: addition.libraryExerciseID,
+                muscleGroup: MuscleGroup(rawValue: addition.muscleGroupRaw) ?? .other,
+                weekdayIndex: addition.day,
+                sortOrder: StrengthBoardPlanner.nextSortOrder(cards, day: addition.day, offloaded: false),
+                plannedSets: addition.sets,
+                plannedReps: addition.reps,
+                groupID: addition.groupID
+            )
+            card.id = addition.id
+            card.weekOnlyStart = weekStart
+            context.insert(card)
+            if addition.groupID == nil {
+                let metric = addition.metricRaw.flatMap(LiftMetric.init(rawValue:)) ?? .weight
+                StrengthLiftRegistry.findOrCreate(for: card, metric: metric, in: context)
+            }
+            snapshot.addedCardIDs.append(card.id)
+        }
+
+        for addition in draft.addedSessions {
+            let session = Exercise(name: addition.name, type: addition.type, durationSeconds: addition.durationSeconds,
+                                   distanceMiles: addition.distanceMiles, date: addition.date,
+                                   countsTowardTraining: addition.countsTowardTraining, isKeyWorkout: addition.isKeyWorkout)
+            session.id = addition.id
+            context.insert(session)
+            snapshot.addedSessionIDs.append(session.id)
+        }
+
         let adjustment = WeekAdjustment(weekStart: weekStart, snapshot: snapshot)
         context.insert(adjustment)
         return adjustment
@@ -157,8 +187,40 @@ public enum WeekEditCommitter {
             }
         }
 
+        for id in snapshot.addedSessionIDs {
+            guard let session = sessionsByID[id], !session.isDeleted else { continue }
+            if session.isCompleted {
+                outcome.keptRecorded.append(session.name)
+            } else {
+                context.delete(session)
+            }
+        }
+
+        // An added card goes; any record logged from it stays with its lift.
+        let addedCards = Set(snapshot.addedCardIDs)
+        if !addedCards.isEmpty {
+            let rows = (try? context.fetch(FetchDescriptor<StrengthExercise>())) ?? []
+            for card in rows where addedCards.contains(card.id) { context.delete(card) }
+        }
+
         adjustment.isReverted = true
         return outcome
+    }
+
+    /// Removes week-only cards whose week is over. Their records stay with
+    /// their lifts; only the card goes.
+    /// - Returns: How many were removed.
+    @discardableResult
+    public static func removeExpiredWeekOnlyCards(_ cards: [StrengthExercise], now: Date, firstWeekday: Int,
+                                                  in context: ModelContext) -> Int {
+        let start = now.startOfWeek(firstWeekday: firstWeekday)
+        var removed = 0
+        for card in cards {
+            guard let only = card.weekOnlyStart, only < start, !Calendar.current.isDate(only, inSameDayAs: start) else { continue }
+            context.delete(card)
+            removed += 1
+        }
+        return removed
     }
 
     /// Every batch of the week containing `now` that's still in effect, newest first.

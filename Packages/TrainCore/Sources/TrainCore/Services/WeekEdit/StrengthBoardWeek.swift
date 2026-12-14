@@ -56,6 +56,13 @@ public struct StrengthBoardWeek: Equatable, Sendable {
     /// Whether anything differs from the template this week.
     public var isAdjusted: Bool { !placements.isEmpty }
 
+    /// Whether a card is on the board this week: every template card, and
+    /// a week-only card in its own week. The bare template shows them all.
+    public func includes(_ card: StrengthExercise) -> Bool {
+        guard let only = card.weekOnlyStart, let weekStart else { return true }
+        return Calendar.current.isDate(only, inSameDayAs: weekStart)
+    }
+
     /// The day a card sits on this week.
     public func day(of card: StrengthExercise) -> Int {
         placements[card.id]?.weekdayIndex ?? card.weekdayIndex
@@ -88,11 +95,11 @@ public struct StrengthBoardWeek: Equatable, Sendable {
     ///   - day: The lane's day (Sunday=0 ... Saturday=6).
     ///   - offloaded: Whether to return the Offloaded section.
     public func lane(_ all: [StrengthExercise], day: Int, offloaded: Bool) -> [StrengthExercise] {
-        guard !placements.isEmpty else {
+        guard !placements.isEmpty || all.contains(where: { $0.weekOnlyStart != nil }) else {
             return StrengthBoardPlanner.lane(all, day: day, offloaded: offloaded)
         }
         return all
-            .filter { self.day(of: $0) == day && isOffloaded($0) == offloaded }
+            .filter { includes($0) && self.day(of: $0) == day && isOffloaded($0) == offloaded }
             .sorted { lhs, rhs in
                 let lhsMoved = usualDay(of: lhs) != nil
                 let rhsMoved = usualDay(of: rhs) != nil

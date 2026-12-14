@@ -49,12 +49,33 @@ public struct WeekAdjustmentSnapshot: Codable, Equatable, Sendable {
     public var placements: [PlacementSnapshot] = []
     /// Plan-card week overrides before the batch.
     public var prescriptions: [PrescriptionSnapshot] = []
+    /// Week-only cards the batch added, which a revert removes.
+    public var addedCardIDs: [UUID] = []
+    /// Sessions the batch added, which a revert removes unless recorded.
+    public var addedSessionIDs: [UUID] = []
 
     /// An empty snapshot.
-    public init(sessions: [CardioSessionSnapshot] = [], placements: [PlacementSnapshot] = [], prescriptions: [PrescriptionSnapshot] = []) {
+    public init(sessions: [CardioSessionSnapshot] = [], placements: [PlacementSnapshot] = [], prescriptions: [PrescriptionSnapshot] = [],
+                addedCardIDs: [UUID] = [], addedSessionIDs: [UUID] = []) {
         self.sessions = sessions
         self.placements = placements
         self.prescriptions = prescriptions
+        self.addedCardIDs = addedCardIDs
+        self.addedSessionIDs = addedSessionIDs
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case sessions, placements, prescriptions, addedCardIDs, addedSessionIDs
+    }
+
+    /// Decodes a snapshot; one stored before additions existed has none.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        sessions = try container.decodeIfPresent([CardioSessionSnapshot].self, forKey: .sessions) ?? []
+        placements = try container.decodeIfPresent([PlacementSnapshot].self, forKey: .placements) ?? []
+        prescriptions = try container.decodeIfPresent([PrescriptionSnapshot].self, forKey: .prescriptions) ?? []
+        addedCardIDs = try container.decodeIfPresent([UUID].self, forKey: .addedCardIDs) ?? []
+        addedSessionIDs = try container.decodeIfPresent([UUID].self, forKey: .addedSessionIDs) ?? []
     }
 }
 

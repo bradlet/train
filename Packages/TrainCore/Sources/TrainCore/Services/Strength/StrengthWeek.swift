@@ -81,7 +81,7 @@ public enum StrengthWeek {
         let done = recordsBySlot(records, now: now, firstWeekday: firstWeekday)
         var missed: [(slot: StrengthExercise, date: Date)] = []
         // An optional card (#44) is never "still to do".
-        for slot in slots where !week.isOffloaded(slot) && !slot.isOptional && done[slot.id] == nil {
+        for slot in slots where week.includes(slot) && !week.isOffloaded(slot) && !slot.isOptional && done[slot.id] == nil {
             let laneDate = date(ofLane: week.day(of: slot), now: now, firstWeekday: firstWeekday)
             if laneDate < today { missed.append((slot, laneDate)) }
         }
