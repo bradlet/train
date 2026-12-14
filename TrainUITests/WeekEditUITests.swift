@@ -146,4 +146,41 @@ final class WeekEditUITests: XCTestCase {
         XCTAssertFalse(tag.waitForExistence(timeout: 2), "Undo puts the week back")
         XCTAssertFalse(app.descendants(matching: .any)["weekEdit.adjustedBanner"].exists, "nothing left adjusted")
     }
+
+    /// The + is back while the lever is on: a lift added there is staged
+    /// for this week only, shown as a dashed row, and after Apply it's a
+    /// card tagged "This week only".
+    @MainActor
+    func testAddALiftForThisWeekOnly() {
+        let app = launch()
+        app.tabBars.buttons["Strength"].tap()
+        app.buttons["weekEdit.toggle"].tap()
+
+        let today = Calendar.current.component(.weekday, from: Date()) - 1
+        let add = app.buttons["strengthDayColumn.add.\(today)"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "today's lane offers + while editing this week")
+        add.tap()
+
+        let chest = app.buttons["exerciseLibrary.filter.Chest"]
+        XCTAssertTrue(chest.waitForExistence(timeout: 5))
+        chest.tap()
+        let bench = app.staticTexts["Barbell Bench Press"]
+        XCTAssertTrue(bench.waitForExistence(timeout: 5))
+        bench.tap()
+        app.buttons["exerciseLibrary.add"].tap()
+
+        let pending = app.descendants(matching: .any)["weekEdit.addition"].firstMatch
+        XCTAssertTrue(pending.waitForExistence(timeout: 5), "the addition shows as a pending row")
+        XCTAssertTrue(app.staticTexts["weekEdit.pendingCount"].label.contains("1 pending"))
+
+        app.buttons["weekEdit.review"].tap()
+        let line = app.descendants(matching: .any)["weekEdit.reviewSheet.line"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 3))
+        XCTAssertTrue(line.label.contains("added for this week only"))
+        app.buttons["weekEdit.reviewSheet.confirm"].tap()
+
+        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Barbell Bench Press'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "the lift is on the board")
+        XCTAssertTrue(card.label.contains("This week only"), "and tagged as this week only")
+    }
 }
