@@ -320,7 +320,9 @@ public struct StrengthPlanWeek: Equatable {
             result.sets = override.sets ?? result.sets
             result.reps = override.reps ?? result.reps
             result.target = override.target ?? result.target
-            result.skipped = override.skipped
+            // An override only ever adds a skip: a this-week sets × reps edit
+            // must not bring back a lift its phase rests.
+            if override.skipped { result.skipped = true }
         }
         return result
     }

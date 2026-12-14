@@ -201,3 +201,29 @@ struct PlanResetTests {
         #expect(weeks.count == weeks.max()! + 1, "no week lost or doubled")
     }
 }
+
+// MARK: - Override skip
+
+@MainActor
+struct PlanWeekOverrideSkipTests {
+    /// A this-week sets × reps edit must not bring back a lift the phase rests.
+    @Test func overrideNeverUnskips() {
+        var preset = PlanFixtures.hybrid
+        preset.lengthWeeks = 8
+        preset.phases = [
+            PlanPhase(name: .base, weeks: [1, 3]), PlanPhase(name: .build, weeks: [4, 6]),
+            PlanPhase(name: .peak, weeks: [7, 7]), PlanPhase(name: .taper, weeks: [8, 8]),
+        ]
+        preset.strength?.phaseRules = ["taper": .off]
+        let planID = UUID()
+        let squat = StrengthExercise(name: "Back Squat", weekdayIndex: 1, plannedSets: 3, plannedReps: 5)
+        squat.planID = planID
+        squat.planItemID = "sq"
+        let plain = StrengthPlanWeek(planID: planID, preset: preset, week: 7, lengthWeeks: 8)
+        #expect(plain.prescription(for: squat, metric: .weight, useMetricUnits: false)?.skipped == true)
+        let edited = StrengthPlanWeek(planID: planID, preset: preset, week: 7, lengthWeeks: 8,
+                                      overrides: ["sq#7": PlanOverrideValues(sets: 2, reps: 5, skipped: false)])
+        #expect(edited.prescription(for: squat, metric: .weight, useMetricUnits: false)?.skipped == true)
+        #expect(edited.prescription(for: squat, metric: .weight, useMetricUnits: false)?.sets == 2)
+    }
+}
