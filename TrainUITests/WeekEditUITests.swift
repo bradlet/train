@@ -1,0 +1,149 @@
+//
+//  WeekEditUITests.swift
+//  TrainUITests
+//
+//  This Week Only: the lever's on state shows on both Plan tabs, card
+//  menus are replaced while it's on and come back untouched when it's off,
+//  and a staged skip goes through Review → Apply → Undo.
+//
+
+import XCTest
+
+final class WeekEditUITests: XCTestCase {
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    private func launch() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments.append("-uiTestSeed")
+        app.launch()
+        return app
+    }
+
+    /// Closes an open context menu by tapping its dimmed backdrop, retrying
+    /// at another spot until `item` (one of the menu's buttons) is gone.
+    @MainActor
+    private func closeMenu(_ app: XCUIApplication, item: XCUIElement) {
+        for offset in [CGVector(dx: 0.5, dy: 0.92), CGVector(dx: 0.08, dy: 0.85), CGVector(dx: 0.92, dy: 0.2)] {
+            guard item.exists else { return }
+            app.coordinate(withNormalizedOffset: offset).tap()
+            _ = item.waitForNonExistence(timeout: 2)
+        }
+        XCTAssertFalse(item.exists, "the context menu closed")
+    }
+
+    @MainActor
+    private func strengthCard(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Test Lift 1'")).firstMatch
+    }
+
+    @MainActor
+    func testStrengthMenuIsReplacedOnlyWhileOn() {
+        let app = launch()
+        app.tabBars.buttons["Strength"].tap()
+        let card = strengthCard(app)
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+
+        // Off: the normal menu, every item.
+        card.press(forDuration: 1.2)
+        for item in ["Record", "Edit Plan", "History", "Delete"] {
+            XCTAssertTrue(app.buttons[item].waitForExistence(timeout: 3), "normal menu has \(item)")
+        }
+        XCTAssertFalse(app.buttons["weekEdit.menu.skip"].exists)
+        closeMenu(app, item: app.buttons["Delete"])
+
+        // On: only the This Week Only items.
+        app.buttons["weekEdit.toggle"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["weekEdit.banner"].waitForExistence(timeout: 3))
+        card.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["weekEdit.menu.skip"].waitForExistence(timeout: 3))
+        for item in ["Record", "Edit Plan", "History", "Delete"] {
+            XCTAssertFalse(app.buttons[item].exists, "\(item) is hidden while This Week Only is on")
+        }
+        closeMenu(app, item: app.buttons["weekEdit.menu.skip"])
+
+        // Off again (nothing staged, so no dialog): the normal menu is back.
+        app.buttons["weekEdit.toggle"].tap()
+        XCTAssertFalse(app.descendants(matching: .any)["weekEdit.banner"].waitForExistence(timeout: 2))
+        card.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Edit Plan"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Delete"].exists)
+        closeMenu(app, item: app.buttons["Delete"])
+    }
+
+    @MainActor
+    func testCardioMenuIsReplacedOnlyWhileOn() {
+        let app = launch()
+        app.tabBars.buttons["Cardio"].tap()
+        let card = app.staticTexts["Test Workout 1"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+
+        card.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Edit Workout"].waitForExistence(timeout: 3), "normal menu")
+        XCTAssertTrue(app.buttons["Delete"].exists)
+        closeMenu(app, item: app.buttons["Delete"])
+
+        app.buttons["weekEdit.toggle"].tap()
+        card.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["weekEdit.menu.alreadyDone"].waitForExistence(timeout: 3), "a recorded session can't change")
+        XCTAssertFalse(app.buttons["Edit Workout"].exists)
+        XCTAssertFalse(app.buttons["Delete"].exists)
+        closeMenu(app, item: app.buttons["weekEdit.menu.alreadyDone"])
+
+        app.buttons["weekEdit.toggle"].tap()
+        card.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Edit Workout"].waitForExistence(timeout: 3), "normal menu is back")
+        closeMenu(app, item: app.buttons["Edit Workout"])
+    }
+
+    @MainActor
+    func testLeverShowsOnBothPlanTabsAndHome() {
+        let app = launch()
+        app.tabBars.buttons["Strength"].tap()
+        app.buttons["weekEdit.toggle"].tap()
+        let banner = app.descendants(matching: .any)["weekEdit.banner"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 3))
+        app.tabBars.buttons["Cardio"].tap()
+        XCTAssertTrue(banner.waitForExistence(timeout: 3), "the mode stays on in Cardio")
+        app.tabBars.buttons["Home"].tap()
+        XCTAssertTrue(banner.waitForExistence(timeout: 3), "and on Home")
+        app.buttons["weekEdit.discard"].firstMatch.tap()
+        XCTAssertFalse(banner.waitForExistence(timeout: 2))
+    }
+
+    @MainActor
+    func testSkipReviewApplyAndUndo() {
+        let app = launch()
+        app.tabBars.buttons["Strength"].tap()
+        let card = strengthCard(app)
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+
+        app.buttons["weekEdit.toggle"].tap()
+        card.press(forDuration: 1.2)
+        app.buttons["weekEdit.menu.skip"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["weekEdit.pendingBadge"].firstMatch.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["weekEdit.pendingCount"].label.contains("1 pending"))
+
+        app.buttons["weekEdit.review"].tap()
+        let line = app.descendants(matching: .any)["weekEdit.reviewSheet.line"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 3))
+        XCTAssertTrue(line.label.contains("Test Lift 1"))
+        let footer = app.staticTexts["weekEdit.reviewSheet.footer"]
+        XCTAssertTrue(footer.exists)
+        XCTAssertTrue(footer.label.contains("goes back to normal"), "the review says when the week returns to normal")
+        app.buttons["weekEdit.reviewSheet.confirm"].tap()
+
+        // Applied: the lever is off, the week shows as adjusted.
+        let tag = app.descendants(matching: .any)["weekEdit.thisWeekTag"].firstMatch
+        XCTAssertTrue(tag.waitForExistence(timeout: 5), "the card says it's skipped this week")
+        XCTAssertFalse(app.descendants(matching: .any)["weekEdit.banner"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["weekEdit.appliedBanner"].exists, "Apply offers Undo")
+
+        app.buttons["weekEdit.undo"].tap()
+        XCTAssertFalse(tag.waitForExistence(timeout: 2), "Undo puts the week back")
+        XCTAssertFalse(app.descendants(matching: .any)["weekEdit.adjustedBanner"].exists, "nothing left adjusted")
+    }
+}
