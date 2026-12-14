@@ -70,6 +70,8 @@ struct StrengthExerciseCard: View {
     var onPair: ((StrengthExercise) -> Void)? = nil
     /// Takes this card out of its superset.
     var onUnpair: (() -> Void)? = nil
+    /// Called when a drag of this card starts (#54).
+    var onDragStart: (() -> Void)? = nil
     /// Called when the user taps the card to record a session.
     let onRecord: () -> Void
     /// Called when the user picks a destination day from the context menu.
@@ -240,7 +242,8 @@ struct StrengthExerciseCard: View {
             }
         }
         .accessibilityIdentifier("strengthCard.\(exercise.id.uuidString)")
-        .draggable(StrengthExerciseDragItem(exerciseID: exercise.id))
+        // The payload is built only when a drag starts, so it reports it.
+        .draggable(dragPayload())
         .contextMenu {
             Button { onRecord() } label: {
                 Label("Record", systemImage: "checkmark.circle")
@@ -326,6 +329,12 @@ struct StrengthExerciseCard: View {
         } message: {
             Text("The card is removed from the board. Its recorded history stays with the lift.")
         }
+    }
+
+    /// The drag payload; building it means a drag of this card started.
+    private func dragPayload() -> StrengthExerciseDragItem {
+        if let onDragStart { DispatchQueue.main.async(execute: onDragStart) }
+        return StrengthExerciseDragItem(exerciseID: exercise.id)
     }
 
     /// "↑ 190 lb?" (met twice) or "Drop to 175 lb?" (stalled): tap to

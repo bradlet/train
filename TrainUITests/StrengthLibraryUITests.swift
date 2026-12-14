@@ -212,32 +212,14 @@ final class StrengthLibraryUITests: XCTestCase {
         add.tap()
     }
 
-    /// Supersets (#54): the link between two cards joins them, the
-    /// superset is headed with what it means, and the link breaks it.
-    @MainActor
-    func testLinkingTwoCardsMakesASupersetAndBreakingItUndoes() {
-        let app = launchOnStrengthTab()
-        addLift("Barbell Bench Press", in: app)
-        addLift("Barbell Row", in: app)
-        XCTAssertTrue(app.staticTexts["Barbell Row"].waitForExistence(timeout: 5), "both cards are on the lane")
-
-        let link = app.buttons["superset.link.Barbell Bench Press"]
-        XCTAssertTrue(link.waitForExistence(timeout: 5), "the gap between the cards offers a link")
-        link.tap()
-        let header = app.descendants(matching: .any)["superset.header"].firstMatch
-        XCTAssertTrue(header.waitForExistence(timeout: 5), "the superset is headed")
-
-        link.tap()
-        XCTAssertTrue(header.waitForNonExistence(timeout: 5), "breaking the link ends the superset")
-    }
-
     /// Supersets (#54): a card dragged and held over a lone card offers a
-    /// superset on drop, and confirming makes one.
+    /// superset on drop, confirming makes one, and its link breaks it.
     @MainActor
-    func testHoldingADraggedCardOverAnotherOffersASuperset() {
+    func testHoldingADraggedCardOverAnotherOffersASupersetAndItsLinkBreaksIt() {
         let app = launchOnStrengthTab()
         addLift("Barbell Bench Press", in: app)
         addLift("Barbell Row", in: app)
+        XCTAssertFalse(app.buttons["superset.link.Barbell Bench Press"].exists, "no link between cards that aren't a superset")
         let row = app.staticTexts["Barbell Row"]
         let bench = app.staticTexts["Barbell Bench Press"]
         XCTAssertTrue(row.waitForExistence(timeout: 5), "both cards are on the lane")
@@ -248,7 +230,13 @@ final class StrengthLibraryUITests: XCTestCase {
         let confirm = app.buttons["superset.confirmDrop"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "holding first offers a superset")
         confirm.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["superset.header"].firstMatch.waitForExistence(timeout: 5),
-                      "the two are a superset")
+        let header = app.descendants(matching: .any)["superset.header"].firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 5), "the two are a superset")
+
+        let link = app.buttons["superset.link.Barbell Bench Press"]
+        XCTAssertTrue(link.waitForExistence(timeout: 5), "the superset's link can break it")
+        link.tap()
+        XCTAssertTrue(header.waitForNonExistence(timeout: 5), "breaking the link ends the superset")
+        XCTAssertFalse(link.exists)
     }
 }

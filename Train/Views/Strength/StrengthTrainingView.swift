@@ -165,7 +165,7 @@ struct StrengthTrainingView: View {
                         onUnpair: { card in
                             withAnimation { Superset.unpair(card, in: allExercises) }
                         },
-                        onToggleLink: toggleLink,
+                        onUnlink: unlink,
                         onSupersetDrop: { id, target in offerSuperset(id, onto: target, day: dayIndex) },
                         waitingIDs: waitingIDs,
                         waitingLabel: PlanPhaseBoard.waitingLabel(planWeek: phaseWeek),
@@ -597,16 +597,9 @@ struct StrengthTrainingView: View {
         }
     }
 
-    /// The link between two neighbouring cards: joins them, or breaks it.
-    private func toggleLink(_ upper: StrengthExercise, _ lower: StrengthExercise) {
-        withAnimation {
-            let lane = StrengthBoardPlanner.lane(allExercises, day: upper.weekdayIndex, offloaded: upper.isOffloaded)
-            if Superset.isLinked(upper, lower, in: lane) {
-                Superset.unlink(upper, lower, in: allExercises)
-            } else {
-                Superset.link(upper, lower, in: allExercises)
-            }
-        }
+    /// Breaks the link between two neighbouring cards of a superset.
+    private func unlink(_ upper: StrengthExercise, _ lower: StrengthExercise) {
+        withAnimation { Superset.unlink(upper, lower, in: allExercises) }
     }
 
     private func handleDrop(id: UUID, day: Int, offloaded: Bool, target: StrengthExercise?) {

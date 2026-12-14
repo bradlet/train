@@ -62,8 +62,8 @@ struct StrengthDayColumn: View {
     var onPair: ((StrengthExercise, StrengthExercise) -> Void)? = nil
     /// Takes a card out of its superset.
     var onUnpair: ((StrengthExercise) -> Void)? = nil
-    /// Links two neighbouring cards into a superset, or breaks their link.
-    var onToggleLink: ((StrengthExercise, StrengthExercise) -> Void)? = nil
+    /// Breaks the link between two neighbouring cards of a superset.
+    var onUnlink: ((StrengthExercise, StrengthExercise) -> Void)? = nil
     /// A card (by id) dropped onto a lone card after holding over it:
     /// offers to make the two a superset.
     var onSupersetDrop: ((UUID, StrengthExercise) -> Void)? = nil
@@ -73,6 +73,14 @@ struct StrengthDayColumn: View {
     @State private var supersetTarget: UUID?
     /// Waits out the hold before marking `supersetTarget`.
     @State private var holdTask: Task<Void, Never>?
+    /// Whether a card is being dragged over this lane; lone cards then
+    /// hint that holding on them makes a superset.
+    @State private var isDragging = false
+    /// The card being dragged (from this lane), so it never offers to pair
+    /// with itself.
+    @State private var dragSource: UUID?
+    /// Ends `isDragging` once the drag has left every drop target a moment.
+    @State private var dragEndTask: Task<Void, Never>?
     /// Plan lifts whose phase started and that wait to be added
     /// (`PlanPhaseBoard.waiting`).
     var waitingIDs: Set<UUID> = []
@@ -136,7 +144,7 @@ struct StrengthDayColumn: View {
     /// on a lone card for a moment marks it.
     private func hover(_ card: StrengthExercise, targeted: Bool, lone: Bool) {
         if targeted {
-            guard onSupersetDrop != nil, lone else { return }
+            guard onSupersetDrop != nil, lone, card.id != dragSource else { return }
             holdTask?.cancel()
             holdTask = Task { @MainActor in
                 try? await Task.sleep(for: .seconds(0.8))
@@ -160,6 +168,32 @@ struct StrengthDayColumn: View {
         holdTask?.cancel()
         holdTask = nil
         withAnimation(.snappy) { supersetTarget = nil }
+    }
+
+    /// Follows a drag across the lane's drop targets (cards, gaps, the
+    /// section). SwiftUI has no drag-end event, so the drag counts as
+    /// on while any target is hovered, and off a moment after none is.
+    private func noteDrag(targeted: Bool) {
+        if targeted {
+            dragEndTask?.cancel()
+            dragEndTask = nil
+            if !isDragging { withAnimation(.snappy) { isDragging = true } }
+        } else {
+            dragEndTask?.cancel()
+            dragEndTask = Task { @MainActor in
+                try? await Task.sleep(for: .seconds(0.4))
+                guard !Task.isCancelled else { return }
+                endDrag()
+            }
+        }
+    }
+
+    /// Ends the drag: the hints go.
+    private func endDrag() {
+        dragEndTask?.cancel()
+        dragEndTask = nil
+        dragSource = nil
+        withAnimation(.snappy) { isDragging = false }
     }
 
     /// The lane's one-tap "Done as planned" button; long-press for the
@@ -267,6 +301,10 @@ struct StrengthDayColumn: View {
                         pairCandidates: onPair == nil ? [] : Superset.candidates(for: exercise, in: allExercises),
                         onPair: onPair.map { handler in { partner in handler(exercise, partner) } },
                         onUnpair: onUnpair.map { handler in { handler(exercise) } },
+                        onDragStart: {
+                            dragSource = exercise.id
+                            if !isDragging { withAnimation(.snappy) { isDragging = true } }
+                        },
                         onRecord: { onRecord(exercise) },
                         onMoveToDay: { day in onMoveToDay(exercise, day) },
                         onToggleOffloaded: {
@@ -277,6 +315,9 @@ struct StrengthDayColumn: View {
                     .overlay {
                         if supersetTarget == exercise.id {
                             SupersetDropHint()
+                        } else if isDragging, onSupersetDrop != nil, brackets[exercise.id] == nil,
+                                  exercise.id != dragSource {
+                            SupersetCandidateHint()
                         }
                     }
                     // Dropping on a card inserts the dragged card before it;
@@ -284,6 +325,7 @@ struct StrengthDayColumn: View {
                     .dropDestination(for: StrengthExerciseDragItem.self) { items, _ in
                         let offered = supersetTarget == exercise.id
                         endHold()
+                        endDrag()
                         guard let item = items.first, item.exerciseID != exercise.id else { return false }
                         if offered, let onSupersetDrop {
                             onSupersetDrop(item.exerciseID, exercise)
@@ -292,6 +334,7 @@ struct StrengthDayColumn: View {
                         }
                         return true
                     } isTargeted: { targeted in
+                        noteDrag(targeted: targeted)
                         hover(exercise, targeted: targeted, lone: brackets[exercise.id] == nil)
                     }
                     if index + 1 < exercises.count {
@@ -300,13 +343,16 @@ struct StrengthDayColumn: View {
                             upper: exercise,
                             lower: next,
                             isLinked: Superset.isLinked(exercise, next, in: exercises),
-                            onToggle: offloaded ? nil : onToggleLink.map { handler in { handler(exercise, next) } }
+                            onToggle: offloaded ? nil : onUnlink.map { handler in { handler(exercise, next) } }
                         )
                         // Dropping in the gap inserts before the card below.
                         .dropDestination(for: StrengthExerciseDragItem.self) { items, _ in
+                            endDrag()
                             guard let item = items.first, item.exerciseID != next.id else { return false }
                             onDrop(item.exerciseID, offloaded, next)
                             return true
+                        } isTargeted: { targeted in
+                            noteDrag(targeted: targeted)
                         }
                         // Its link button may overlap the cards' edges.
                         .zIndex(1)
@@ -324,9 +370,12 @@ struct StrengthDayColumn: View {
         .contentShape(Rectangle())
         // Dropping on the section background appends at the end of the lane.
         .dropDestination(for: StrengthExerciseDragItem.self) { items, _ in
+            endDrag()
             guard let item = items.first else { return false }
             onDrop(item.exerciseID, offloaded, nil)
             return true
+        } isTargeted: { targeted in
+            noteDrag(targeted: targeted)
         }
     }
 }
@@ -402,10 +451,10 @@ struct SupersetHeader: View {
     }
 }
 
-/// The gap between two neighbouring cards: a link button that joins them
-/// into a superset, or breaks them apart, with the bracket running
-/// through it while they're linked. Without `onToggle` (offloaded cards)
-/// it's only the gap.
+/// The gap between two neighbouring cards. Inside a superset it's tight,
+/// with the bracket running through it and a link button that breaks the
+/// superset there (`onToggle`; none for offloaded cards). Otherwise it's
+/// plain spacing.
 struct SupersetLinkGap: View {
     let upper: StrengthExercise
     let lower: StrengthExercise
@@ -420,31 +469,51 @@ struct SupersetLinkGap: View {
                     .frame(width: 3)
                     .offset(x: -6)
                     .accessibilityHidden(true)
-            }
-            if let onToggle {
-                Button(action: onToggle) {
-                    Image(systemName: "link")
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(isLinked ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
-                        .frame(width: 34, height: 20)
-                        .background(
-                            // Solid, so a lit link sits cleanly over the cards' edges.
-                            Capsule().fill(Color(.systemBackground))
-                                .overlay(Capsule().fill(isLinked ? AnyShapeStyle(.tint.opacity(0.2)) : AnyShapeStyle(Color.secondary.opacity(0.08))))
-                        )
-                        .contentShape(Capsule())
+                if let onToggle {
+                    Button(action: onToggle) {
+                        Image(systemName: "link")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(.tint)
+                            .frame(width: 34, height: 20)
+                            .background(
+                                // Solid, so it sits cleanly over the cards' edges.
+                                Capsule().fill(Color(.systemBackground))
+                                    .overlay(Capsule().fill(.tint.opacity(0.2)))
+                            )
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityLabel("Break superset")
+                    .accessibilityHint("\(upper.name) and \(lower.name)")
+                    .accessibilityIdentifier("superset.link.\(upper.name)")
                 }
-                .buttonStyle(.plain)
-                .frame(maxWidth: .infinity)
-                .sensoryFeedback(.impact(weight: .light), trigger: isLinked)
-                .accessibilityLabel(isLinked ? "Break superset" : "Make superset")
-                .accessibilityHint("\(upper.name) and \(lower.name)")
-                .accessibilityIdentifier("superset.link.\(upper.name)")
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: onToggle == nil ? 8 : (isLinked ? 6 : 20))
+        .frame(height: isLinked && onToggle != nil ? 6 : 8)
         .contentShape(Rectangle())
+    }
+}
+
+/// While a card is dragged, marks each card it could make a superset
+/// with (one not in a superset yet): hold the drag on it to offer one.
+struct SupersetCandidateHint: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 10)
+            .strokeBorder(.tint.opacity(0.6), lineWidth: 1.5)
+            .overlay(alignment: .topTrailing) {
+                Image(systemName: "link")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.tint)
+                    .padding(5)
+                    .background(Circle().fill(Color(.systemBackground)))
+                    .overlay(Circle().strokeBorder(.tint.opacity(0.6), lineWidth: 1))
+                    .offset(x: 6, y: -6)
+            }
+            .allowsHitTesting(false)
+            .transition(.opacity)
+            .accessibilityHidden(true)
     }
 }
 
