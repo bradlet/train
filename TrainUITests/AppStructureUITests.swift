@@ -54,7 +54,7 @@ final class AppStructureUITests: XCTestCase {
 
         let segment = app.segmentedControls["strength.segment"]
         XCTAssertTrue(segment.waitForExistence(timeout: 5), "Strength should show Plan | Progress")
-        XCTAssertTrue(app.buttons["strength.libraryButton"].exists, "Plan shows the board")
+        XCTAssertTrue(app.buttons["strength.moreMenu"].exists, "Plan shows the board")
 
         segment.buttons["Progress"].tap()
         XCTAssertTrue(

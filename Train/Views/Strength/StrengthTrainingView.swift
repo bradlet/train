@@ -194,16 +194,16 @@ struct StrengthTrainingView: View {
                 WeekEditToggle()
             }
             if !weekEdit.isOn {
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    showLibrary = true
-                } label: {
-                    Label("Exercise Library", systemImage: "books.vertical")
-                }
-                .accessibilityIdentifier("strength.libraryButton")
-            }
+            // The library lives in More: a third toolbar icon crowded the
+            // Plan | Progress picker.
             ToolbarItem(placement: .primaryAction) {
                 Menu {
+                    Button {
+                        showLibrary = true
+                    } label: {
+                        Label("Exercise Library", systemImage: "books.vertical")
+                    }
+                    .accessibilityIdentifier("strength.libraryButton")
                     Button {
                         planRouter.openLibrary(for: .strength)
                     } label: {

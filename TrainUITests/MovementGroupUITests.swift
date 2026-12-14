@@ -70,7 +70,7 @@ final class MovementGroupUITests: XCTestCase {
     @MainActor
     func testAddAGroupFromTheLibrary() {
         let app = launchOnTomorrow()
-        app.buttons["strength.libraryButton"].tap()
+        app.openStrengthLibrary()
         let chip = app.buttons["exerciseLibrary.filter.Groups"]
         XCTAssertTrue(chip.waitForExistence(timeout: 5))
         chip.tap()

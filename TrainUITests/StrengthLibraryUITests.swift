@@ -48,9 +48,7 @@ final class StrengthLibraryUITests: XCTestCase {
         let app = launchOnStrengthTab()
 
         // Open the exercise library sheet.
-        let libraryButton = app.buttons["strength.libraryButton"]
-        XCTAssertTrue(libraryButton.waitForExistence(timeout: 5), "Library button should exist")
-        libraryButton.tap()
+        app.openStrengthLibrary()
 
         // Open the creation form via the '+' button.
         let createButton = app.buttons["exerciseLibrary.create"]
@@ -101,9 +99,7 @@ final class StrengthLibraryUITests: XCTestCase {
     func testFilterByMuscleGroupAndAddWithPlan() {
         let app = launchOnStrengthTab()
 
-        let libraryButton = app.buttons["strength.libraryButton"]
-        XCTAssertTrue(libraryButton.waitForExistence(timeout: 5), "Library button should exist")
-        libraryButton.tap()
+        app.openStrengthLibrary()
 
         // Narrow the catalog to one muscle group with the filter chips.
         let chestChip = app.buttons["exerciseLibrary.filter.Chest"]
@@ -138,7 +134,7 @@ final class StrengthLibraryUITests: XCTestCase {
     @MainActor
     func testTimeLiftAddsWithoutSetsAndReps() {
         let app = launchOnStrengthTab()
-        app.buttons["strength.libraryButton"].tap()
+        app.openStrengthLibrary()
         let searchField = app.searchFields.firstMatch
         if !searchField.waitForExistence(timeout: 2) { app.swipeDown() }
         XCTAssertTrue(searchField.waitForExistence(timeout: 5))
@@ -164,7 +160,7 @@ final class StrengthLibraryUITests: XCTestCase {
         let app = launchOnStrengthTab()
 
         // Seed one card on today's lane through the library.
-        app.buttons["strength.libraryButton"].tap()
+        app.openStrengthLibrary()
         let benchRow = app.staticTexts["Barbell Bench Press"]
         XCTAssertTrue(benchRow.waitForExistence(timeout: 10), "Library should load bench press")
         benchRow.tap()
@@ -264,7 +260,7 @@ final class StrengthLibraryUITests: XCTestCase {
     /// Adds a library lift to today's lane by name.
     @MainActor
     private func addLift(_ name: String, in app: XCUIApplication) {
-        app.buttons["strength.libraryButton"].tap()
+        app.openStrengthLibrary()
         let search = app.searchFields.firstMatch
         if !search.waitForExistence(timeout: 2) { app.swipeDown() }
         XCTAssertTrue(search.waitForExistence(timeout: 5), "Search field should exist")
@@ -316,5 +312,18 @@ final class StrengthLibraryUITests: XCTestCase {
         XCTAssertTrue(header.waitForNonExistence(timeout: 5), "breaking the link ends the superset")
         XCTAssertFalse(link.exists)
         sleep(1)
+    }
+}
+
+extension XCUIApplication {
+    /// Opens Strength → Plan's exercise library, which lives in the More menu.
+    @MainActor
+    func openStrengthLibrary() {
+        let more = buttons["strength.moreMenu"]
+        XCTAssertTrue(more.waitForExistence(timeout: 5), "More menu should exist")
+        more.tap()
+        let library = buttons["strength.libraryButton"]
+        XCTAssertTrue(library.waitForExistence(timeout: 5), "Library item should exist")
+        library.tap()
     }
 }
