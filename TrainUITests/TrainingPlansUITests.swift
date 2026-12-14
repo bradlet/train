@@ -225,11 +225,10 @@ final class TrainingPlansUITests: XCTestCase {
 
         let bench = app.staticTexts["Dumbbell Bench Press"].firstMatch
         XCTAssertTrue(bench.waitForExistence(timeout: 5))
-        bench.press(forDuration: 1.2)
-        let move = app.buttons["Move to Day"].firstMatch
-        XCTAssertTrue(move.waitForExistence(timeout: 5))
+        bench.press(forDuration: 1.0, thenDragTo: app.buttons["strength.dayChip.5"])
+        let move = app.buttons["dayDrop.move"].firstMatch
+        XCTAssertTrue(move.waitForExistence(timeout: 5), "dropping on Friday's chip asks first")
         move.tap()
-        app.buttons["Friday"].firstMatch.tap()
         XCTAssertFalse(app.staticTexts["Seated Cable Row"].waitForExistence(timeout: 2), "the partner left Tuesday too")
         app.buttons["strength.dayChip.5"].tap()
         XCTAssertTrue(app.staticTexts["Dumbbell Bench Press"].waitForExistence(timeout: 5))

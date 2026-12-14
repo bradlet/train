@@ -4,8 +4,9 @@
 //
 //  A kanban card for one strength exercise: name, muscle group, and either a
 //  ✓ with this week's value (when the card was recorded this week) or its
-//  lift's most recent record. Draggable between lanes/days; tap to record a
-//  session; context menu for moving, offloading, and deleting.
+//  lift's most recent record. Tap to record a session. Drag it to move it:
+//  onto a day chip (move or duplicate), into Offloaded, or onto a lone card
+//  (superset). The context menu holds everything else.
 //
 
 import SwiftUI
@@ -47,8 +48,6 @@ struct StrengthExerciseCard: View {
     var onGroup: (() -> Void)? = nil
     /// Opens the lift's (or group's) history in Strength → Progress.
     var onHistory: (() -> Void)? = nil
-    /// Duplicates the card onto another day's plan (#18).
-    var onDuplicate: ((Int) -> Void)? = nil
     /// Opens "Replace Lift…"; offered only on the running plan's cards.
     var onReplace: (() -> Void)? = nil
     /// The card's target this week and any nudge (#20).
@@ -74,10 +73,6 @@ struct StrengthExerciseCard: View {
     var onDragStart: (() -> Void)? = nil
     /// Called when the user taps the card to record a session.
     let onRecord: () -> Void
-    /// Called when the user picks a destination day from the context menu.
-    let onMoveToDay: (Int) -> Void
-    /// Called when the user toggles the exercise between active and offloaded.
-    let onToggleOffloaded: () -> Void
     /// Called when the user confirms deletion.
     let onDelete: () -> Void
 
@@ -270,26 +265,6 @@ struct StrengthExerciseCard: View {
                     )
                 }
             }
-            Menu {
-                ForEach(0..<7, id: \.self) { dayIndex in
-                    Button(Calendar.current.weekdaySymbols[dayIndex]) {
-                        onMoveToDay(dayIndex)
-                    }
-                }
-            } label: {
-                Label("Move to Day", systemImage: "calendar")
-            }
-            if let onDuplicate {
-                Menu {
-                    ForEach(0..<7, id: \.self) { dayIndex in
-                        if dayIndex != exercise.weekdayIndex {
-                            Button(Calendar.current.weekdaySymbols[dayIndex]) { onDuplicate(dayIndex) }
-                        }
-                    }
-                } label: {
-                    Label("Duplicate to Day", systemImage: "plus.square.on.square")
-                }
-            }
             if let onPair, !pairCandidates.isEmpty {
                 Menu {
                     ForEach(pairCandidates) { partner in
@@ -305,12 +280,6 @@ struct StrengthExerciseCard: View {
                     Label("Unpair", systemImage: "scissors")
                 }
                 .accessibilityIdentifier("strengthCard.unpair")
-            }
-            Button { onToggleOffloaded() } label: {
-                Label(
-                    exercise.isOffloaded ? "Move to Active Plan" : "Offload",
-                    systemImage: exercise.isOffloaded ? "tray.and.arrow.up" : "tray.and.arrow.down"
-                )
             }
             Button(role: .destructive) { showDeleteConfirmation = true } label: {
                 Label("Delete", systemImage: "trash")
@@ -390,8 +359,6 @@ struct StrengthExerciseCard: View {
         exercise: exercise,
         latestRecord: StrengthRecord(liftKey: exercise.liftKey, value: 185, metric: .weight, measurement: .average),
         onRecord: {},
-        onMoveToDay: { _ in },
-        onToggleOffloaded: {},
         onDelete: {}
     )
     .modelContainer(ModelContainerFactory.makePreviewContainer())

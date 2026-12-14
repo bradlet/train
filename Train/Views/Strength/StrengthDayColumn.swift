@@ -20,6 +20,10 @@ struct StrengthDayColumn: View {
     /// The latest record per lift key (see
     /// `StrengthLiftRegistry.latestByLiftKey`), for each card's summary.
     let latestRecords: [String: StrengthRecord]
+    /// The drag across the board (`BoardDrag`): lone cards then hint that
+    /// holding on them makes a superset, and the other section that a drop
+    /// moves the card there.
+    let drag: BoardDrag
     /// This week's latest record per card (see `StrengthWeek.recordsBySlot`),
     /// for each card's ✓.
     var weekRecords: [UUID: StrengthRecord] = [:]
@@ -38,8 +42,6 @@ struct StrengthDayColumn: View {
     var onGroup: ((StrengthExercise) -> Void)? = nil
     /// Opens a card's history.
     var onHistory: ((StrengthExercise) -> Void)? = nil
-    /// Duplicates a card onto another day (#18).
-    var onDuplicate: ((StrengthExercise, Int) -> Void)? = nil
     /// Replaces a plan card's lift or group.
     var onReplace: ((StrengthExercise) -> Void)? = nil
     /// Copies this day's active plan onto another day (#18).
@@ -73,14 +75,11 @@ struct StrengthDayColumn: View {
     @State private var supersetTarget: UUID?
     /// Waits out the hold before marking `supersetTarget`.
     @State private var holdTask: Task<Void, Never>?
-    /// Whether a card is being dragged over this lane; lone cards then
-    /// hint that holding on them makes a superset.
-    @State private var isDragging = false
-    /// The card being dragged (from this lane), so it never offers to pair
-    /// with itself.
-    @State private var dragSource: UUID?
-    /// Ends `isDragging` once the drag has left every drop target a moment.
-    @State private var dragEndTask: Task<Void, Never>?
+    /// The section (`true` = Offloaded) a drag is over, for its hint.
+    @State private var hoveredSection: Bool?
+    /// Clears `hoveredSection` a moment after the drag leaves it, so moving
+    /// between a section's cards doesn't flicker its hint.
+    @State private var sectionLeaveTask: Task<Void, Never>?
     /// Plan lifts whose phase started and that wait to be added
     /// (`PlanPhaseBoard.waiting`).
     var waitingIDs: Set<UUID> = []
@@ -101,8 +100,6 @@ struct StrengthDayColumn: View {
     /// Called when a card is dropped: move `id` to this day's section
     /// (`offloaded`), inserting before `target` (nil = append at end).
     let onDrop: (_ id: UUID, _ offloaded: Bool, _ target: StrengthExercise?) -> Void
-    /// Called when the user picks a context-menu destination day for a card.
-    let onMoveToDay: (StrengthExercise, Int) -> Void
     /// Called when the user deletes a card.
     let onDelete: (StrengthExercise) -> Void
 
@@ -144,7 +141,7 @@ struct StrengthDayColumn: View {
     /// on a lone card for a moment marks it.
     private func hover(_ card: StrengthExercise, targeted: Bool, lone: Bool) {
         if targeted {
-            guard onSupersetDrop != nil, lone, card.id != dragSource else { return }
+            guard onSupersetDrop != nil, lone, card.id != drag.source else { return }
             holdTask?.cancel()
             holdTask = Task { @MainActor in
                 try? await Task.sleep(for: .seconds(0.8))
@@ -170,30 +167,34 @@ struct StrengthDayColumn: View {
         withAnimation(.snappy) { supersetTarget = nil }
     }
 
-    /// Follows a drag across the lane's drop targets (cards, gaps, the
-    /// section). SwiftUI has no drag-end event, so the drag counts as
-    /// on while any target is hovered, and off a moment after none is.
-    private func noteDrag(targeted: Bool) {
+    /// Follows a drag over one of the lane's drop targets in a section
+    /// (`offloaded`): keeps the board's drag on and the section's hint lit.
+    private func noteDrag(targeted: Bool, offloaded: Bool) {
+        drag.note(targeted: targeted)
+        sectionLeaveTask?.cancel()
         if targeted {
-            dragEndTask?.cancel()
-            dragEndTask = nil
-            if !isDragging { withAnimation(.snappy) { isDragging = true } }
+            if hoveredSection != offloaded { withAnimation(.snappy) { hoveredSection = offloaded } }
         } else {
-            dragEndTask?.cancel()
-            dragEndTask = Task { @MainActor in
-                try? await Task.sleep(for: .seconds(0.4))
+            sectionLeaveTask = Task { @MainActor in
+                try? await Task.sleep(for: .seconds(0.15))
                 guard !Task.isCancelled else { return }
-                endDrag()
+                withAnimation(.snappy) { hoveredSection = nil }
             }
         }
     }
 
-    /// Ends the drag: the hints go.
+    /// Ends the drag on a drop: the hints go.
     private func endDrag() {
-        dragEndTask?.cancel()
-        dragEndTask = nil
-        dragSource = nil
-        withAnimation(.snappy) { isDragging = false }
+        sectionLeaveTask?.cancel()
+        hoveredSection = nil
+        drag.end()
+    }
+
+    /// Whether a section shows that the dragged card can drop into it: it
+    /// comes from this day's other section.
+    private func showsSectionHint(offloaded: Bool) -> Bool {
+        guard let card = drag.dragged(in: allExercises) else { return false }
+        return card.weekdayIndex == dayIndex && card.isOffloaded != offloaded
     }
 
     /// The lane's one-tap "Done as planned" button; long-press for the
@@ -290,7 +291,6 @@ struct StrengthDayColumn: View {
                         metric: metrics[exercise.id] ?? .weight,
                         onGroup: onGroup.map { handler in { handler(exercise) } },
                         onHistory: onHistory.map { handler in { handler(exercise) } },
-                        onDuplicate: onDuplicate.map { handler in { day in handler(exercise, day) } },
                         onReplace: onReplace.map { handler in { handler(exercise) } },
                         target: targets[exercise.id],
                         onAcceptNudge: onAcceptNudge.map { handler in { value in handler(exercise, value) } },
@@ -304,18 +304,14 @@ struct StrengthDayColumn: View {
                         // Only which card is lifted: the hints wait for the
                         // drag to hover the lane (a long press for the menu
                         // builds the payload too, and must show nothing).
-                        onDragStart: { dragSource = exercise.id },
+                        onDragStart: { drag.lift(exercise.id) },
                         onRecord: { onRecord(exercise) },
-                        onMoveToDay: { day in onMoveToDay(exercise, day) },
-                        onToggleOffloaded: {
-                            onDrop(exercise.id, !exercise.isOffloaded, nil)
-                        },
                         onDelete: { onDelete(exercise) }
                     )
                     .overlay {
                         if supersetTarget == exercise.id {
                             SupersetDropHint()
-                        } else if isDragging, let dragSource, dragSource != exercise.id,
+                        } else if drag.isDragging, let source = drag.source, source != exercise.id,
                                   onSupersetDrop != nil, brackets[exercise.id] == nil {
                             SupersetCandidateHint()
                         }
@@ -334,7 +330,7 @@ struct StrengthDayColumn: View {
                         }
                         return true
                     } isTargeted: { targeted in
-                        noteDrag(targeted: targeted)
+                        noteDrag(targeted: targeted, offloaded: offloaded)
                         hover(exercise, targeted: targeted, lone: brackets[exercise.id] == nil)
                     }
                     if index + 1 < exercises.count {
@@ -352,7 +348,7 @@ struct StrengthDayColumn: View {
                             onDrop(item.exerciseID, offloaded, next)
                             return true
                         } isTargeted: { targeted in
-                            noteDrag(targeted: targeted)
+                            noteDrag(targeted: targeted, offloaded: offloaded)
                         }
                         // Its link button may overlap the cards' edges.
                         .zIndex(1)
@@ -367,6 +363,13 @@ struct StrengthDayColumn: View {
             RoundedRectangle(cornerRadius: 12)
                 .fill(offloaded ? Color.gray.opacity(0.08) : Color.blue.opacity(0.05))
         )
+        // Dragged from this day's other section, the card can drop here
+        // without asking (Offloaded, or back to the plan).
+        .overlay {
+            if showsSectionHint(offloaded: offloaded) {
+                SectionDropHint(offloaded: offloaded, isTargeted: hoveredSection == offloaded)
+            }
+        }
         .contentShape(Rectangle())
         // Dropping on the section background appends at the end of the lane.
         .dropDestination(for: StrengthExerciseDragItem.self) { items, _ in
@@ -375,7 +378,7 @@ struct StrengthDayColumn: View {
             onDrop(item.exerciseID, offloaded, nil)
             return true
         } isTargeted: { targeted in
-            noteDrag(targeted: targeted)
+            noteDrag(targeted: targeted, offloaded: offloaded)
         }
     }
 }
@@ -385,11 +388,11 @@ struct StrengthDayColumn: View {
         dayIndex: 1,
         allExercises: [],
         latestRecords: [:],
+        drag: BoardDrag(),
         onRecord: { _ in },
         onAddExercise: {},
         onLogDay: {},
         onDrop: { _, _, _ in },
-        onMoveToDay: { _, _ in },
         onDelete: { _ in }
     )
     .modelContainer(ModelContainerFactory.makePreviewContainer())

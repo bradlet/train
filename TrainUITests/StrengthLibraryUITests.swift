@@ -26,6 +26,10 @@ final class StrengthLibraryUITests: XCTestCase {
     /// Launches the app with the UI test seed argument and switches to the
     /// Strength tab.
     @MainActor
+    /// Lifts the `-uiTestSeed` fixture plans on today's lane
+    /// (`UITestFixtures.todayStrengthCount`).
+    private let todayStrengthCount = 2
+
     private func launchOnStrengthTab() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments.append("-uiTestSeed")
@@ -176,22 +180,82 @@ final class StrengthLibraryUITests: XCTestCase {
         let destinationIndex = (todayIndex + 2) % 7
         let destinationChip = app.buttons["strength.dayChip.\(destinationIndex)"]
         XCTAssertTrue(destinationChip.exists, "Destination chip should exist")
-        card.press(forDuration: 1.0, thenDragTo: destinationChip)
+        drag(card, to: destinationChip)
+        let move = app.buttons["dayDrop.move"].firstMatch
+        XCTAssertTrue(move.waitForExistence(timeout: 5), "dropping on another day asks Move or Duplicate")
+        XCTAssertTrue(app.buttons["dayDrop.duplicate"].firstMatch.exists, "a lift new to that day can be duplicated")
+        move.tap()
 
-        // The board stayed on the day we were viewing, so its plan reads empty
-        // again while the destination chip picks up the exercise.
+        // The board stayed on the day we were viewing: the card is gone from
+        // it, and the chips' counts show where it went.
+        XCTAssertTrue(card.waitForNonExistence(timeout: 5), "The moved card leaves the day we stayed on")
         XCTAssertTrue(
-            app.staticTexts["No exercises planned.\nTap + to add from the library."]
-                .waitForExistence(timeout: 5),
-            "The current day's plan should be empty again, meaning the board stayed put"
-        )
-        XCTAssertFalse(
-            app.staticTexts["Barbell Bench Press"].exists,
-            "The moved card should not be visible on the day we stayed on"
+            app.buttons["strength.dayChip.\(todayIndex)"].staticTexts["\(todayStrengthCount)"].exists,
+            "Today's chip is back to its seeded count"
         )
         XCTAssertTrue(
             destinationChip.staticTexts["1"].exists,
             "The destination day's chip count should reflect the moved exercise"
+        )
+    }
+
+    /// Duplicating onto another day's chip keeps the card here and adds a
+    /// copy there.
+    @MainActor
+    func testDuplicatingToAnotherDayKeepsTheCard() {
+        let app = launchOnStrengthTab()
+        addLift("Barbell Bench Press", in: app)
+        let card = app.staticTexts["Barbell Bench Press"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+
+        let todayIndex = Calendar.current.component(.weekday, from: Date()) - 1
+        let destinationChip = app.buttons["strength.dayChip.\((todayIndex + 3) % 7)"]
+        drag(card, to: destinationChip)
+        let duplicate = app.buttons["dayDrop.duplicate"].firstMatch
+        XCTAssertTrue(duplicate.waitForExistence(timeout: 5))
+        duplicate.tap()
+
+        XCTAssertTrue(destinationChip.staticTexts["1"].waitForExistence(timeout: 5), "the copy lands on that day")
+        XCTAssertTrue(card.exists, "the card stays where it was")
+    }
+
+    /// Dragging a planned card into Offloaded offloads it at once, with no
+    /// confirmation; its menu no longer offers to.
+    @MainActor
+    func testDraggingIntoOffloadedOffloadsWithoutAsking() {
+        let app = launchOnStrengthTab()
+        addLift("Barbell Bench Press", in: app)
+        let card = app.staticTexts["Barbell Bench Press"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+
+        card.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Record"].waitForExistence(timeout: 5), "the menu opens")
+        XCTAssertFalse(app.buttons["Offload"].exists, "offloading is a drag, not a menu item")
+        XCTAssertFalse(app.buttons["Move to Day"].exists, "moving is a drag onto a day chip")
+        XCTAssertFalse(app.buttons["Duplicate to Day"].exists, "duplicating is a drag onto a day chip")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.84)).tap()
+        sleep(1)
+
+        let todayChip = app.buttons["strength.dayChip.\(Calendar.current.component(.weekday, from: Date()) - 1)"]
+        XCTAssertTrue(todayChip.staticTexts["\(todayStrengthCount + 1)"].exists, "bench joined today's plan")
+        drag(card, to: app.staticTexts["Offloaded"].firstMatch)
+        XCTAssertTrue(
+            todayChip.staticTexts["\(todayStrengthCount)"].waitForExistence(timeout: 5),
+            "the card left today's plan"
+        )
+        XCTAssertTrue(card.exists, "it waits in Offloaded")
+        XCTAssertFalse(app.buttons["dayDrop.move"].exists, "offloading never asks")
+    }
+
+    /// Drags one element onto another: a short press lifts the card (a
+    /// long one opens its menu instead), and the hold lets the drop land.
+    @MainActor
+    private func drag(_ element: XCUIElement, to destination: XCUIElement) {
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+            forDuration: 0.6,
+            thenDragTo: destination.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)),
+            withVelocity: .fast,
+            thenHoldForDuration: 0.5
         )
     }
 

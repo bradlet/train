@@ -46,6 +46,12 @@ struct StrengthTrainingView: View {
     /// A card dropped onto a lone card after holding there: asks before
     /// making the two a superset.
     @State private var pendingSuperset: PendingSuperset?
+    /// A card dropped on another day's chip, waiting for Move or Duplicate.
+    @State private var pendingDayDrop: PendingDayDrop?
+    /// The drag across the board, for the drop hints.
+    @State private var drag = BoardDrag()
+    /// The day chip a drag is over.
+    @State private var hoveredChip: Int?
 
     /// The day column currently shown (Sunday=0 ... Saturday=6).
     @State private var selectedDay: Int = Date().weekdayIndex
@@ -123,6 +129,7 @@ struct StrengthTrainingView: View {
                         dayIndex: dayIndex,
                         allExercises: allExercises,
                         latestRecords: latestRecords,
+                        drag: drag,
                         weekRecords: weekRecords,
                         assignments: assignments,
                         metrics: metrics,
@@ -137,7 +144,6 @@ struct StrengthTrainingView: View {
                         onHistory: { slot in
                             historyRoute = slot.groupID.map(StrengthProgressRoute.group) ?? .lift(slot.liftKey)
                         },
-                        onDuplicate: { slot, day in copy([slot], toDay: day) },
                         onReplace: { replacingCard = $0 },
                         onCopyDay: { day in
                             copy(StrengthBoardPlanner.lane(allExercises, day: dayIndex, offloaded: false), toDay: day)
@@ -173,9 +179,6 @@ struct StrengthTrainingView: View {
                         onDrop: { id, offloaded, target in
                             handleDrop(id: id, day: dayIndex, offloaded: offloaded, target: target)
                         },
-                        onMoveToDay: { exercise, day in
-                            moveToDay(exercise, day: day)
-                        },
                         onDelete: { exercise in
                             withAnimation { modelContext.delete(exercise) }
                         }
@@ -185,6 +188,12 @@ struct StrengthTrainingView: View {
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
         }
+        // Between the lane and the chips a drag crosses no drop target, so
+        // the board itself keeps the drag (and its hints) on. It takes no drop.
+        .dropDestination(for: StrengthExerciseDragItem.self) { _, _ in
+            drag.end()
+            return false
+        } isTargeted: { drag.note(targeted: $0) }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -220,6 +229,11 @@ struct StrengthTrainingView: View {
                 .accessibilityIdentifier("strength.moreMenu")
             }
         }
+        .modifier(DayDropDialog(pending: $pendingDayDrop, allExercises: allExercises, onMove: { pending in
+            handleDrop(id: pending.card.id, day: pending.day, offloaded: false, target: nil)
+        }, onDuplicate: { pending in
+            copy([pending.card], toDay: pending.day)
+        }))
         .modifier(SupersetDropDialog(pending: $pendingSuperset, allExercises: allExercises, onJustMove: { pending in
             handleDrop(id: pending.card.id, day: pending.day, offloaded: pending.target.isOffloaded, target: pending.target)
         }))
@@ -391,8 +405,8 @@ struct StrengthTrainingView: View {
     // MARK: - Day Strip
 
     /// Tappable Sun-Sat chips above the board. Each chip is also a drop
-    /// target, so a card can be dragged onto a chip to move it to that day,
-    /// and shows that day's cardio (⚡ key, • easy) so strength is planned
+    /// target: a card dragged onto another day's chip asks Move or
+    /// Duplicate (`StrengthDayDrop`). Each chip shows that day's cardio (⚡ key, • easy) so strength is planned
     /// around the runs (#25).
     private func dayStrip(cardio: [CardioDayClass], waiting: [StrengthExercise]) -> some View {
         let waitingDays = Set(waiting.map(\.weekdayIndex))
@@ -451,6 +465,12 @@ struct StrengthTrainingView: View {
             .foregroundStyle(isSelected ? .white : .primary)
         }
         .buttonStyle(.plain)
+        // While a card is dragged, every other day's chip invites the drop.
+        .overlay {
+            if let card = drag.dragged(in: allExercises), card.weekdayIndex != dayIndex {
+                DayChipDropHint(isTargeted: hoveredChip == dayIndex)
+            }
+        }
         .accessibilityIdentifier("strength.dayChip.\(dayIndex)")
         .accessibilityValue([
             cardio == .key ? "Key workout day" : cardio == .easy ? "Easy cardio" : "",
@@ -468,13 +488,27 @@ struct StrengthTrainingView: View {
                 )
             }
         }
-        // Dragging a card onto a chip moves it to the end of that day's plan.
-        // The board deliberately stays on the day the user is viewing — the
-        // chip's count updating is the confirmation that the move landed.
+        // Dropping a card on another day's chip asks Move or Duplicate; on
+        // its own day's chip it just moves to the end of the plan. Either
+        // way the board deliberately stays on the day the user is viewing:
+        // the chip's count updating confirms the change landed.
         .dropDestination(for: StrengthExerciseDragItem.self) { items, _ in
-            guard let item = items.first else { return false }
-            handleDrop(id: item.exerciseID, day: dayIndex, offloaded: false, target: nil)
+            drag.end()
+            hoveredChip = nil
+            guard let item = items.first, let card = allExercises.first(where: { $0.id == item.exerciseID }) else { return false }
+            if StrengthDayDrop.asks(card, toDay: dayIndex) {
+                pendingDayDrop = PendingDayDrop(card: card, day: dayIndex)
+            } else {
+                handleDrop(id: card.id, day: dayIndex, offloaded: false, target: nil)
+            }
             return true
+        } isTargeted: { targeted in
+            drag.note(targeted: targeted)
+            if targeted {
+                withAnimation(.snappy) { hoveredChip = dayIndex }
+            } else if hoveredChip == dayIndex {
+                withAnimation(.snappy) { hoveredChip = nil }
+            }
         }
     }
 
@@ -624,16 +658,6 @@ struct StrengthTrainingView: View {
         }
     }
 
-    /// Context-menu move: appends the exercise to the target day's active plan.
-    /// Like a drag onto a day chip, this leaves the board on the current day
-    /// rather than following the exercise.
-    private func moveToDay(_ exercise: StrengthExercise, day: Int) {
-        withAnimation {
-            let partners = Superset.partners(of: exercise, in: allExercises)
-            Superset.move(exercise, toDay: day, offloaded: false, before: nil, in: allExercises)
-            for card in [exercise] + partners { PlanPhaseBoard.settle(card, planWeek: phaseWeek) }
-        }
-    }
 }
 
 /// "Build starts: 2 lifts are ready to add", with Add All and, when some
@@ -730,6 +754,41 @@ private struct SupersetDropDialog: ViewModifier {
             Button("Cancel", role: .cancel) {}
         } message: { pending in
             Text("\(pending.card.name) and \(pending.target.name), done back to back.")
+        }
+    }
+}
+
+/// A card dropped on another day's chip, waiting for Move or Duplicate.
+private struct PendingDayDrop {
+    let card: StrengthExercise
+    let day: Int
+}
+
+/// Asks whether a card dropped on another day's chip moves there or is
+/// duplicated there (`StrengthDayDrop`).
+private struct DayDropDialog: ViewModifier {
+    @Binding var pending: PendingDayDrop?
+    let allExercises: [StrengthExercise]
+    let onMove: (PendingDayDrop) -> Void
+    let onDuplicate: (PendingDayDrop) -> Void
+
+    func body(content: Content) -> some View {
+        let dayName = pending.map { Calendar.current.weekdaySymbols[$0.day] } ?? ""
+        content.confirmationDialog(
+            pending.map { StrengthDayDrop.title($0.card, dayName: dayName) } ?? "",
+            isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
+            titleVisibility: .visible,
+            presenting: pending
+        ) { pending in
+            Button("Move to \(dayName)") { onMove(pending) }
+                .accessibilityIdentifier("dayDrop.move")
+            if StrengthDayDrop.canDuplicate(pending.card, toDay: pending.day, in: allExercises) {
+                Button("Duplicate to \(dayName)") { onDuplicate(pending) }
+                    .accessibilityIdentifier("dayDrop.duplicate")
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { pending in
+            Text(StrengthDayDrop.message(pending.card, toDay: pending.day, dayName: dayName, in: allExercises))
         }
     }
 }
