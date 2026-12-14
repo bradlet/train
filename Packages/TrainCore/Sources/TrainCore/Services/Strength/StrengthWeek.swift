@@ -68,18 +68,21 @@ public enum StrengthWeek {
     ///   - records: All strength records.
     ///   - now: The current moment.
     ///   - firstWeekday: Calendar weekday convention (1=Sunday ... 7=Saturday).
+    ///   - week: This week's placements: a skipped card isn't owed, and
+    ///     a moved one is owed from its new day.
     public static func carryover(
         _ slots: [StrengthExercise],
         records: [StrengthRecord],
         now: Date,
-        firstWeekday: Int
+        firstWeekday: Int,
+        week: StrengthBoardWeek = .template
     ) -> [StrengthExercise] {
         let today = now.startOfDay
         let done = recordsBySlot(records, now: now, firstWeekday: firstWeekday)
         var missed: [(slot: StrengthExercise, date: Date)] = []
         // An optional card (#44) is never "still to do".
-        for slot in slots where !slot.isOffloaded && !slot.isOptional && done[slot.id] == nil {
-            let laneDate = date(ofLane: slot.weekdayIndex, now: now, firstWeekday: firstWeekday)
+        for slot in slots where !week.isOffloaded(slot) && !slot.isOptional && done[slot.id] == nil {
+            let laneDate = date(ofLane: week.day(of: slot), now: now, firstWeekday: firstWeekday)
             if laneDate < today { missed.append((slot, laneDate)) }
         }
         missed.sort { lhs, rhs in

@@ -30,8 +30,10 @@ struct SchemaPinTests {
         "StrengthLift": ["countsTowardTraining", "createdAt", "defaultMeasurementRaw", "libraryExerciseID", "liftKey", "muscleGroupRaw", "name", "primaryMetricRaw"],
         "StrengthRecord": ["date", "externalID", "id", "importBatchID", "isLight", "liftKey", "measurementRaw", "metricRaw", "notes", "planID", "planWeekIndex", "sets", "slotID", "value"],
         "StrengthTargetChange": ["date", "id", "liftKey", "metricRaw", "slotID", "value"],
+        "StrengthWeekOverride": ["cardID", "id", "skipped", "weekStart", "weekdayIndex"],
         "TrainingPlan": ["appliedAt", "appliedSpecData", "disciplinesRaw", "id", "joinedWeek", "lengthWeeks", "mileageNudgeSnoozedUntil", "name", "parentPlanID", "presetID", "raceDate", "rotation", "shiftsData", "specData", "startDate", "statusRaw"],
         "UserLibraryExercise": ["createdAt", "details", "difficulty", "equipment", "id", "muscleGroupRaw", "name", "primaryMetricRaw", "secondaryMuscleGroupsData"],
+        "WeekAdjustment": ["createdAt", "id", "isReverted", "snapshotData", "weekStart"],
         "UserMovementGroup": ["blockAnchor", "blockWeeks", "createdAt", "groupID", "heldBlockIndex", "heldLiftKey", "isTombstone", "membersData", "name", "patternRaw", "pausedLiftKeysData", "rotationModeRaw"],
     ]
 

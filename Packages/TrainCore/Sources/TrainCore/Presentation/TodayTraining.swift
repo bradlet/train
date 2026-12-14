@@ -43,9 +43,11 @@ public enum TodayTraining {
     /// - Parameters:
     ///   - all: Every strength exercise.
     ///   - day: Any timestamp inside the day of interest.
+    ///   - week: This week's placements; a card moved here this week
+    ///     is today's work, one skipped or moved away isn't.
     /// - Returns: The day's active lane, ordered by `sortOrder`.
-    public static func strength(_ all: [StrengthExercise], on day: Date) -> [StrengthExercise] {
-        StrengthBoardPlanner.lane(all, day: day.weekdayIndex, offloaded: false)
+    public static func strength(_ all: [StrengthExercise], on day: Date, week: StrengthBoardWeek = .template) -> [StrengthExercise] {
+        week.lane(all, day: day.weekdayIndex, offloaded: false)
     }
 
     /// Whether the day has nothing scheduled or recorded at all, and no

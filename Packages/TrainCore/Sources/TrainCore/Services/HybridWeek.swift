@@ -113,7 +113,8 @@ public enum HybridWeek {
         records: [StrengthRecord],
         groups: [String: MovementGroup],
         now: Date,
-        firstWeekday: Int
+        firstWeekday: Int,
+        boardWeek: StrengthBoardWeek = .template
     ) -> [HybridDay] {
         let week = StrengthWeek.interval(containing: now, firstWeekday: firstWeekday)
         let inWeek = cardio.filter { $0.date >= week.start && $0.date < week.end }
@@ -123,7 +124,7 @@ public enum HybridWeek {
             let date = Calendar.current.date(byAdding: .day, value: offset, to: week.start) ?? week.start
             let weekday = date.weekdayIndex
             let sessions = inWeek.filter { Calendar.current.isDate($0.date, inSameDayAs: date) }
-            let lane = StrengthBoardPlanner.lane(cards, day: weekday, offloaded: false)
+            let lane = boardWeek.lane(cards, day: weekday, offloaded: false)
             return HybridDay(
                 weekday: weekday,
                 date: date,
