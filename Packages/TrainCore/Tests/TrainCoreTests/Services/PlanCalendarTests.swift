@@ -35,6 +35,37 @@ struct PlanCalendarTests {
         #expect(calendar.weekIndex(containing: day(20)) == nil)
     }
 
+    @Test func weeksBeforeTheJoinedWeekCountAsBefore() {
+        let calendar = PlanCalendar(startDate: monday, lengthWeeks: 6, firstWeek: 3)
+        #expect(calendar.position(of: day(0)) == .before, "a skipped week is never a plan week")
+        #expect(calendar.position(of: day(20)) == .before)
+        #expect(calendar.position(of: day(21)) == .week(3))
+        #expect(calendar.position(of: day(35)) == .week(5))
+        #expect(calendar.position(of: day(42)) == .after)
+        #expect(calendar.weekIndex(containing: day(10)) == nil)
+    }
+
+    @Test func lastWeekReachedNeverFallsBeforeTheJoinedWeek() {
+        let calendar = PlanCalendar(startDate: monday, lengthWeeks: 6, firstWeek: 3)
+        #expect(calendar.lastWeekReached(now: day(10)) == nil, "the athlete hasn't started yet")
+        #expect(calendar.lastWeekReached(now: day(22)) == 3)
+        #expect(calendar.lastWeekReached(now: day(100)) == 5)
+    }
+
+    @Test func aNudgeKeepsTheJoinedWeek() {
+        let calendar = PlanCalendar(startDate: monday, lengthWeeks: 6, firstWeek: 2).shifted(fromWeek: 2, byDays: 7)
+        #expect(calendar.firstWeek == 2)
+        #expect(calendar.position(of: day(16)) == .before)
+        #expect(calendar.position(of: day(21)) == .week(2))
+    }
+
+    @Test func aTrainingPlansCalendarStartsAtItsJoinedWeek() {
+        let plan = TrainingPlan(name: "Base", presetID: "p", startDate: monday, lengthWeeks: 6, disciplines: [.cardio])
+        plan.joinedWeek = 2
+        #expect(plan.calendar.firstWeek == 2)
+        #expect(plan.calendar.position(of: day(7)) == .before)
+    }
+
     @Test func aNudgeMovesLaterWeeksAndOpensAGap() {
         let calendar = PlanCalendar(startDate: monday, lengthWeeks: 4).shifted(fromWeek: 2, byDays: 7)
         #expect(calendar.weekStart(1) == day(7), "earlier weeks stay")

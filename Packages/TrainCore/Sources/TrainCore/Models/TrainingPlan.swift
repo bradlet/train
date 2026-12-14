@@ -102,7 +102,7 @@ public final class TrainingPlan {
 
     /// The pure calendar for this plan's weeks.
     public var calendar: PlanCalendar {
-        PlanCalendar(startDate: startDate, lengthWeeks: lengthWeeks, shifts: shifts)
+        PlanCalendar(startDate: startDate, lengthWeeks: lengthWeeks, shifts: shifts, firstWeek: joinedWeek)
     }
 
     /// Creates a plan.

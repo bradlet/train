@@ -31,12 +31,16 @@ public struct PlanCalendar: Equatable {
     public let lengthWeeks: Int
     /// Plan-wide nudges, oldest first.
     public let shifts: [PlanShift]
+    /// The week the athlete joined at (`TrainingPlan.joinedWeek`): dates
+    /// before it count as before the plan, never as a skipped week (#40).
+    public let firstWeek: Int
 
     /// Creates a calendar; `startDate` is normalised to the start of its day.
-    public init(startDate: Date, lengthWeeks: Int, shifts: [PlanShift] = []) {
+    public init(startDate: Date, lengthWeeks: Int, shifts: [PlanShift] = [], firstWeek: Int = 0) {
         self.startDate = startDate.startOfDay
         self.lengthWeeks = lengthWeeks
         self.shifts = shifts
+        self.firstWeek = max(0, firstWeek)
     }
 
     /// Upper bound on weeks searched for a plan that repeats forever (~10 years).
@@ -68,9 +72,9 @@ public struct PlanCalendar: Equatable {
     /// The plan week containing `date`, or where it falls outside the weeks.
     public func position(of date: Date) -> PlanWeekPosition {
         let day = date.startOfDay
-        guard day >= weekStart(0) else { return .before }
+        guard day >= weekStart(firstWeek) else { return .before }
         let limit = isSteady ? Self.steadySearchLimit : lengthWeeks
-        var week = 0
+        var week = firstWeek
         while week + 1 < limit, weekStart(week + 1) <= day {
             week += 1
         }
@@ -80,10 +84,11 @@ public struct PlanCalendar: Equatable {
 
     /// The latest plan week that has started by `date` (the current week,
     /// the week before a gap, or the last week once the plan is over), or
-    /// `nil` before the plan starts.
+    /// `nil` before the plan starts (its joined week).
     public func lastWeekReached(now date: Date) -> Int? {
         let limit = isSteady ? Self.steadySearchLimit : lengthWeeks
-        return (0..<max(1, limit)).last { weekStart($0) <= date.startOfDay }
+        guard firstWeek < max(1, limit) else { return nil }
+        return (firstWeek..<max(1, limit)).last { weekStart($0) <= date.startOfDay }
     }
 
     /// The plan week containing `date`, or `nil` outside the plan's weeks.
@@ -136,7 +141,8 @@ public struct PlanCalendar: Equatable {
     /// A copy with one more nudge.
     public func shifted(fromWeek: Int, byDays days: Int, replayWeek: Int? = nil) -> PlanCalendar {
         PlanCalendar(startDate: startDate, lengthWeeks: lengthWeeks,
-                     shifts: shifts + [PlanShift(fromWeek: fromWeek, days: days, replayWeek: replayWeek)])
+                     shifts: shifts + [PlanShift(fromWeek: fromWeek, days: days, replayWeek: replayWeek)],
+                     firstWeek: firstWeek)
     }
 
     /// The last day of the plan (inclusive), or `nil` for a steady plan.

@@ -74,8 +74,8 @@ public struct PlanHeaderState: Equatable {
             }
         case .before:
             currentWeek = nil
-            nudgeFromWeek = 0
-            detail = "Starts \(Self.dayFormatter.string(from: calendar.weekStart(0)))"
+            nudgeFromWeek = calendar.firstWeek
+            detail = "Starts \(Self.dayFormatter.string(from: calendar.weekStart(calendar.firstWeek)))"
         case .gap:
             currentWeek = nil
             nudgeFromWeek = next
@@ -585,7 +585,7 @@ public enum PlanTransitions {
     /// 0 before it starts).
     public static func freezeCards(of plan: TrainingPlan, now: Date, useMetricUnits: Bool, in context: ModelContext) {
         guard let preset = plan.preset, preset.strength != nil else { return }
-        freeze(cards(of: plan, in: context), preset: preset, planID: plan.id, atWeek: plan.calendar.lastWeekReached(now: now) ?? 0,
+        freeze(cards(of: plan, in: context), preset: preset, planID: plan.id, atWeek: plan.calendar.lastWeekReached(now: now) ?? plan.joinedWeek,
                lengthWeeks: plan.lengthWeeks, metric: { metric(for: $0, in: context) }, useMetricUnits: useMetricUnits, in: context)
     }
 

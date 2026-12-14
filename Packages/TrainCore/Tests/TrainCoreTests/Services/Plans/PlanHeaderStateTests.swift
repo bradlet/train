@@ -36,6 +36,18 @@ struct PlanHeaderStateTests {
         #expect(after.detail == "Finished · choose what’s next" && after.offersWhatNext && !after.canNudgeEarlier)
     }
 
+    @Test func beforeAPlanJoinedLaterItStartsAtTheJoinedWeek() {
+        let joined = PlanCalendar(startDate: PlanFixtures.monday, lengthWeeks: 3, firstWeek: 1)
+        let before = PlanHeaderState(name: "P", preset: PlanFixtures.race, calendar: joined, now: PlanFixtures.day(3))
+        #expect(before.position == .before && before.currentWeek == nil)
+        #expect(before.nudgeFromWeek == 1)
+        let joinDay = PlanCalendar(startDate: PlanFixtures.day(7), lengthWeeks: 2)
+        let expected = PlanHeaderState(name: "P", preset: PlanFixtures.race, calendar: joinDay, now: PlanFixtures.day(3)).detail
+        #expect(before.detail == expected, "starts on the joined week's first day")
+        let inside = PlanHeaderState(name: "P", preset: PlanFixtures.race, calendar: joined, now: PlanFixtures.day(9))
+        #expect(inside.detail == "Week 2 of 3 · Build · Light week", "weeks keep their own numbers")
+    }
+
     @Test func steadyPlansHaveNoTimelineOrEnd() {
         let steady = PlanHeaderState(name: "Base", preset: PlanFixtures.hybrid, calendar: PlanCalendar(startDate: PlanFixtures.monday, lengthWeeks: 0), now: PlanFixtures.day(40))
         #expect(steady.detail == "Steady plan" && steady.segments.isEmpty && !steady.offersWhatNext)

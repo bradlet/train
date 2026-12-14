@@ -93,9 +93,9 @@ public enum PlanEdits {
     }
 
     /// The plan week one-week changes count from: this week (the first
-    /// week before the plan starts).
+    /// week the athlete joins at before the plan starts).
     static func currentWeek(of plan: TrainingPlan, now: Date) -> Int {
-        plan.calendar.lastWeekReached(now: now) ?? 0
+        plan.calendar.lastWeekReached(now: now) ?? plan.joinedWeek
     }
 
     /// One-week changes for this week and later.
