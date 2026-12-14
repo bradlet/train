@@ -44,6 +44,8 @@ One ordered path through everything planned on 2026-11-24. Do one step at a time
 14c. ✅ **#34** Hybrid plans: shared phases, attaching a strength plan, placement rules as apply-time constraints. Doc: §7.
 14d. ✅ **#10** Research dump in `docs/research/` (endurance, strength, hybrid, with source links), then the initial presets for each persona, linted against the research's hallmarks. Each preset targets one level. Doc: §8, §10. Shipped 17 presets (7 endurance, 6 strength, 4 hybrid), all passing `PresetHallmarks`.
 
+14e. ✅ **This Week Only** (2026-12-14): one lever for a busy week. Moves, skips and edits of cardio sessions and strength cards are staged, reviewed by day with the date the week goes back to normal, then confirmed, with Undo and Restore. Card menus shrink while the lever is on. Doc: [DATA_MODEL](../DATA_MODEL.md#this-week-only), [TRAINING_PLANS](TRAINING_PLANS.md) §5.3. Follow-ups: add a session or lift for this week only, and this-week sets × reps for cards outside a plan.
+
 ### G. Connections
 This is an independent track. It can run in parallel with any step after step 4, because it needs the strength record format.
 

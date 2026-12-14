@@ -12,7 +12,7 @@ Train uses **SwiftData**, Apple's ORM framework built on top of Core Data. If yo
 
 ## Entity-Relationship Diagram
 
-The persisted `@Model` entities are `Exercise`, `StrengthExercise`, `StrengthLift`, `StrengthRecord`, `UserLibraryExercise`, `UserMovementGroup`, `FavoriteWorkout`, `ImportBatch`, `TrainingPlan`, `PlanWeekOverride`, and `AppConfiguration` (`ModelContainerFactory`'s schema). An aerobic recording does **not** get its own table: `Exercise.workout` is a `Workout` value struct JSON-encoded into a `Data?` column. Strength records do: each `StrengthRecord` is a row owned by a lift (via `liftKey`) rather than by a board card, so history survives removing a card (see [STRENGTH_TRAINING.md](STRENGTH_TRAINING.md)). An exercise with `workout == nil` is planned only; a non-nil `workout` means it was recorded.
+The persisted `@Model` entities are `Exercise`, `StrengthExercise`, `StrengthLift`, `StrengthRecord`, `UserLibraryExercise`, `UserMovementGroup`, `FavoriteWorkout`, `ImportBatch`, `TrainingPlan`, `PlanWeekOverride`, `StrengthWeekOverride`, `WeekAdjustment`, and `AppConfiguration` (`ModelContainerFactory`'s schema). An aerobic recording does **not** get its own table: `Exercise.workout` is a `Workout` value struct JSON-encoded into a `Data?` column. Strength records do: each `StrengthRecord` is a row owned by a lift (via `liftKey`) rather than by a board card, so history survives removing a card (see [STRENGTH_TRAINING.md](STRENGTH_TRAINING.md)). An exercise with `workout == nil` is planned only; a non-nil `workout` means it was recorded.
 
 ```mermaid
 erDiagram
@@ -25,6 +25,7 @@ erDiagram
     TrainingPlan |o..o{ Exercise : "planID (by id)"
     TrainingPlan |o..o{ StrengthExercise : "planID (by id)"
     TrainingPlan |o..o{ PlanWeekOverride : "planID (by id)"
+    StrengthExercise |o..o{ StrengthWeekOverride : "cardID (by id, one per week)"
 
     Exercise {
         UUID id
@@ -324,6 +325,29 @@ flowchart LR
 ## Training Plans
 
 An applied plan (#33, #34, #38) is a `TrainingPlan` row: the preset snapshot (`specData`), `startDate`, `lengthWeeks` (0 = steady), status, a `rotation`, an optional `parentPlanID` (a strength plan attached to a cardio plan), and its **shifts**. Cardio stays materialised: plan sessions are ordinary `Exercise` rows linked by `planID` + `planWeekIndex` + `planDayOffset`. Strength stays a computed template: plan cards are `StrengthExercise` rows with `planID` + `planItemID`, and each week's sets, reps and target are computed (`PlanWeekPrescription`). One-week strength edits are `PlanWeekOverride` rows. Records carry `planID` + `planWeekIndex`.
+
+## This Week Only
+
+The This Week Only lever stages changes for the current calendar week, and nothing is written until the athlete confirms the review. A confirmed batch is written by `WeekEditCommitter`:
+
+- **Cardio sessions** change in place, as a drag does. They keep their plan link, and a skipped session is removed.
+- **A strength card never changes.** Its move or skip is a `StrengthWeekOverride` row (`cardID`, `weekStart`, `weekdayIndex?`, `skipped`). The row matches only that week, so next week the card is back on its usual day without anything running at the rollover.
+- **A plan card's sets × reps and target** for the week go into its `PlanWeekOverride`. An override can add a skip but never remove one.
+- **Every batch is a `WeekAdjustment` row.** It records the week and a JSON snapshot of everything as it was before the batch. Undo and Restore put that back; a session recorded since is left alone.
+
+`StrengthBoardWeek` reads this week's overrides over the template. Everything that shows or counts this week's strength uses it: the board, Today, the hybrid week, "Still to do" and one-tap logging.
+
+```mermaid
+flowchart LR
+    Lever["Lever on<br/>(WeekEditSession)"] --> Draft["WeekEditDraft<br/>(this device)"]
+    Draft --> Review["WeekEditSummary<br/>diff + back-to-normal date"]
+    Review -->|Confirm| Commit["WeekEditCommitter"]
+    Commit --> Ex["Exercise rows<br/>(edited in place)"]
+    Commit --> SWO["StrengthWeekOverride<br/>(move / skip)"]
+    Commit --> PWO["PlanWeekOverride<br/>(plan sets × reps)"]
+    Commit --> Adj["WeekAdjustment<br/>(before snapshot)"]
+    SWO --> Board["StrengthBoardWeek<br/>this week's lanes"]
+```
 
 ```mermaid
 flowchart LR
