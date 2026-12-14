@@ -368,17 +368,24 @@ There is a cardio marathon and a hybrid marathon at every level:
 
 **A too-soon race joins mid-plan.** The athlete picks race day and the plan counts back from it. When the race is closer than the plan is long, the plan's first week is already past. The athlete then joins at the week the race date implies, and the weeks keep their numbers ("Week 11 of 18 · Peak"). Nothing is ever laid before today.
 
+**A start plan can start at a chosen week (#40).** A fixed start-anchored plan's page offers **Start at**, listing every week with what it asks for (`PlanStartWeek.options`, labelled by `PlanCopy.startWeekLabel`: phase, light, miles, long run, required lift sets after phase rules and the light-week cut). An athlete who is already partway fit, such as one moving between sibling plans, joins where the load matches theirs instead of at week 1. The chosen week N falls on the start date, so week 0 moves back N weeks (`PlanParameters.startWeek`). From there it is the race join: the weeks keep their numbers, the weeks before are skipped, and targets rebase. A start date in the future leaves today inside a skipped week, so `PlanCalendar.firstWeek` (`TrainingPlan.joinedWeek`) treats every date before the joined week as *before* the plan ("Starts Mon, Dec 21"), never as a plan week. Race and steady plans have no choice, and Run It Again starts from week 1.
+
 ```mermaid
 flowchart LR
     R[Race day] --> S["startDate = race week − (length − 1) weeks<br/>(PlanMaterializer.startDate)"]
+    C["Start date + chosen week N"] --> T["startDate = start week − N weeks"]
     S --> Q{"startDate before this week?"}
+    T --> P["firstWeek = N<br/>(PlanCalendar.firstWeek)"]
+    P --> Q2{"today inside week ≥ N?"}
+    Q2 -- yes --> J
+    Q2 -- no --> L
     Q -- no --> F["firstWeek = 0: the whole plan"]
     Q -- yes --> J["firstWeek = the week containing today<br/>(PlanMaterializer.firstWeek)"]
-    J --> L["Sessions from today on only<br/>(PlanLayout.earliestDate)"]
+    J --> L["Sessions from the join date on only<br/>(PlanLayout.joinDate)"]
     L --> A["Apply: TrainingPlan.joinedWeek = firstWeek"]
 ```
 
-- **The page says where you join** (`PlanJoin`, `PlanCopy.joinNote`): which week, how many weeks of which phases are skipped, and what the joined week asks for ("about 28 mi with a long run of 13 mi"). It's information, not a warning, and never in pressure colours. The preview pages from the join week.
+- **The page says where you join** (`PlanJoin`, `PlanCopy.joinNote`): which week, how many weeks of which phases are skipped, and what the joined week asks for ("about 28 mi with a long run of 13 mi"). A chosen start week reads "You'll start at week N of L…" (`PlanJoin.isRace` is false). It's information, not a warning, and never in pressure colours. The preview pages from the join week.
 - **Skipped weeks are never missed.** `MissedWeekDetector.check(firstWeek:)` ignores weeks before `joinedWeek`, and the header's phase timeline greys them out.
 - **The past is never replaced.** `ScheduleReplacement` starts its span at `PlanLayout.joinDate`.
 - **Strength starts on the athlete's own last value.** `PlanApplier.seedTargets` rebases each card's week-0 target so the joined week asks for the last value (`StrengthPlanWeek.baseTarget`, the same rule Replace Lift uses). Attaching strength to a running cardio plan joins at that plan's current week in the same way.
