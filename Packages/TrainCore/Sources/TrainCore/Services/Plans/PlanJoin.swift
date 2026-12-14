@@ -4,7 +4,8 @@
 //
 //  What joining a plan mid-way means, for the plan page's note. When a race
 //  is closer than its plan is long, the athlete joins at the week the race
-//  date implies and the weeks before are skipped (`PlanLayout.firstWeek`).
+//  date implies; a start-anchored plan joins at the week the athlete chose
+//  (#40). Either way the weeks before are skipped (`PlanLayout.firstWeek`).
 //  Pure; the copy lives in `PlanCopy.joinNote`.
 //
 
@@ -26,6 +27,8 @@ public struct PlanJoin: Equatable {
     public let joinedWeekMinutes: Double
     /// The joined week's longest long run, in miles, if it has one.
     public let joinedLongRunMiles: Double?
+    /// Whether a race date set the join (else the athlete chose the week).
+    public let isRace: Bool
 
     /// How many weeks are skipped.
     public var skippedWeeks: Int { firstWeek }
@@ -42,8 +45,10 @@ public struct PlanJoin: Equatable {
         joinedPhase: PlanPhaseName?,
         joinedWeekMiles: Double,
         joinedWeekMinutes: Double,
-        joinedLongRunMiles: Double?
+        joinedLongRunMiles: Double?,
+        isRace: Bool = true
     ) {
+        self.isRace = isRace
         self.firstWeek = firstWeek
         self.lengthWeeks = lengthWeeks
         self.skippedPhases = skippedPhases
@@ -75,7 +80,8 @@ public struct PlanJoin: Equatable {
             joinedPhase: preset.phase(forWeek: week)?.name,
             joinedWeekMiles: preset.cardioMiles(forWeek: week),
             joinedWeekMinutes: preset.cardioMinutes(forWeek: week),
-            joinedLongRunMiles: longRun.map { $0 * preset.milesPerUnit }
+            joinedLongRunMiles: longRun.map { $0 * preset.milesPerUnit },
+            isRace: preset.anchor == .race
         )
     }
 }

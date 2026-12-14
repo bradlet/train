@@ -82,6 +82,22 @@ struct PlanStartWeekTests {
         #expect(steady.firstWeek == 0 && steady.startDate == PlanFixtures.monday)
     }
 
+    // MARK: Join note
+
+    @Test func theJoinNoteSaysWhereYouStart() throws {
+        let join = try #require(PlanJoin.make(preset: preset, layout: layout(start: PlanFixtures.day(14), week: 3, now: PlanFixtures.day(2))))
+        #expect(!join.isRace)
+        #expect(join.firstWeek == 3 && join.skippedPhases == [.base])
+        #expect(PlanCopy.joinNote(join, metric: false)
+                == "You'll start at week 4 of 6 (Build), skipping 3 weeks of base. That week asks for about 18 mi with a long run of 11 mi.")
+        let timed = PlanJoin(firstWeek: 1, lengthWeeks: 2, skippedPhases: [.base], joinedPhase: nil,
+                             joinedWeekMiles: 0, joinedWeekMinutes: 90, joinedLongRunMiles: nil, isRace: false)
+        #expect(PlanCopy.joinNote(timed, metric: false)
+                == "You'll start at week 2 of 2, skipping 1 week of base. That week asks for about 90 minutes.")
+        #expect(PlanJoin.make(preset: preset, layout: layout(start: PlanFixtures.day(14), week: 0, now: PlanFixtures.day(2))) == nil,
+                "week 1 is no join")
+    }
+
     // MARK: Apply
 
     private func applied(week: Int, start: Date = PlanFixtures.day(14), now: Date = PlanFixtures.day(2)) throws -> (ModelContext, TrainingPlan) {

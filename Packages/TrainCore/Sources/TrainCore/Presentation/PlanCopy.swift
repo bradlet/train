@@ -74,6 +74,9 @@ public enum PlanCopy {
     /// e.g. "With 11 weeks to go, you'll join at week 8 of 18 (Build),
     /// skipping 7 weeks of base and build. That week asks for about 28 mi
     /// with a long run of 13 mi, so it's worth being close to that already."
+    /// A chosen start week (#40) reads "You'll start at week 5 of 12
+    /// (Build), skipping 4 weeks of base. That week asks for about 28 mi
+    /// with a long run of 10 mi." (the athlete picked it to match).
     /// - Parameters:
     ///   - join: The join.
     ///   - metric: Whether to show kilometres.
@@ -81,8 +84,11 @@ public enum PlanCopy {
         let phase = join.joinedPhase.map { " (\($0.displayName))" } ?? ""
         let skippedPhases = join.skippedPhases.map(\.rawValue)
         let what = skippedPhases.isEmpty ? "" : " of " + listed(skippedPhases)
-        var note = "With \(weeks(join.weeksLeft)) to go, you'll join at week \(join.firstWeek + 1) of \(join.lengthWeeks)\(phase), "
-            + "skipping \(weeks(join.skippedWeeks))\(what)."
+        var note = join.isRace
+            ? "With \(weeks(join.weeksLeft)) to go, you'll join at week \(join.firstWeek + 1) of \(join.lengthWeeks)\(phase), "
+            : "You'll start at week \(join.firstWeek + 1) of \(join.lengthWeeks)\(phase), "
+        note += "skipping \(weeks(join.skippedWeeks))\(what)."
+        let close = join.isRace ? ", so it's worth being close to that already." : "."
         if join.joinedWeekMiles > 0 {
             let unit = metric ? "km" : "mi"
             let scale = metric ? 1.609344 : 1
@@ -90,9 +96,9 @@ public enum PlanCopy {
             if let long = join.joinedLongRunMiles {
                 note += " with a long run of \(Int((long * scale).rounded())) \(unit)"
             }
-            note += ", so it's worth being close to that already."
+            note += close
         } else if join.joinedWeekMinutes > 0 {
-            note += " That week asks for about \(Int(join.joinedWeekMinutes.rounded())) minutes, so it's worth being close to that already."
+            note += " That week asks for about \(Int(join.joinedWeekMinutes.rounded())) minutes" + close
         }
         return note
     }
