@@ -40,7 +40,6 @@ struct SupersetTests {
         #expect(bench.supersetGroup != nil && bench.supersetGroup == row.supersetGroup)
         Superset.pair(curl, with: row, in: all)
         #expect(Superset.labels(in: StrengthBoardPlanner.lane(all, day: 1, offloaded: false)).values.sorted() == ["A1", "A2", "A3"], "a circuit")
-        #expect(Superset.candidates(for: bench, in: all).isEmpty)
     }
 
     @Test func unpairingALastPartnerDissolvesTheSuperset() {

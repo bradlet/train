@@ -59,12 +59,6 @@ public enum Superset {
             .filter { $0.id != card.id && $0.supersetGroup == key }
     }
 
-    /// Cards a card can be paired with: the rest of its lane outside its superset.
-    public static func candidates(for card: StrengthExercise, in all: [StrengthExercise]) -> [StrengthExercise] {
-        StrengthBoardPlanner.lane(all, day: card.weekdayIndex, offloaded: card.isOffloaded)
-            .filter { $0.id != card.id && ($0.supersetGroup == nil || $0.supersetGroup != card.supersetGroup) }
-    }
-
     // MARK: Changing
 
     /// Pairs `card` with `partner` (same lane): `card` joins the partner's
