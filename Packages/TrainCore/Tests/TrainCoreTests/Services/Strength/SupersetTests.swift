@@ -97,6 +97,27 @@ struct SupersetTests {
         #expect(bench.supersetGroup == "A" && row.supersetGroup == nil)
     }
 
+    @Test func droppingOntoALoneCardMakesASupersetBelowIt() {
+        let bench = card("Bench", order: 0), curl = card("Curl", order: 1), row = card("Row", order: 2)
+        let all = [bench, curl, row]
+        #expect(Superset.canPairByDrop(row, onto: bench, in: all))
+        Superset.pairByDrop(row, onto: bench, in: all)
+        #expect(names(all) == ["Bench", "Row", "Curl"])
+        #expect(Superset.isLinked(bench, row, in: StrengthBoardPlanner.lane(all, day: 1, offloaded: false)))
+        #expect(!Superset.canPairByDrop(curl, onto: bench, in: all), "not onto a card already in a superset")
+        #expect(!Superset.canPairByDrop(bench, onto: bench, in: all))
+    }
+
+    @Test func droppingFromAnotherDayLeavesTheOldSuperset() {
+        let squat = card("Squat", day: 3, order: 0, key: "A"), ham = card("Ham Curl", day: 3, order: 1, key: "A")
+        let bench = card("Bench", order: 0, key: "A")
+        let all = [squat, ham, bench]
+        Superset.pairByDrop(ham, onto: bench, in: all)
+        #expect(names(all) == ["Bench", "Ham Curl"])
+        #expect(squat.supersetGroup == nil, "its old partner, left alone, leaves too")
+        #expect(bench.supersetGroup == ham.supersetGroup && bench.supersetGroup != nil)
+    }
+
     @Test func aSupersetMovesTogetherToAnotherDay() {
         let bench = card("Bench", order: 0, key: "A"), row = card("Row", order: 1, key: "A"), curl = card("Curl", order: 2)
         let squat = card("Squat", day: 3, order: 0, key: "A"), ham = card("Ham Curl", day: 3, order: 1, key: "A")

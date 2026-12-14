@@ -134,6 +134,28 @@ public enum Superset {
         dissolveIfLone(fresh, in: lane)
     }
 
+    /// Whether a card dragged and held over `target` can make a superset
+    /// with it: a different card, onto one that isn't in a superset yet.
+    public static func canPairByDrop(_ card: StrengthExercise, onto target: StrengthExercise,
+                                     in all: [StrengthExercise]) -> Bool {
+        card.id != target.id && partners(of: target, in: all).isEmpty
+    }
+
+    /// Makes a superset of a card dropped onto `target` (held over it on
+    /// the board): the card leaves any superset it was in, moves into the
+    /// target's lane and pairs with it, right below it.
+    public static func pairByDrop(_ card: StrengthExercise, onto target: StrengthExercise, in all: [StrengthExercise]) {
+        guard canPairByDrop(card, onto: target, in: all) else { return }
+        unpair(card, in: all)
+        if card.weekdayIndex != target.weekdayIndex || card.isOffloaded != target.isOffloaded {
+            StrengthBoardPlanner.move(card, toDay: target.weekdayIndex, offloaded: target.isOffloaded, before: nil, in: all)
+            // A leftover key from the old lane would clash here.
+            card.supersetGroup = nil
+        }
+        target.supersetGroup = nil
+        pair(card, with: target, in: all)
+    }
+
     /// The result of a move on the board.
     public enum MoveOutcome: Equatable {
         /// The card (and its partners, if any) moved.
