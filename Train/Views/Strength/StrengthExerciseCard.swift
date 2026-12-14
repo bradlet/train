@@ -234,34 +234,16 @@ struct StrengthExerciseCard: View {
         // The payload is built only when a drag starts, so it reports it.
         .draggable(dragPayload())
         .contextMenu {
-            Button { onRecord() } label: {
-                Label("Record", systemImage: "checkmark.circle")
-            }
-            Button { showPlanEditor = true } label: {
-                Label("Edit Plan", systemImage: "list.number")
-            }
-            if let onReplace, planWeek?.owns(exercise) == true {
-                Button(action: onReplace) {
-                    Label(exercise.isGroup ? "Replace Group…" : "Replace Lift…", systemImage: "arrow.left.arrow.right")
-                }
-                .accessibilityIdentifier("strengthCard.replace")
-            }
-            if let onHistory {
-                Button(action: onHistory) {
-                    Label("History", systemImage: "chart.line.uptrend.xyaxis")
-                }
-            }
-            if let onGroup {
-                Button(action: onGroup) {
-                    Label(
-                        exercise.isGroup ? "Edit Group" : "Make This a Group",
-                        systemImage: "arrow.triangle.2.circlepath"
-                    )
-                }
-            }
-            Button(role: .destructive) { showDeleteConfirmation = true } label: {
-                Label("Delete", systemImage: "trash")
-            }
+            StrengthCardMenu(
+                exercise: exercise,
+                ownsPlan: planWeek?.owns(exercise) == true,
+                onRecord: onRecord,
+                onEditPlan: { showPlanEditor = true },
+                onReplace: onReplace,
+                onHistory: onHistory,
+                onGroup: onGroup,
+                onDelete: { showDeleteConfirmation = true }
+            )
         }
         .sheet(isPresented: $showPlanEditor) {
             EditStrengthPlanSheet(exercise: exercise)
@@ -341,4 +323,48 @@ struct StrengthExerciseCard: View {
     )
     .modelContainer(ModelContainerFactory.makePreviewContainer())
     .padding()
+}
+
+/// A card's long-press menu: Record, Edit Plan, Replace, History, Group, Delete.
+struct StrengthCardMenu: View {
+    let exercise: StrengthExercise
+    /// Whether the running plan owns the card (offers Replace).
+    let ownsPlan: Bool
+    let onRecord: () -> Void
+    let onEditPlan: () -> Void
+    let onReplace: (() -> Void)?
+    let onHistory: (() -> Void)?
+    let onGroup: (() -> Void)?
+    let onDelete: () -> Void
+
+    var body: some View {
+        Button { onRecord() } label: {
+            Label("Record", systemImage: "checkmark.circle")
+        }
+        Button { onEditPlan() } label: {
+            Label("Edit Plan", systemImage: "list.number")
+        }
+        if let onReplace, ownsPlan {
+            Button(action: onReplace) {
+                Label(exercise.isGroup ? "Replace Group…" : "Replace Lift…", systemImage: "arrow.left.arrow.right")
+            }
+            .accessibilityIdentifier("strengthCard.replace")
+        }
+        if let onHistory {
+            Button(action: onHistory) {
+                Label("History", systemImage: "chart.line.uptrend.xyaxis")
+            }
+        }
+        if let onGroup {
+            Button(action: onGroup) {
+                Label(
+                    exercise.isGroup ? "Edit Group" : "Make This a Group",
+                    systemImage: "arrow.triangle.2.circlepath"
+                )
+            }
+        }
+        Button(role: .destructive) { onDelete() } label: {
+            Label("Delete", systemImage: "trash")
+        }
+    }
 }

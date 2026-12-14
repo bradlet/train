@@ -101,24 +101,13 @@ struct ExerciseCardView: View {
             }
         }
         .contextMenu {
-            if !hasRecordedWorkout {
-                Button { onRecord() } label: {
-                    Label("Record Workout", systemImage: "checkmark.circle")
-                }
-            }
-            Button { onEdit() } label: {
-                Label(hasRecordedWorkout ? "Edit Workout" : "Edit Plan", systemImage: "pencil")
-            }
-            if !hasRecordedWorkout, let planDay = planDayIfMoved {
-                Button {
-                    withAnimation { exercise.date = planDay }
-                } label: {
-                    Label("Back to Plan Day", systemImage: "arrow.uturn.backward")
-                }
-            }
-            Button(role: .destructive) { showDeleteConfirmation = true } label: {
-                Label("Delete", systemImage: "trash")
-            }
+            CardioCardMenu(
+                hasRecordedWorkout: hasRecordedWorkout,
+                onRecord: onRecord,
+                onEdit: onEdit,
+                onBackToPlanDay: planDayIfMoved.map { planDay in { withAnimation { exercise.date = planDay } } },
+                onDelete: { showDeleteConfirmation = true }
+            )
         }
         .confirmationDialog(
             "Delete \(exercise.name)?",
@@ -317,4 +306,35 @@ struct ExerciseCardView: View {
     }
     .modelContainer(container)
     .padding()
+}
+
+/// A cardio card's long-press menu: Record, Edit, Back to Plan Day, Delete.
+struct CardioCardMenu: View {
+    let hasRecordedWorkout: Bool
+    let onRecord: () -> Void
+    let onEdit: () -> Void
+    /// Puts a moved plan session back on its plan day; `nil` when it isn't moved.
+    let onBackToPlanDay: (() -> Void)?
+    let onDelete: () -> Void
+
+    var body: some View {
+        if !hasRecordedWorkout {
+            Button { onRecord() } label: {
+                Label("Record Workout", systemImage: "checkmark.circle")
+            }
+        }
+        Button { onEdit() } label: {
+            Label(hasRecordedWorkout ? "Edit Workout" : "Edit Plan", systemImage: "pencil")
+        }
+        if !hasRecordedWorkout, let onBackToPlanDay {
+            Button {
+                onBackToPlanDay()
+            } label: {
+                Label("Back to Plan Day", systemImage: "arrow.uturn.backward")
+            }
+        }
+        Button(role: .destructive) { onDelete() } label: {
+            Label("Delete", systemImage: "trash")
+        }
+    }
 }
