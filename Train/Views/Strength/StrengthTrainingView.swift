@@ -165,9 +165,6 @@ struct StrengthTrainingView: View {
                             )
                         },
                         asPlanned: asPlannedAction(for: dayIndex),
-                        onPair: { card, partner in
-                            withAnimation { Superset.pair(card, with: partner, in: allExercises) }
-                        },
                         onUnpair: { card in
                             withAnimation { Superset.unpair(card, in: allExercises) }
                         },

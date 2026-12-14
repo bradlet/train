@@ -220,7 +220,8 @@ final class StrengthLibraryUITests: XCTestCase {
     }
 
     /// Dragging a planned card into Offloaded offloads it at once, with no
-    /// confirmation; its menu no longer offers to.
+    /// confirmation. The card menu leaves moves, offloading and pairing to
+    /// drags.
     @MainActor
     func testDraggingIntoOffloadedOffloadsWithoutAsking() {
         let app = launchOnStrengthTab()
@@ -233,6 +234,7 @@ final class StrengthLibraryUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Offload"].exists, "offloading is a drag, not a menu item")
         XCTAssertFalse(app.buttons["Move to Day"].exists, "moving is a drag onto a day chip")
         XCTAssertFalse(app.buttons["Duplicate to Day"].exists, "duplicating is a drag onto a day chip")
+        XCTAssertFalse(app.buttons["strengthCard.pairWith"].exists, "pairing is a drag onto a lone card")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.84)).tap()
         sleep(1)
 

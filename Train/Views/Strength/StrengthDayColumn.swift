@@ -60,8 +60,6 @@ struct StrengthDayColumn: View {
     let onLogDay: () -> Void
     /// The lane's "Done as planned" button (#26), or `nil` to hide it.
     var asPlanned: AsPlannedAction? = nil
-    /// Pairs the first card with the second (#41).
-    var onPair: ((StrengthExercise, StrengthExercise) -> Void)? = nil
     /// Takes a card out of its superset.
     var onUnpair: ((StrengthExercise) -> Void)? = nil
     /// Breaks the link between two neighbouring cards of a superset.
@@ -298,8 +296,6 @@ struct StrengthDayColumn: View {
                         waitingLabel: waitingIDs.contains(exercise.id) ? waitingLabel : nil,
                         onAddFromPlan: waitingIDs.contains(exercise.id) ? onAddFromPlan.map { handler in { handler(exercise) } } : nil,
                         bracket: brackets[exercise.id],
-                        pairCandidates: onPair == nil ? [] : Superset.candidates(for: exercise, in: allExercises),
-                        onPair: onPair.map { handler in { partner in handler(exercise, partner) } },
                         onUnpair: onUnpair.map { handler in { handler(exercise) } },
                         // Only which card is lifted: the hints wait for the
                         // drag to hover the lane (a long press for the menu

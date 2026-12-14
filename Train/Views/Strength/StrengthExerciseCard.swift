@@ -63,10 +63,6 @@ struct StrengthExerciseCard: View {
     var onAddFromPlan: (() -> Void)? = nil
     /// Where the card sits in its superset's bracket (#41), if it's in one.
     var bracket: Superset.BracketPosition? = nil
-    /// Cards in the lane this one can be paired with.
-    var pairCandidates: [StrengthExercise] = []
-    /// Pairs this card with another in its lane.
-    var onPair: ((StrengthExercise) -> Void)? = nil
     /// Takes this card out of its superset.
     var onUnpair: (() -> Void)? = nil
     /// Called when a drag of this card starts (#54).
@@ -264,16 +260,6 @@ struct StrengthExerciseCard: View {
                         systemImage: "arrow.triangle.2.circlepath"
                     )
                 }
-            }
-            if let onPair, !pairCandidates.isEmpty {
-                Menu {
-                    ForEach(pairCandidates) { partner in
-                        Button(partner.name) { onPair(partner) }
-                    }
-                } label: {
-                    Label("Pair With…", systemImage: "link")
-                }
-                .accessibilityIdentifier("strengthCard.pairWith")
             }
             if let onUnpair, bracket != nil {
                 Button(action: onUnpair) {
