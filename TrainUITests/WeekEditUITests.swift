@@ -147,6 +147,34 @@ final class WeekEditUITests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["weekEdit.adjustedBanner"].exists, "nothing left adjusted")
     }
 
+    /// An altered week says so, with Restore, on the Plan segments only:
+    /// Home leaves the bar out.
+    @MainActor
+    func testTheWeekAlteredBarShowsOnPlanNotHome() {
+        let app = launch()
+        app.tabBars.buttons["Strength"].tap()
+        let card = strengthCard(app)
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+
+        app.buttons["weekEdit.toggle"].tap()
+        card.press(forDuration: 1.2)
+        app.buttons["weekEdit.menu.skip"].tap()
+        app.buttons["weekEdit.review"].tap()
+        let confirm = app.buttons["weekEdit.reviewSheet.confirm"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 3))
+        confirm.tap()
+
+        let altered = app.descendants(matching: .any)["weekEdit.adjustedBanner"].firstMatch
+        XCTAssertTrue(altered.waitForExistence(timeout: 10), "once Undo goes, the Plan segment says the week is altered")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week altered")).firstMatch.exists)
+        XCTAssertTrue(app.buttons["weekEdit.restore"].exists)
+
+        app.tabBars.buttons["Home"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Home"].isSelected)
+        XCTAssertFalse(altered.waitForExistence(timeout: 2), "Home leaves the altered bar out")
+        XCTAssertFalse(app.buttons["weekEdit.restore"].exists)
+    }
+
     /// The + is back while the lever is on: a lift added there is staged
     /// for this week only, shown as a dashed row, and after Apply it's a
     /// card tagged "This week only".
