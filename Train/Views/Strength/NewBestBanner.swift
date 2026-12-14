@@ -42,39 +42,24 @@ extension View {
     }
 }
 
-/// Hosts the banner overlay and its auto-dismiss.
+/// The banner's look and haptic; the shared `.toast` owns the overlay and the clock.
 private struct NewBestBannerModifier: ViewModifier {
     @Binding var announcement: NewBestAnnouncement?
 
-    /// How long the banner stays up.
-    private static let visibleFor: Duration = .seconds(3)
-
     func body(content: Content) -> some View {
         content
-            .overlay(alignment: .top) {
-                if let announcement {
-                    Label(announcement.message, systemImage: "trophy.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                        .background(Capsule().fill(Color.orange.gradient))
-                        .shadow(color: .black.opacity(0.15), radius: 6, y: 3)
-                        .padding(.top, 8)
-                        .padding(.horizontal, 16)
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                        .onTapGesture { self.announcement = nil }
-                        .accessibilityIdentifier("newBestBanner")
-                }
+            .toast($announcement, edge: .top, duration: .seconds(3)) { shown in
+                Label(shown.message, systemImage: "trophy.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(Capsule().fill(Color.orange.gradient))
+                    .shadow(color: .black.opacity(0.15), radius: 6, y: 3)
+                    .onTapGesture { announcement = nil }
+                    .accessibilityIdentifier("newBestBanner")
             }
-            .animation(.spring(duration: 0.35), value: announcement)
             .sensoryFeedback(.success, trigger: announcement?.id) { _, new in new != nil }
-            .task(id: announcement?.id) {
-                guard announcement != nil else { return }
-                try? await Task.sleep(for: Self.visibleFor)
-                guard !Task.isCancelled else { return }
-                announcement = nil
-            }
     }
 }

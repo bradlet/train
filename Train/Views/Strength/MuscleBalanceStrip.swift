@@ -43,28 +43,3 @@ struct MuscleBalanceStrip: View {
         .padding(.bottom, 6)
     }
 }
-
-extension View {
-    /// Shows a short message at the bottom for a few seconds.
-    /// - Parameter message: The message; set to `nil` when it goes away.
-    func transientNotice(_ message: Binding<String?>) -> some View {
-        overlay(alignment: .bottom) {
-            if let text = message.wrappedValue {
-                Text(text)
-                    .font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .background(.regularMaterial, in: Capsule())
-                    .shadow(color: .black.opacity(0.15), radius: 6, y: 3)
-                    .padding(.bottom, 12)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                    .accessibilityIdentifier("transientNotice")
-                    .task(id: text) {
-                        try? await Task.sleep(for: .seconds(3))
-                        if message.wrappedValue == text { message.wrappedValue = nil }
-                    }
-            }
-        }
-        .animation(.spring(duration: 0.35), value: message.wrappedValue)
-    }
-}

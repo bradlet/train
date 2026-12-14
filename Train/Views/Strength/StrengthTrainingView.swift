@@ -39,10 +39,8 @@ struct StrengthTrainingView: View {
     @State private var showArrange = false
     /// Whether the Movement Groups screen is shown.
     @State private var showMovementGroups = false
-    /// Undo state for the last arrangement.
-    @State private var arrangeUndo: [UUID: Int]?
-    /// A card dragged out of its superset, for Undo (#41).
-    @State private var supersetUndo: SupersetUndo?
+    /// The board's toast: a superset Undo, an Arrange Undo or a short notice.
+    @State private var boardToast: BoardToast?
     /// A card dropped onto a lone card after holding there: asks before
     /// making the two a superset.
     @State private var pendingSuperset: PendingSuperset?
@@ -70,8 +68,6 @@ struct StrengthTrainingView: View {
     /// A card's history, pushed from its context menu (#16).
     @State private var historyRoute: StrengthProgressRoute?
     @Environment(\.planRouter) private var planRouter
-    /// A copy confirmation (#18).
-    @State private var notice: String?
     /// The "New best" banner after a save beats a lift's best.
     @State private var newBest: NewBestAnnouncement?
 
@@ -243,56 +239,29 @@ struct StrengthTrainingView: View {
                 strategy: keyDayStrategy,
                 onStrategyChange: { configurations.first?.keyDayStrategy = $0 },
                 onApply: { proposal in
-                    withAnimation { arrangeUndo = WeekArranger.apply(proposal, to: allExercises) }
+                    withAnimation { boardToast = .arranged(WeekArranger.apply(proposal, to: allExercises)) }
                 }
             )
         }
-        .overlay(alignment: .bottom) {
-            if let undo = supersetUndo {
-                HStack(spacing: 12) {
-                    Label("\(undo.card.name) left its superset", systemImage: "link")
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
+        .toast($boardToast) { toast in
+            ToastCapsule {
+                switch toast {
+                case .supersetLeft(let card, let key):
+                    Label("\(card.name) left its superset", systemImage: "link").lineLimit(1)
                     Button("Undo") {
-                        withAnimation { Superset.rejoin(undo.card, key: undo.key, in: allExercises) }
-                        supersetUndo = nil
+                        withAnimation { Superset.rejoin(card, key: key, in: allExercises) }
+                        boardToast = nil
                     }
-                    .font(.subheadline.weight(.semibold))
                     .accessibilityIdentifier("superset.undo")
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-                .background(.regularMaterial, in: Capsule())
-                .padding(.bottom, 12)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-                .task(id: undo.card.id) {
-                    try? await Task.sleep(for: .seconds(6))
-                    supersetUndo = nil
-                }
-            }
-        }
-        .overlay(alignment: .bottom) {
-            if arrangeUndo != nil {
-                HStack(spacing: 12) {
+                case .arranged(let previous):
                     Label("Week arranged", systemImage: "calendar.badge.checkmark")
-                        .font(.subheadline.weight(.semibold))
                     Button("Undo") {
-                        if let previous = arrangeUndo {
-                            withAnimation { WeekArranger.undo(previous, cards: allExercises) }
-                        }
-                        arrangeUndo = nil
+                        withAnimation { WeekArranger.undo(previous, cards: allExercises) }
+                        boardToast = nil
                     }
-                    .font(.subheadline.weight(.semibold))
                     .accessibilityIdentifier("arrange.undo")
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-                .background(.regularMaterial, in: Capsule())
-                .padding(.bottom, 12)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-                .task {
-                    try? await Task.sleep(for: .seconds(6))
-                    arrangeUndo = nil
+                case .notice(let text, _):
+                    Text(text).accessibilityIdentifier("transientNotice")
                 }
             }
         }
@@ -338,7 +307,6 @@ struct StrengthTrainingView: View {
         .navigationDestination(item: $historyRoute) { route in
             StrengthProgressDestination(route: route)
         }
-        .transientNotice($notice)
         .onChange(of: planRouter.strengthWeekday, initial: true) { _, weekday in
             guard let weekday else { return }
             selectedDay = weekday
@@ -572,7 +540,7 @@ struct StrengthTrainingView: View {
         let outcome = withAnimation {
             StrengthBoardCopier.copy(cards, toDay: day, all: allExercises, in: modelContext)
         }
-        notice = StrengthBoardCopier.message(outcome, dayName: Calendar.current.weekdaySymbols[day])
+        boardToast = .notice(StrengthBoardCopier.message(outcome, dayName: Calendar.current.weekdaySymbols[day]), id: UUID())
     }
 
     /// Every movement group, built-in and the athlete's, by id.
@@ -593,11 +561,11 @@ struct StrengthTrainingView: View {
         }
         switch result {
         case .replaced:
-            notice = "\(replacement.name) replaces \(oldName). Same sets × reps and progression."
+            boardToast = .notice("\(replacement.name) replaces \(oldName). Same sets × reps and progression.", id: UUID())
         case .unchanged:
             break
         case .alreadyInLane(let day, let name):
-            notice = "\(name) is already on \(Calendar.current.weekdaySymbols[day])."
+            boardToast = .notice("\(name) is already on \(Calendar.current.weekdaySymbols[day]).", id: UUID())
         }
     }
 
@@ -637,7 +605,7 @@ struct StrengthTrainingView: View {
             // A superset moves together; dragged away from its partners
             // within the lane, a card leaves it (with Undo).
             if case .leftSuperset(let key) = Superset.move(moving, toDay: day, offloaded: offloaded, before: target, in: allExercises) {
-                supersetUndo = SupersetUndo(card: moving, key: key)
+                boardToast = .supersetLeft(moving, key: key)
             }
             for card in [moving] + partners where card.weekdayIndex == day {
                 PlanPhaseBoard.settle(card, planWeek: phaseWeek)
@@ -787,8 +755,20 @@ private struct DayDropDialog: ViewModifier {
     }
 }
 
-/// A card that left its superset, and the superset, for Undo (#41).
-private struct SupersetUndo {
-    let card: StrengthExercise
-    let key: String
+/// The board's one toast, so its messages never stack.
+private enum BoardToast: Identifiable {
+    /// A card left its superset; Undo rejoins it (#41).
+    case supersetLeft(StrengthExercise, key: String)
+    /// Arrange moved whole days; Undo puts them back.
+    case arranged([UUID: Int])
+    /// A short confirmation, such as a copied day.
+    case notice(String, id: UUID)
+
+    var id: String {
+        switch self {
+        case .supersetLeft(let card, let key): return "superset-\(card.id)-\(key)"
+        case .arranged(let previous): return "arranged-\(previous.hashValue)"
+        case .notice(_, let id): return "notice-\(id)"
+        }
+    }
 }

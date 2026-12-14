@@ -29,64 +29,38 @@ extension View {
     }
 }
 
-/// Hosts the toast overlay and its auto-dismiss.
+/// The toast's content; the shared `.toast` owns the overlay and the clock.
 private struct PlannedLogToastModifier: ViewModifier {
     @Binding var result: PlannedDayLogResult?
     let onUndo: (PlannedDayLogResult) -> Void
     let onAdjust: (PlannedDayLogResult) -> Void
     let onSetLight: (PlannedDayLogResult, Bool) -> Void
 
-    /// Long enough to reach Undo, short enough to get out of the way.
-    private static let visibleFor: Duration = .seconds(6)
-
     func body(content: Content) -> some View {
-        content
-            .overlay(alignment: .bottom) {
-                if let result {
-                    toast(result)
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 12)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+        content.toast($result) { shown in
+            ToastCapsule {
+                Label(shown.message, systemImage: "dumbbell.fill")
+                    .accessibilityIdentifier("plannedLog.message")
+                Spacer(minLength: 8)
+                Button {
+                    onSetLight(shown, !shown.isLight)
+                } label: {
+                    Image(systemName: shown.isLight ? "leaf.fill" : "leaf")
+                        .foregroundStyle(Color.lightSession)
                 }
+                .accessibilityLabel(shown.isLight ? "Light session, tap to unmark" : "Mark Light")
+                .accessibilityIdentifier("plannedLog.light")
+                Button("Undo") {
+                    result = nil
+                    onUndo(shown)
+                }
+                .accessibilityIdentifier("plannedLog.undo")
+                Button("Adjust") {
+                    result = nil
+                    onAdjust(shown)
+                }
+                .accessibilityIdentifier("plannedLog.adjust")
             }
-            .animation(.spring(duration: 0.35), value: result)
-            .task(id: result?.id) {
-                guard result != nil else { return }
-                try? await Task.sleep(for: Self.visibleFor)
-                guard !Task.isCancelled else { return }
-                result = nil
-            }
-    }
-
-    private func toast(_ shown: PlannedDayLogResult) -> some View {
-        HStack(spacing: 12) {
-            Label(shown.message, systemImage: "dumbbell.fill")
-                .font(.subheadline.weight(.semibold))
-                .accessibilityIdentifier("plannedLog.message")
-            Spacer(minLength: 8)
-            Button {
-                onSetLight(shown, !shown.isLight)
-            } label: {
-                Image(systemName: shown.isLight ? "leaf.fill" : "leaf")
-                    .foregroundStyle(Color.lightSession)
-            }
-            .accessibilityLabel(shown.isLight ? "Light session, tap to unmark" : "Mark Light")
-            .accessibilityIdentifier("plannedLog.light")
-            Button("Undo") {
-                result = nil
-                onUndo(shown)
-            }
-            .accessibilityIdentifier("plannedLog.undo")
-            Button("Adjust") {
-                result = nil
-                onAdjust(shown)
-            }
-            .accessibilityIdentifier("plannedLog.adjust")
         }
-        .font(.subheadline.weight(.semibold))
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background(.regularMaterial, in: Capsule())
-        .shadow(color: .black.opacity(0.15), radius: 8, y: 4)
     }
 }
