@@ -84,6 +84,36 @@ final class TrainingPlansUITests: XCTestCase {
         XCTAssertTrue(applied.label.contains("You join at week"), applied.label)
     }
 
+    /// A start-anchored plan can start at a chosen week (#40): the page
+    /// lists each week with its load, says where you start, and the plan
+    /// applies from that week.
+    @MainActor
+    func testAStartPlanStartsAtAChosenWeek() {
+        let app = launch()
+        openPlan("weekday-hybrid-base-performance-long-run", in: app)
+        let picker = app.buttons["plans.startWeek"].firstMatch
+        for _ in 0..<8 where !picker.exists { app.swipeUp() }
+        XCTAssertTrue(picker.exists, "a fixed start plan offers a start week")
+        XCTAssertTrue(picker.label.contains("Week 1"), picker.label)
+        picker.tap()
+        let week3 = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Week 3 ·")).firstMatch
+        XCTAssertTrue(week3.waitForExistence(timeout: 5), "each week is listed with its load")
+        week3.tap()
+
+        let note = app.descendants(matching: .any)["plans.joinNote"].firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 5), "the page says where you start")
+        XCTAssertTrue(note.label.contains("You'll start at week 3"), note.label)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week 3 of")).firstMatch.exists,
+                      "the preview opens on the chosen week")
+
+        app.buttons["plans.apply"].tap()
+        let confirm = app.buttons["plans.confirmApply"].firstMatch
+        if confirm.waitForExistence(timeout: 2) { confirm.tap() }
+        let applied = app.staticTexts["plans.applied"]
+        XCTAssertTrue(applied.waitForExistence(timeout: 5))
+        XCTAssertTrue(applied.label.contains("You join at week 3"), applied.label)
+    }
+
     /// A plan's page shows its promo and the plan's sessions as ghosts over the calendar.
     @MainActor
     func testPlanPageShowsPromoAndPreview() {
