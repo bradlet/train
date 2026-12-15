@@ -13,6 +13,7 @@ import WidgetKit
 @main
 struct TrainWidgetsBundle: WidgetBundle {
     var body: some Widget {
+        TodayWidget()
         CoachVoiceWidget()
     }
 }
