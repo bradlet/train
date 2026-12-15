@@ -15,6 +15,7 @@
 		CC0003012FC0D00000000001 /* AICoachRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = CC0003022FC0D00000000001 /* AICoachRuntime */; };
 		DD0004022FD0E00000000001 /* TrainWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = DD0004012FD0E00000000001 /* TrainWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		EE0005012FE0F00000000001 /* TrainCore in Frameworks */ = {isa = PBXBuildFile; productRef = EE0005022FE0F00000000001 /* TrainCore */; };
+		FF0006012FF0A00000000001 /* TrainCore in Frameworks */ = {isa = PBXBuildFile; productRef = FF0006022FF0A00000000001 /* TrainCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -72,10 +73,19 @@
 			);
 			target = 1C1476D02F817B6800DCF85D /* Train */;
 		};
+		FF0006032FF0A00000000001 /* Exceptions for "Train" folder in "TrainWidgets" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				"Models/ExerciseType+Style.swift",
+				"Views/Shared/CompletionStyle.swift",
+			);
+			target = DD0004052FD0E00000000001 /* TrainWidgets */;
+		};
 		DD0004042FD0E00000000001 /* Exceptions for "TrainWidgets" folder in "TrainWidgets" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
+				TrainWidgets.entitlements,
 			);
 			target = DD0004052FD0E00000000001 /* TrainWidgets */;
 		};
@@ -86,6 +96,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				1C1476F42F817B6900DCF85D /* Exceptions for "Train" folder in "Train" target */,
+				FF0006032FF0A00000000001 /* Exceptions for "Train" folder in "TrainWidgets" target */,
 			);
 			path = Train;
 			sourceTree = "<group>";
@@ -142,6 +153,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FF0006012FF0A00000000001 /* TrainCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -276,6 +288,7 @@
 			);
 			name = TrainWidgets;
 			packageProductDependencies = (
+				FF0006022FF0A00000000001 /* TrainCore */,
 			);
 			productName = TrainWidgets;
 			productReference = DD0004012FD0E00000000001 /* TrainWidgets.appex */;
@@ -703,6 +716,8 @@
 		DD00040C2FD0E00000000001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = TrainWidgets/TrainWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 13;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -730,6 +745,8 @@
 		DD00040D2FD0E00000000001 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = TrainWidgets/TrainWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 13;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -854,6 +871,10 @@
 			productName = AICoachRuntime;
 		};
 		EE0005022FE0F00000000001 /* TrainCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = TrainCore;
+		};
+		FF0006022FF0A00000000001 /* TrainCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = TrainCore;
 		};
