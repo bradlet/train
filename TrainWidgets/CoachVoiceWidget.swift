@@ -1,6 +1,6 @@
 //
 //  CoachVoiceWidget.swift
-//  CoachVoiceWidget
+//  TrainWidgets
 //
 //  A one-tap "talk to your coach" widget for the Home Screen and Lock Screen.
 //
@@ -122,14 +122,6 @@ struct CoachVoiceWidget: Widget {
         .configurationDisplayName("Talk to Your Coach")
         .description("Tap to open your AI coach already listening. Speak, pause, and it sends.")
         .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular])
-    }
-}
-
-/// The extension's entry point.
-@main
-struct CoachVoiceWidgetBundle: WidgetBundle {
-    var body: some Widget {
-        CoachVoiceWidget()
     }
 }
 

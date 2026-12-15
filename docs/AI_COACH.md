@@ -689,7 +689,7 @@ flowchart LR
 ### 14a. Widget and Siri entry
 
 A widget **cannot record audio**. Widget extensions never get microphone access, interactive
-widgets included. So the `CoachVoiceWidget` extension (Home Screen `systemSmall`, plus Lock Screen
+widgets included. So the `CoachVoiceWidget` widget in the `TrainWidgets` extension (Home Screen `systemSmall`, plus Lock Screen
 `accessoryCircular` / `accessoryRectangular`) is only a `widgetURL`, and the app does the listening.
 Siri is the one path where the athlete speaks *before* the app opens, because Siri transcribes.
 
@@ -955,7 +955,7 @@ Write a new `AICoachService` conformance that yields `CoachEvent`s, decodes thro
 | `Train/TrainApp.swift` | Root injection, `-uiTestSeed` / `-uiTestCoachNotDownloaded` |
 | `Train/Views/Home/HomeView.swift` | Snapshot builder, proposal application, entry points |
 | `…/CoachLaunchRoute.swift`, `CoachIntents.swift`, `Config/CoachLaunchEnvironment.swift` | Widget deep links, Siri intents, launch router |
-| `CoachVoiceWidget/CoachVoiceWidget.swift` | Home / Lock Screen widget (a deep link only, no mic) |
+| `TrainWidgets/CoachVoiceWidget.swift` | Home / Lock Screen widget (a deep link only, no mic) |
 | `Train/Views/Home/CoachChatView.swift` | Chat UI, `CoachMessageBubble`, `ProposalCard` |
 | `Train/Views/Home/CoachEntryCard.swift` | Home card |
 | `Evals/` | `coach-eval` CLI and `CoachEvalKit` (see `docs/EVALS_GUIDE.md`) |
