@@ -100,16 +100,17 @@ final class WeekEditUITests: XCTestCase {
     }
 
     @MainActor
-    func testLeverShowsOnBothPlanTabsAndHome() {
+    func testLeverShowsOnBothPlanTabsButNotHome() {
         let app = launch()
         app.tabBars.buttons["Strength"].tap()
         app.buttons["weekEdit.toggle"].tap()
         let banner = app.descendants(matching: .any)["weekEdit.banner"]
         XCTAssertTrue(banner.waitForExistence(timeout: 3))
+        app.tabBars.buttons["Home"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Home"].isSelected)
+        XCTAssertFalse(banner.waitForExistence(timeout: 2), "Home leaves the banner out")
         app.tabBars.buttons["Cardio"].tap()
         XCTAssertTrue(banner.waitForExistence(timeout: 3), "the mode stays on in Cardio")
-        app.tabBars.buttons["Home"].tap()
-        XCTAssertTrue(banner.waitForExistence(timeout: 3), "and on Home")
         app.buttons["weekEdit.discard"].firstMatch.tap()
         XCTAssertFalse(banner.waitForExistence(timeout: 2))
     }
