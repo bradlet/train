@@ -20,6 +20,11 @@ public struct TodayWidgetSnapshot: Codable, Equatable, Sendable {
     /// How many days a snapshot covers, today included.
     public static let dayCount = 7
 
+    /// The Today widget's WidgetKit `kind`, shared so the app reloads the
+    /// exact widget the extension declares. Never change it once shipped:
+    /// placed widgets are keyed by it.
+    public static let widgetKind = "TodayWidget"
+
     /// When the app built it.
     public var generatedAt: Date
     /// Whether distances show in kilometres.

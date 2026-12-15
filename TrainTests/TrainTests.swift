@@ -1440,6 +1440,13 @@ struct PlanRouterTests {
         #expect(router.library?.query.isEmpty == true && router.library?.presetID == nil)
     }
 
+    @Test func openingHomeSelectsTheHomeTab() {
+        let router = PlanRouter()
+        router.openStrength(on: 2)
+        router.openHome()
+        #expect(router.tab == .home)
+    }
+
     @Test func planFileTypeMatchesTheDeclaredExtension() {
         #expect(UTType.trainPlan.identifier == PlanFile.typeIdentifier)
         #expect(UTType.trainPlan.conforms(to: .json))
@@ -3663,5 +3670,89 @@ struct WeekEditSessionTests {
         session.turnOn(now: monday, firstWeekday: 2)
         session.dropIfStale(now: monday.addingTimeInterval(3600 * 24 * 3), firstWeekday: 2)
         #expect(session.isOn)
+    }
+}
+
+// MARK: - TodayWidgetPublisher Tests
+
+@MainActor
+struct TodayWidgetPublisherTests {
+
+    /// A publisher writing to a temp file, counting reloads.
+    private final class Reloads { var count = 0 }
+
+    private func makePublisher(_ container: ModelContainer, url: URL?, reloads: Reloads) -> TodayWidgetPublisher {
+        let publisher = TodayWidgetPublisher(fileURL: url, debounce: .milliseconds(10)) { reloads.count += 1 }
+        publisher.attach(modelContainer: container, observesChanges: false)
+        return publisher
+    }
+
+    private func tempURL() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("today-\(UUID().uuidString).json")
+    }
+
+    @Test func attachWritesTodayAndReloadsTheWidget() throws {
+        let container = ModelContainerFactory.makePreviewContainer()
+        let context = ModelContext(container)
+        context.insert(AppConfiguration(useMetricUnits: true))
+        context.insert(Exercise(name: "Tempo", type: .tempoRun, durationSeconds: 2_700, distanceMiles: 5, date: Date()))
+        context.insert(StrengthExercise(name: "Squat", weekdayIndex: Date().weekdayIndex))
+        try context.save()
+        let url = tempURL()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let reloads = Reloads()
+
+        _ = makePublisher(container, url: url, reloads: reloads)
+
+        let snapshot = try #require(TodayWidgetStore.read(from: url))
+        #expect(reloads.count == 1)
+        #expect(snapshot.metric)
+        let today = try #require(snapshot.day(containing: Date()))
+        #expect(today.cardio.map(\.type) == [.tempoRun])
+        #expect(today.liftsPlanned == 1 && today.liftsDone == 0)
+    }
+
+    @Test func anUnchangedDayDoesNotReload() {
+        let container = ModelContainerFactory.makePreviewContainer()
+        let url = tempURL()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let reloads = Reloads()
+        let publisher = makePublisher(container, url: url, reloads: reloads)
+        #expect(publisher.publish() == false)
+        #expect(reloads.count == 1)
+    }
+
+    @Test func aRecordedLiftChangesTheSnapshot() throws {
+        let container = ModelContainerFactory.makePreviewContainer()
+        let context = ModelContext(container)
+        let card = StrengthExercise(name: "Squat", weekdayIndex: Date().weekdayIndex)
+        context.insert(card)
+        try context.save()
+        let url = tempURL()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let reloads = Reloads()
+        let publisher = makePublisher(container, url: url, reloads: reloads)
+
+        context.insert(StrengthRecord(liftKey: card.liftKey, slotID: card.id, date: Date(), value: 100))
+        try context.save()
+
+        #expect(publisher.publish())
+        #expect(reloads.count == 2)
+        #expect(TodayWidgetStore.read(from: url)?.day(containing: Date())?.liftsDone == 1)
+    }
+
+    @Test func noFilePublishesNothing() {
+        let reloads = Reloads()
+        let publisher = makePublisher(ModelContainerFactory.makePreviewContainer(), url: nil, reloads: reloads)
+        #expect(publisher.publish() == false)
+        #expect(reloads.count == 0)
+    }
+
+    @Test func onlyTodaysModelsTriggerAPublish() {
+        #expect(TodayWidgetPublisher.touchesToday(nil) == false)
+        #expect(TodayWidgetPublisher.touchesToday([:]) == false)
+        #expect(TodayWidgetPublisher.entityNames == [
+            "Exercise", "StrengthExercise", "StrengthRecord", "StrengthWeekOverride", "AppConfiguration",
+        ])
     }
 }

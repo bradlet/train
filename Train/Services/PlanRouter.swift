@@ -41,6 +41,11 @@ final class PlanRouter {
         library = PlanLibraryRequest(query: PlanQuery(), presetID: nil, importURL: url)
     }
 
+    /// Shows the Home tab (the Today widget's tap).
+    func openHome() {
+        tab = .home
+    }
+
     /// Opens Cardio → Plan on the week containing `day`.
     func openCardio(on day: Date) {
         cardioDay = day

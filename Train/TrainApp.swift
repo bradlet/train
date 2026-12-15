@@ -45,6 +45,9 @@ struct TrainApp: App {
     @State private var syncEngine: SyncEngine
     /// This Week Only: the lever and its staged draft.
     @State private var weekEdit: WeekEditSession
+    /// Keeps the Today widget's snapshot current.
+    @State private var todayWidget: TodayWidgetPublisher
+    @Environment(\.scenePhase) private var scenePhase
 
     /// The coach conversation for this app session. App-scope so the transcript
     /// survives tab switches and navigation pops; deliberately not persisted,
@@ -100,6 +103,8 @@ struct TrainApp: App {
             weekEditDefaults = .standard
         }
         _weekEdit = State(initialValue: WeekEditSession(defaults: weekEditDefaults))
+        // UI test fixtures never reach the real widget.
+        _todayWidget = State(initialValue: TodayWidgetPublisher(fileURL: isUITest ? nil : TodayWidgetStore.defaultURL))
 
         // When launched by the UI test harness with `-uiTestSeed`, replace any
         // existing workouts in the container with a deterministic fixture set.
@@ -152,7 +157,22 @@ struct TrainApp: App {
                     // a cached Google session) and start syncing on saves.
                     await syncEngine.attach(modelContainer: sharedModelContainer)
                 }
+                .task {
+                    todayWidget.attach(modelContainer: sharedModelContainer)
+                }
+                .onChange(of: scenePhase) { _, phase in
+                    // Foreground: the day may have turned or a sync landed.
+                    // Background: catch a save still inside the debounce.
+                    if phase == .active || phase == .background {
+                        todayWidget.publish()
+                    }
+                }
                 .onOpenURL { url in
+                    // The Today widget opens Home.
+                    if AppLink.isHome(url) {
+                        PlanRouter.shared.openHome()
+                        return
+                    }
                     // The widget's `com.bradlet.train://coach…` links open
                     // the coach chat.
                     if let entry = CoachLaunchRoute.entry(from: url) {
