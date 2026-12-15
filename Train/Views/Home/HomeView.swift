@@ -194,9 +194,6 @@ struct HomeView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(spacing: 20) {
-                    // This Week Only: the lever's on. The "Week altered" bar
-                    // and its Restore live on the Plan segments only.
-                    WeekEditBar(showsAdjusted: false)
                     if let alert = connectionAlert {
                         ConnectionAlertBanner(
                             alert: alert,
