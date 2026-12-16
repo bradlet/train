@@ -322,6 +322,12 @@ Built-in presets are **immutable**: bundled JSON that nothing writes. The athlet
     - A lift whose phase **starts** stays offloaded and is flagged as **waiting**, because the plan never adds work on its own. The flags are a highlighted "New in Build" card with **Add to week**, a board banner ("Build starts: 2 lifts are ready to add", with Add All and Review), and a dot on the day chip.
     - Any move the athlete makes calls `PlanPhaseBoard.settle`, which records the phase in `StrengthExercise.planPhaseIndex`. So their choices stand until the next boundary, such as dragging a lift in early.
   - A plan with phase-scoped lifts keeps its own phases, so it never lines up with a cardio plan.
+- **Before a plan starts: the "pre" phase (2026-12-16).** Any strength plan applied for a later date leaves this week's board alone, because a new athlete read it as a bug when the lifts changed at once while the runs sat a month out. The weeks before the start act as an implied phase in which none of the plan's lifts run:
+  - At Apply, the plan's new cards wait in their day's **offloaded** section with a "Starts Jan 11" badge (`PlanPhaseBoard.placeBeforeStart`, `planPhaseIndex` = `awaitingStart`). A later-phase lift keeps its "Joins wk N · Phase" badge. Cards the plan adopts or reuses stay where they are (`placedBeforeStart`).
+  - The athlete's cards the plan replaces **stay in the week** until it starts. They are marked `StrengthExercise.retiresWithPlanID` and show an "Until Jan 11" badge (`StrengthPlanWeek.retiresLabel`).
+  - On the start date, `reconcile` moves the waiting cards into their lanes **by themselves**, because Apply was the go-ahead. That is the one place the plan adds work, and a later phase's lifts still wait for Add to week. The marked cards are removed then (`PlanPhaseBoard.retiring`); their records stay.
+  - The athlete's moves before the start stand: a card dragged into the week early, or one offloaded on purpose (which then waits at the start like a phase starting).
+  - Stopping or undoing before the start clears the marks, so the athlete's week stays as it was, and removes the plan's waiting cards (`isParked`).
 - Custom items may carry what the bundled catalog can't supply: `name`, `muscleGroup` and `metric` for the athlete's own lifts, and `target`, which is the athlete's own week-0 number (presets still never invent weights). `PresetValidator(mode: .custom)` checks structure only, and hallmarks aren't enforced: the athlete decides.
 - Custom plans and backups are listed under **My Plans** at the top of the library.
 
@@ -340,7 +346,7 @@ flowchart TD
 ```
 
 - **Cardio:** every unrecorded session from the day the athlete joins the plan (its first day, or today for a plan joined mid-way) to its last (a steady plan: its materialised horizon), the athlete's own or another plan's.
-- **Strength:** every active board card, except the athlete's own cards the plan takes over (same lift or group, same day). Offloaded cards stay.
+- **Strength:** every active board card, except the athlete's own cards the plan takes over (same lift or group, same day). Offloaded cards stay. For a plan that starts after this week, the cards aren't removed at Apply: `ScheduleSwap.clear(keepCardsUntilStart:)` hands them back as `retiring`, and they go on the start date (see "Before a plan starts"). The backup still holds them, Undo restores only what went at once, and the confirmation says "…will be replaced when the plan starts Jan 11." Restoring a backup still replaces at once.
 - **Never touched:** recorded sessions and strength records.
 - In My Plans, swiping one of the athlete's plans or backups offers **Delete**, which asks first.
 - The backup is a custom plan of kind `backup`, anchored to its original first week. Its page offers **Restore Schedule**, which puts the sessions and cards back as the athlete's own (unlinked, with their targets) through the same confirm-and-back-up flow. Restoring can be undone the same way.
