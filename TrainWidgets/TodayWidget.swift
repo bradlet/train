@@ -74,67 +74,92 @@ struct TodayProvider: TimelineProvider {
 /// The widget's face.
 struct TodayWidgetView: View {
     let entry: TodayEntry
+    @Environment(\.widgetRenderingMode) private var renderingMode
+
+    private var summary: TodayWidgetSummary? {
+        entry.day.map { TodayWidgetSummary(day: $0, metric: entry.metric) }
+    }
 
     var body: some View {
         Group {
-            if let day = entry.day {
-                TodayDayView(date: entry.date, summary: TodayWidgetSummary(day: day, metric: entry.metric))
+            if let summary {
+                switch summary.state {
+                case .allDone: DoneView(date: entry.date, summary: summary)
+                case .rest: RestView(date: entry.date)
+                case .inProgress: TodayDayView(date: entry.date, summary: summary)
+                }
             } else {
                 StaleView()
             }
         }
         .widgetURL(AppLink.home)
-        .containerBackground(for: .widget) { Color(uiColor: .systemBackground) }
+        .containerBackground(for: .widget) { background }
+    }
+
+    /// A soft green glow when the day is done, a muted grey on a rest day,
+    /// else the system background. Tinted and clear modes keep it plain.
+    @ViewBuilder
+    private var background: some View {
+        if renderingMode != .fullColor {
+            Color(uiColor: .systemBackground)
+        } else {
+            switch summary?.state {
+            case .allDone:
+                ZStack {
+                    Color(uiColor: .systemBackground)
+                    LinearGradient(
+                        colors: [Color.green.opacity(0.28), Color.green.opacity(0.06)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                }
+            case .rest:
+                Color(uiColor: .secondarySystemBackground)
+            default:
+                Color(uiColor: .systemBackground)
+            }
+        }
     }
 }
 
-/// A day with a summary: header, then a row per discipline.
+/// "TODAY · TUE 15": the tint on the word when `muted` is false.
+private struct DayHeader: View {
+    let date: Date
+    var muted = false
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text("TODAY")
+                .foregroundStyle(muted ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
+                .widgetAccentable()
+            Text(date, format: .dateTime.weekday(.abbreviated).day())
+                .foregroundStyle(.secondary)
+                .textCase(.uppercase)
+        }
+        .font(.caption2.weight(.bold))
+        .tracking(0.4)
+        .lineLimit(1)
+    }
+}
+
+/// A day still under way: header, then a row per discipline.
 private struct TodayDayView: View {
     let date: Date
     let summary: TodayWidgetSummary
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
+            DayHeader(date: date)
             Spacer(minLength: 6)
             // Content sits on the bottom edge, like the system's widgets.
-            if summary.state == .rest {
-                RestView()
-            } else {
-                VStack(alignment: .leading, spacing: 10) {
-                    cardioRow
-                    strengthRow
-                }
+            VStack(alignment: .leading, spacing: 10) {
+                cardioRow
+                strengthRow
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(summary.accessibilityLabel)
-    }
-
-    /// "TODAY · TUE 15", or a green "Done for today" once everything is recorded.
-    @ViewBuilder
-    private var header: some View {
-        if summary.state == .allDone {
-            Label("Done for today", systemImage: "checkmark.seal.fill")
-                .font(.caption2.weight(.bold))
-                .foregroundStyle(.green)
-                .widgetAccentable()
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-        } else {
-            HStack(spacing: 4) {
-                Text("TODAY")
-                    .foregroundStyle(.tint)
-                    .widgetAccentable()
-                Text(date, format: .dateTime.weekday(.abbreviated).day())
-                    .foregroundStyle(.secondary)
-                    .textCase(.uppercase)
-            }
-            .font(.caption2.weight(.bold))
-            .tracking(0.4)
-            .lineLimit(1)
-        }
     }
 
     @ViewBuilder
@@ -300,21 +325,65 @@ private struct BadgeView: View {
     }
 }
 
-/// Nothing planned: rest is part of training, never a gap to fill.
+/// Everything planned is recorded: a small celebration — a green seal,
+/// "Done for today" and one line of what was done.
+private struct DoneView: View {
+    let date: Date
+    let summary: TodayWidgetSummary
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            DayHeader(date: date)
+            Spacer(minLength: 4)
+            Image(systemName: "checkmark.seal.fill")
+                .font(.system(size: 40, weight: .semibold))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(.green)
+                .widgetAccentable()
+                .padding(.bottom, 4)
+            Text("Done for today")
+                .font(.system(.title3, design: .rounded).weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            if let recap = summary.recap {
+                Text(recap)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(Color.green.opacity(0.85))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(summary.accessibilityLabel)
+    }
+}
+
+/// Nothing planned: a calm, greyed face. Rest is part of training, never a
+/// gap to fill, and never something to congratulate as 0/0.
 private struct RestView: View {
+    let date: Date
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
+            DayHeader(date: date, muted: true)
+            Spacer(minLength: 4)
             Image(systemName: "moon.zzz.fill")
                 .font(.system(size: 24, weight: .semibold))
-                .foregroundStyle(.tint)
+                .foregroundStyle(.secondary)
                 .widgetAccentable()
             Text("Rest day")
                 .font(.system(.title3, design: .rounded).weight(.semibold))
+                .foregroundStyle(.secondary)
             Text("Recovery is training too.")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.tertiary)
                 .lineLimit(2)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Today: rest day.")
     }
 }
 
