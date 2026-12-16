@@ -156,4 +156,22 @@ struct TodayWidgetSummaryTests {
                 == "Today: Swim, 1.61 kilometres.")
         #expect(summary(lifts: 1).accessibilityLabel == "Today: 1 lift.")
     }
+
+    // MARK: - Recap
+
+    @Test("Recap: one line of what was done, only when all done")
+    func recap() {
+        #expect(summary([done(.run, miles: 5.2)], lifts: 3, done: 3).recap == "5.2 mi · 3 lifts")
+        #expect(summary([done(.swim, miles: 0, seconds: 2_700)]).recap == "45 min swim")
+        #expect(summary([done(.bike, miles: 0, seconds: 0)]).recap == ExerciseType.bike.rawValue)
+        #expect(summary([done(.run), done(.easyRun)], lifts: 4, done: 4).recap == "2 runs · 4 lifts")
+        #expect(summary(lifts: 1, done: 1).recap == "1 lift")
+        #expect(summary([done(.run, miles: 5)], metric: true).recap == 5.0.formattedDistance(metric: true))
+    }
+
+    @Test("Recap: nil when in progress or resting")
+    func recapNil() {
+        #expect(summary([done(.run)], lifts: 3, done: 2).recap == nil)
+        #expect(summary().recap == nil)
+    }
 }

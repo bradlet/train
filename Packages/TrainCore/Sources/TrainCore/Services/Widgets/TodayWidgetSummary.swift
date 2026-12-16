@@ -88,6 +88,9 @@ public struct TodayWidgetSummary: Equatable, Sendable {
     public let strength: StrengthLine
     /// The whole widget read aloud.
     public let accessibilityLabel: String
+    /// One line recapping a finished day for the done face ("5.2 mi · 3
+    /// lifts"); `nil` unless the state is `.allDone`.
+    public let recap: String?
 
     /// Words a snapshot day.
     /// - Parameters:
@@ -107,6 +110,37 @@ public struct TodayWidgetSummary: Equatable, Sendable {
             state = .inProgress
         }
         accessibilityLabel = Self.spoken(day: day, cardio: cardio, strength: strength, state: state, metric: metric)
+        recap = state == .allDone ? Self.recap(day: day, cardio: cardio, strength: strength, metric: metric) : nil
+    }
+
+    // MARK: - Recap
+
+    /// A finished day in one line: the cardio, then the lifts.
+    ///
+    /// One session leads with its recorded distance ("5.2 mi"), else its
+    /// duration and noun ("45 min swim"), else its type; several read
+    /// "2 runs"; lifts read "3 lifts".
+    static func recap(day: TodayWidgetSnapshot.Day, cardio: CardioLine, strength: StrengthLine, metric: Bool) -> String {
+        var parts: [String] = []
+        switch cardio {
+        case .none:
+            break
+        case .single(let type, _, _, _):
+            let session = day.cardio[0]
+            if let miles = session.doneMiles, miles > 0 {
+                parts.append(miles.formattedDistance(metric: metric))
+            } else if let seconds = session.doneSeconds, seconds > 0 {
+                parts.append("\(shortDuration(seconds)) \(familyNoun(type.family))")
+            } else {
+                parts.append(type.rawValue)
+            }
+        case .multiple(_, let text, _, _):
+            parts.append(text)
+        }
+        if case .lifts(let text, _, _) = strength {
+            parts.append(text)
+        }
+        return parts.joined(separator: " · ")
     }
 
     // MARK: - Cardio

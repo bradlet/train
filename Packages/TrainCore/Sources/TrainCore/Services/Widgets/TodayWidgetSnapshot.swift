@@ -127,8 +127,7 @@ public struct TodayWidgetSnapshot: Codable, Equatable, Sendable {
         let days = (0..<dayCount).compactMap { offset -> Day? in
             guard let date = calendar.date(byAdding: .day, value: offset, to: today) else { return nil }
 
-            let cardio = TodayTraining.aerobic(exercises, on: date)
-                .filter(\.isRequired)
+            let cardio = DayCompletion.owedCardio(TodayTraining.aerobic(exercises, on: date))
                 .map { exercise in
                     let workout = exercise.workout
                     return Cardio(
@@ -149,8 +148,7 @@ public struct TodayWidgetSnapshot: Codable, Equatable, Sendable {
                 done = StrengthWeek.recordsBySlot(records, now: date, firstWeekday: firstWeekday)
                 recordsByWeek[weekKey] = done
             }
-            let lane = TodayTraining.strength(cards, on: date, week: week)
-                .filter { !$0.isOptional || done[$0.id] != nil }
+            let lane = DayCompletion.owedLifts(TodayTraining.strength(cards, on: date, week: week), weekRecords: done)
 
             return Day(
                 date: date,
