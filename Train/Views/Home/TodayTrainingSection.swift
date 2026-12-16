@@ -178,10 +178,21 @@ struct TodayTrainingSection: View {
         }
     }
 
+    /// Today's verdict across both disciplines. Carryover is earlier days'
+    /// work, so it never keeps today open.
+    private var dayStatus: DayCompletion.Status {
+        DayCompletion.status(
+            cardio: DayCompletion.cardio(aerobic),
+            strength: DayCompletion.strength(strength, weekRecords: weekStrengthRecords)
+        )
+    }
+
     private var header: some View {
-        HStack {
+        HStack(spacing: 8) {
             Text("Today")
                 .font(.headline)
+            DayStatusBadge(kind: DayStatusBadgeKind(dayStatus), doneID: "home.dayDone", restID: "home.restDay")
+                .animation(.snappy, value: dayStatus)
             Spacer()
             Text(Self.dayFormatter.string(from: Date()))
                 .font(.subheadline)
@@ -192,9 +203,10 @@ struct TodayTrainingSection: View {
 
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Label("Nothing scheduled today", systemImage: "calendar")
+            Label("Rest day", systemImage: "moon.zzz.fill")
                 .font(.subheadline.weight(.medium))
-            Text("Log something below, or plan ahead from the Training tab.")
+                .foregroundStyle(.secondary)
+            Text("Recovery is training too. Log something below if you moved anyway.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
