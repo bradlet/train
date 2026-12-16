@@ -434,6 +434,10 @@ struct StrengthTrainingView: View {
                     .foregroundStyle(cardio == .key ? Color.orange : (isSelected ? Color.white.opacity(0.8) : Color.secondary))
                     .accessibilityHidden(true)
             }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+            // Corner marks sit on the chip, not its text, so they line up on
+            // every day whatever the weekday name's width.
             .overlay(alignment: .topLeading) {
                 // A plan lift whose phase started waits on this day.
                 if hasWaiting {
@@ -463,8 +467,6 @@ struct StrengthTrainingView: View {
                         .padding(3)
                 }
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 6)
             .background(
                 RoundedRectangle(cornerRadius: 8)
                     .fill(isSelected ? Color.blue : (isToday ? Color.blue.opacity(0.12) : Color.gray.opacity(0.08)))
