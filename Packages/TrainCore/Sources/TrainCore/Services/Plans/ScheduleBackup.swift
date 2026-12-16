@@ -480,7 +480,10 @@ public enum ScheduleSwap {
     ///   - replacement: What would be replaced.
     ///   - stopping: Names of running plans that would stop.
     ///   - backupName: The backup's name.
-    public static func confirmationMessage(_ replacement: ScheduleReplacement, stopping: [String], backupName: String) -> String {
+    ///   - cardsReplacedOn: When the strength cards go, for a plan that
+    ///     starts later (they stay in the week until then); `nil` = now.
+    public static func confirmationMessage(_ replacement: ScheduleReplacement, stopping: [String], backupName: String,
+                                           cardsReplacedOn: Date? = nil) -> String {
         var sentences: [String] = []
         if !stopping.isEmpty {
             sentences.append("\(ListFormatter.localizedString(byJoining: stopping)) will stop; what you've recorded stays.")
@@ -497,8 +500,15 @@ public enum ScheduleSwap {
             let n = replacement.cards.count
             parts.append("\(n) strength card\(n == 1 ? "" : "s")")
         }
-        if !parts.isEmpty {
-            sentences.append("\(parts.joined(separator: " and ")) will be replaced. Back up first to keep them as \u{201C}\(backupName)\u{201D} in My Plans.")
+        guard !parts.isEmpty else { return sentences.joined(separator: " ") }
+        let backup = "Back up first to keep them as \u{201C}\(backupName)\u{201D} in My Plans."
+        if let date = cardsReplacedOn, !replacement.cards.isEmpty {
+            // The cards stay in the week until the plan starts.
+            let cards = parts.removeLast()
+            if let sessions = parts.first { sentences.append("\(sessions) will be replaced.") }
+            sentences.append("\(cards) will be replaced when the plan starts \(rangeFormatter.string(from: date)). \(backup)")
+        } else {
+            sentences.append("\(parts.joined(separator: " and ")) will be replaced. \(backup)")
         }
         return sentences.joined(separator: " ")
     }
@@ -530,6 +540,9 @@ public enum ScheduleSwap {
     ///   - firstWeekday: The athlete's week start.
     ///   - useMetricUnits: For freezing a stopped plan's targets.
     ///   - keepBackup: Whether to save what's replaced in My Plans (#52).
+    ///   - keepCardsUntilStart: For a plan (not a restored backup): when it
+    ///     starts after today, its strength cards stay in the week and come
+    ///     back as `retiring`, for the plan to retire on its start date.
     ///   - context: The context to write to.
     ///   - now: Today.
     @discardableResult
@@ -539,6 +552,7 @@ public enum ScheduleSwap {
         firstWeekday: Int,
         useMetricUnits: Bool,
         keepBackup: Bool = true,
+        keepCardsUntilStart: Bool = false,
         in context: ModelContext,
         now: Date = Date()
     ) -> ScheduleSwapResult {
@@ -553,18 +567,29 @@ public enum ScheduleSwap {
             sessions: (try? context.fetch(FetchDescriptor<Exercise>())) ?? [],
             cards: (try? context.fetch(FetchDescriptor<StrengthExercise>())) ?? []
         )
-        let replaced = ScheduleBackup.preset(
-            from: replacement,
-            name: ScheduleBackup.nextName(in: context, now: now),
-            firstWeekday: firstWeekday,
-            metric: { StrengthLiftRegistry.metric(for: $0, in: context) },
-            now: now
-        ).map { ReplacedSchedule(preset: $0, anchorDate: ScheduleBackup.anchorDate(for: replacement, firstWeekday: firstWeekday)) }
-        let backup = keepBackup ? replaced.map {
+        let name = ScheduleBackup.nextName(in: context, now: now)
+        func snapshot(_ replacement: ScheduleReplacement) -> ReplacedSchedule? {
+            ScheduleBackup.preset(
+                from: replacement,
+                name: name,
+                firstWeekday: firstWeekday,
+                metric: { StrengthLiftRegistry.metric(for: $0, in: context) },
+                now: now
+            ).map { ReplacedSchedule(preset: $0, anchorDate: ScheduleBackup.anchorDate(for: replacement, firstWeekday: firstWeekday)) }
+        }
+        // The backup holds everything replaced, even cards that go later.
+        let backup = keepBackup ? snapshot(replacement).map {
             CustomPlanStore.insert($0.preset, kind: .backup, anchorDate: $0.anchorDate, in: context, now: now)
         } : nil
-        ScheduleBackup.remove(replacement, in: context)
-        return ScheduleSwapResult(backup: backup, replaced: replaced)
+        let deferCards = keepCardsUntilStart && layout.startsAfter(now) && !replacement.cards.isEmpty
+        let removed = deferCards
+            ? ScheduleReplacement(disciplines: replacement.disciplines, spanStart: replacement.spanStart,
+                                  spanEnd: replacement.spanEnd, sessions: replacement.sessions, cards: [])
+            : replacement
+        ScheduleBackup.remove(removed, in: context)
+        // Undo puts back only what is gone now.
+        return ScheduleSwapResult(backup: backup, replaced: removed.isEmpty ? nil : snapshot(removed),
+                                  retiring: deferCards ? replacement.cards : [])
     }
 }
 
@@ -587,12 +612,17 @@ public struct ReplacedSchedule {
 public struct ScheduleSwapResult {
     /// The backup saved in My Plans, when the athlete kept one.
     public let backup: CustomPlan?
-    /// What was replaced (`nil` when nothing was), for Undo.
+    /// What was removed (`nil` when nothing was), for Undo.
     public let replaced: ReplacedSchedule?
+    /// The strength cards replaced by a plan that starts later: still in
+    /// the week, to be marked for the plan to retire on its start date
+    /// (`PlanApplier.apply(retiring:)`).
+    public let retiring: [StrengthExercise]
 
     /// Memberwise.
-    public init(backup: CustomPlan?, replaced: ReplacedSchedule?) {
+    public init(backup: CustomPlan?, replaced: ReplacedSchedule?, retiring: [StrengthExercise] = []) {
         self.backup = backup
         self.replaced = replaced
+        self.retiring = retiring
     }
 }

@@ -198,4 +198,74 @@ struct ScheduleBackupTests {
                                         useMetricUnits: false, in: context, now: monday)
         #expect(result.backup == nil && result.replaced == nil)
     }
+
+    // MARK: A plan that starts later
+
+    private func boardCard() -> StrengthExercise {
+        StrengthExercise(name: "Pull-Up", libraryExerciseID: "pull-up", muscleGroup: .back, weekdayIndex: 2, plannedSets: 3, plannedReps: 8)
+    }
+
+    private func laterLayout(_ preset: PlanPreset) -> PlanLayout {
+        PlanMaterializer.layout(preset, parameters: params(PlanFixtures.day(14)), library: PlanFixtures.library, groups: PlanFixtures.groups)
+    }
+
+    @Test func aLayoutKnowsWhetherItStartsLater() {
+        let later = laterLayout(PlanFixtures.hybrid)
+        #expect(later.firstWeekStart == PlanFixtures.day(14))
+        #expect(later.startsAfter(monday) && later.startsAfter(PlanFixtures.day(13)))
+        #expect(!later.startsAfter(PlanFixtures.day(14)), "not on its first day")
+        #expect(!layout(PlanFixtures.hybrid).startsAfter(monday))
+    }
+
+    @Test func aPlanThatStartsLaterKeepsTheBoardUntilThen() throws {
+        let context = context()
+        let card = boardCard()
+        context.insert(card)
+        context.insert(run(16))
+        let preset = PlanFixtures.hybrid
+        let result = ScheduleSwap.clear(for: Set(preset.disciplines), layout: laterLayout(preset), firstWeekday: 2,
+                                        useMetricUnits: false, keepCardsUntilStart: true, in: context, now: monday)
+        #expect(try context.fetch(FetchDescriptor<StrengthExercise>()) == [card], "the card stays in the week")
+        #expect(result.retiring == [card])
+        #expect(try context.fetch(FetchDescriptor<Exercise>()).isEmpty, "future cardio is replaced now")
+        let backup = try #require(result.backup?.preset)
+        #expect(backup.strength?.base.count == 1, "the backup still holds the card")
+        let replaced = try #require(result.replaced)
+        #expect((replaced.preset.strength?.base ?? []).isEmpty, "Undo puts back only what is gone")
+    }
+
+    @Test func aPlanStartingThisWeekStillReplacesTheBoardNow() throws {
+        let context = context()
+        context.insert(boardCard())
+        let preset = PlanFixtures.hybrid
+        let result = ScheduleSwap.clear(for: Set(preset.disciplines), layout: layout(preset), firstWeekday: 2,
+                                        useMetricUnits: false, keepCardsUntilStart: true, in: context, now: monday)
+        #expect(try context.fetch(FetchDescriptor<StrengthExercise>()).isEmpty)
+        #expect(result.retiring.isEmpty)
+    }
+
+    @Test func restoringABackupThatStartsLaterReplacesTheBoardNow() throws {
+        let context = context()
+        context.insert(boardCard())
+        let preset = PlanFixtures.hybrid
+        let result = ScheduleSwap.clear(for: Set(preset.disciplines), layout: laterLayout(preset), firstWeekday: 2,
+                                        useMetricUnits: false, in: context, now: monday)
+        #expect(try context.fetch(FetchDescriptor<StrengthExercise>()).isEmpty, "a backup's cards go on the board now")
+        #expect(result.retiring.isEmpty)
+    }
+
+    @Test func confirmationSaysWhenCardsAreReplacedForALaterPlan() {
+        let replacement = ScheduleReplacement(disciplines: [.cardio, .strength], spanStart: monday, spanEnd: monday,
+                                              sessions: [run(14)], cards: [StrengthExercise(name: "Squat"), StrengthExercise(name: "Row")])
+        let formatter = DateFormatter()
+        formatter.setLocalizedDateFormatFromTemplate("MMM d")
+        let start = formatter.string(from: PlanFixtures.day(14))
+        let message = ScheduleSwap.confirmationMessage(replacement, stopping: [], backupName: "B", cardsReplacedOn: PlanFixtures.day(14))
+        #expect(message == "1 cardio session (\(start)) will be replaced. 2 strength cards will be replaced when the plan starts \(start). "
+                + "Back up first to keep them as \u{201C}B\u{201D} in My Plans.")
+        let strengthOnly = ScheduleReplacement(disciplines: [.strength], spanStart: monday, spanEnd: monday,
+                                               sessions: [], cards: [StrengthExercise(name: "Squat")])
+        #expect(ScheduleSwap.confirmationMessage(strengthOnly, stopping: [], backupName: "B", cardsReplacedOn: PlanFixtures.day(14))
+                .hasPrefix("1 strength card will be replaced when the plan starts \(start)."))
+    }
 }

@@ -654,7 +654,10 @@ struct PlanDetailView: View {
         )
         let names = stopping.map(\.name)
         if ScheduleSwap.needsConfirmation(replacement, stopping: names) {
-            confirmation = ScheduleSwap.confirmationMessage(replacement, stopping: names, backupName: ScheduleBackup.nextName(in: modelContext))
+            // A plan that starts later keeps the athlete's lifts until then.
+            let cardsReplacedOn = !isBackup && layout.startsAfter(Date()) ? layout.firstWeekStart : nil
+            confirmation = ScheduleSwap.confirmationMessage(replacement, stopping: names, backupName: ScheduleBackup.nextName(in: modelContext),
+                                                            cardsReplacedOn: cardsReplacedOn)
         } else {
             perform(layout, keepBackup: false)
         }
@@ -666,7 +669,8 @@ struct PlanDetailView: View {
     private func perform(_ layout: PlanLayout, keepBackup: Bool) {
         confirmation = nil
         let swap = ScheduleSwap.clear(for: disciplines, layout: layout, firstWeekday: weekStartDay,
-                                      useMetricUnits: useMetricUnits, keepBackup: keepBackup, in: modelContext)
+                                      useMetricUnits: useMetricUnits, keepBackup: keepBackup,
+                                      keepCardsUntilStart: !isBackup, in: modelContext)
         if isBackup {
             let outcome = ScheduleBackup.restore(preset, startDate: startDate, firstWeekday: weekStartDay, groups: groups, in: modelContext)
             withAnimation { backup = swap.backup; replaced = swap.replaced; restored = outcome }
@@ -679,9 +683,11 @@ struct PlanDetailView: View {
             let outcome: PlanApplyOutcome
             if let parent {
                 outcome = try PlanApplier.attach(preset, to: parent, firstWeekday: weekStartDay, strategy: keyDayStrategy,
-                                                 pinned: pinnedWeekdays, in: modelContext, useMetricUnits: useMetricUnits)
+                                                 pinned: pinnedWeekdays, in: modelContext, useMetricUnits: useMetricUnits,
+                                                 retiring: swap.retiring)
             } else {
-                outcome = try PlanApplier.apply(preset, parameters: parameters, in: modelContext, useMetricUnits: useMetricUnits)
+                outcome = try PlanApplier.apply(preset, parameters: parameters, in: modelContext, useMetricUnits: useMetricUnits,
+                                                retiring: swap.retiring)
             }
             PlanPreferenceDiff.applyLifts(acceptedChanges, in: modelContext)
             withAnimation { backup = swap.backup; replaced = swap.replaced; applied = outcome }

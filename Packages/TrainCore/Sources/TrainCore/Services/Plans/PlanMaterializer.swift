@@ -197,6 +197,18 @@ public struct PlanLayout: Equatable {
 
     /// The first day of the part of the plan the athlete takes on: the
     /// joined week's start, or today when that's later.
+    /// Whether the plan starts after `now`'s day: its first week (the one
+    /// the athlete joins at) begins later. Until then it is in its implied
+    /// "pre" phase (`PlanPhaseBoard`).
+    public func startsAfter(_ now: Date) -> Bool {
+        firstWeekStart > now.startOfDay
+    }
+
+    /// The first day of the week the athlete joins the plan at.
+    public var firstWeekStart: Date {
+        PlanCalendar.adding(days: 7 * firstWeek, to: startDate.startOfDay)
+    }
+
     public var joinDate: Date {
         let joinedWeekStart = PlanCalendar.adding(days: 7 * firstWeek, to: startDate)
         guard let earliestDate else { return joinedWeekStart }

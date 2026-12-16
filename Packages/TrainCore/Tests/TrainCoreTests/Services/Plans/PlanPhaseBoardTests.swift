@@ -138,15 +138,106 @@ struct PlanPhaseBoardTests {
         let context = ModelContext(TrainSchema.makeInMemoryContainer())
         let outcome = try PlanApplier.apply(
             PlanFixtures.phased,
-            parameters: PlanParameters(startDate: PlanFixtures.day(7), raceDate: nil, longRunWeekday: nil, firstWeekday: 2),
+            parameters: PlanParameters(startDate: PlanFixtures.monday, raceDate: nil, longRunWeekday: nil, firstWeekday: 2),
             in: context, now: PlanFixtures.monday
         )
         let cards = try context.fetch(FetchDescriptor<StrengthExercise>())
         #expect(cards.count == 3)
         let deadlift = try #require(cards.first { $0.planItemID == "dl" })
-        #expect(deadlift.isOffloaded && deadlift.planPhaseIndex == 0, "placed for the first week of a plan that starts next week")
+        #expect(deadlift.isOffloaded && deadlift.planPhaseIndex == 0)
         #expect(cards.filter { $0.planItemID != "dl" }.allSatisfy { !$0.isOffloaded })
         #expect(outcome.cardsAdded.count == 3)
+    }
+
+    @Test func applyingAPlanThatStartsLaterParksEveryNewLiftUntilItStarts() throws {
+        let context = ModelContext(TrainSchema.makeInMemoryContainer())
+        let plan = try PlanApplier.apply(
+            PlanFixtures.phased,
+            parameters: PlanParameters(startDate: PlanFixtures.day(7), raceDate: nil, longRunWeekday: nil, firstWeekday: 2),
+            in: context, now: PlanFixtures.monday
+        ).plan
+        var cards = try context.fetch(FetchDescriptor<StrengthExercise>())
+        #expect(cards.count == 3)
+        #expect(cards.allSatisfy { $0.isOffloaded && $0.planPhaseIndex == PlanPhaseBoard.awaitingStart },
+                "this week stays the athlete's")
+
+        cards = try context.fetch(FetchDescriptor<StrengthExercise>())
+        PlanPhaseBoard.reconcile(cards, planWeek: StrengthPlanWeek.phaseWeek(plan: plan, overrides: [], now: PlanFixtures.day(7)))
+        #expect(cards.filter { $0.planItemID != "dl" }.allSatisfy { !$0.isOffloaded && $0.planPhaseIndex == 0 },
+                "on the start date the plan's lifts join")
+        #expect(try #require(cards.first { $0.planItemID == "dl" }).isOffloaded, "Build's lift still waits")
+    }
+
+    @Test func aPlanWithoutPhaseScopedLiftsAlsoWaitsForItsStart() throws {
+        var plain = PlanFixtures.phased
+        plain.strength?.base = PlanFixtures.phased.strength!.base.map { var item = $0; item.phases = nil; item.phaseChanges = nil; return item }
+        let context = ModelContext(TrainSchema.makeInMemoryContainer())
+        _ = try PlanApplier.apply(
+            plain,
+            parameters: PlanParameters(startDate: PlanFixtures.day(14), raceDate: nil, longRunWeekday: nil, firstWeekday: 2),
+            in: context, now: PlanFixtures.monday
+        )
+        #expect(try context.fetch(FetchDescriptor<StrengthExercise>()).allSatisfy(\.isOffloaded))
+    }
+
+    /// The athlete's board (a bench press on Wednesday) replaced by a
+    /// plan starting in two weeks, as Apply does it.
+    private func appliedLater(_ preset: PlanPreset = PlanFixtures.phased) throws -> (ModelContext, TrainingPlan, StrengthExercise) {
+        let context = ModelContext(TrainSchema.makeInMemoryContainer())
+        let bench = StrengthExercise(name: "Bench Press", libraryExerciseID: "bench-press", muscleGroup: .chest, weekdayIndex: 4)
+        context.insert(bench)
+        let parameters = PlanParameters(startDate: PlanFixtures.day(14), raceDate: nil, longRunWeekday: nil, firstWeekday: 2)
+        let layout = PlanMaterializer.layout(preset, parameters: parameters, library: PlanFixtures.library, groups: PlanFixtures.groups)
+        let swap = ScheduleSwap.clear(for: Set(preset.disciplines), layout: layout, firstWeekday: 2, useMetricUnits: false,
+                                      keepBackup: false, keepCardsUntilStart: true, in: context, now: PlanFixtures.monday)
+        let plan = try PlanApplier.apply(preset, parameters: parameters, in: context, now: PlanFixtures.monday, retiring: swap.retiring).plan
+        return (context, plan, bench)
+    }
+
+    @Test func theCardsAPlanReplacesStayUntilItStarts() throws {
+        let (context, plan, bench) = try appliedLater()
+        #expect(bench.retiresWithPlanID == plan.id && !bench.isOffloaded)
+        let before = StrengthPlanWeek.phaseWeek(plan: plan, overrides: [], now: PlanFixtures.day(13))
+        let all = try context.fetch(FetchDescriptor<StrengthExercise>())
+        #expect(PlanPhaseBoard.retiring(all, planWeek: before).isEmpty)
+        let started = StrengthPlanWeek.phaseWeek(plan: plan, overrides: [], now: PlanFixtures.day(14))
+        #expect(PlanPhaseBoard.retiring(all, planWeek: started) == [bench])
+    }
+
+    @Test func stoppingBeforeTheStartLeavesTheAthletesWeekAsItWas() throws {
+        let (context, plan, bench) = try appliedLater()
+        let summary = PlanTransitions.stopSummary(plan, now: PlanFixtures.day(3), in: context)
+        #expect(summary.parkedLifts == 3)
+        PlanTransitions.stop(plan, keepSessions: true, now: PlanFixtures.day(3), useMetricUnits: false, in: context)
+        #expect(try context.fetch(FetchDescriptor<StrengthExercise>()) == [bench], "the plan's waiting lifts go")
+        #expect(bench.retiresWithPlanID == nil && !bench.isOffloaded)
+    }
+
+    @Test func undoingBeforeTheStartLeavesTheAthletesWeekAsItWas() throws {
+        let (context, plan, bench) = try appliedLater()
+        PlanRemover.undoApply(plan, in: context)
+        #expect(try context.fetch(FetchDescriptor<StrengthExercise>()) == [bench])
+        #expect(bench.retiresWithPlanID == nil)
+    }
+
+    @Test func attachingToACardioPlanThatHasntStartedWaitsToo() throws {
+        let context = ModelContext(TrainSchema.makeInMemoryContainer())
+        var cardio = PlanFixtures.hybrid
+        cardio.disciplines = [.cardio]
+        cardio.strength = nil
+        let parent = try PlanApplier.apply(
+            cardio, parameters: PlanParameters(startDate: PlanFixtures.day(14), firstWeekday: 2), in: context, now: PlanFixtures.monday
+        ).plan
+        var strength = PlanFixtures.hybrid
+        strength.disciplines = [.strength]
+        strength.cardio = nil
+        let bench = StrengthExercise(name: "Bench Press", weekdayIndex: 4)
+        context.insert(bench)
+        let child = try PlanApplier.attach(strength, to: parent, firstWeekday: 2, strategy: .liftFree, pinned: [],
+                                           in: context, now: PlanFixtures.monday, retiring: [bench]).plan
+        let cards = try context.fetch(FetchDescriptor<StrengthExercise>()).filter { $0.planID == child.id }
+        #expect(!cards.isEmpty && cards.allSatisfy(\.isOffloaded))
+        #expect(bench.retiresWithPlanID == child.id)
     }
 
     @Test func phaseWeekCoversAPlanThatHasntStarted() throws {

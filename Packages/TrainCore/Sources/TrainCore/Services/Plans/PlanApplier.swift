@@ -72,13 +72,17 @@ public enum PlanApplier {
     ///   - now: Today, for a steady plan's horizon.
     ///   - useMetricUnits: Whether the athlete uses kg (the progression step
     ///     used to start a joined plan's targets on the athlete's last value).
+    ///   - reusing: Cards from an earlier run of the same plan, by item id.
+    ///   - retiring: The athlete's cards the plan replaces when it starts
+    ///     later (`ScheduleSwapResult.retiring`): they stay until then.
     public static func apply(
         _ preset: PlanPreset,
         parameters: PlanParameters,
         in context: ModelContext,
         now: Date = Date(),
         useMetricUnits: Bool = false,
-        reusing: [String: StrengthExercise] = [:]
+        reusing: [String: StrengthExercise] = [:],
+        retiring: [StrengthExercise] = []
     ) throws -> PlanApplyOutcome {
         if preset.anchor == .race, parameters.raceDate == nil { throw PlanApplyError.missingRaceDate }
         let live = livePlans(in: context)
@@ -100,7 +104,8 @@ public enum PlanApplier {
         )
         plan.rotation = layout.rotation
         plan.joinedWeek = layout.firstWeek
-        return write(plan, layout: layout, preset: preset, in: context, now: now, useMetricUnits: useMetricUnits, reusing: reusing)
+        return write(plan, layout: layout, preset: preset, in: context, now: now, useMetricUnits: useMetricUnits,
+                     reusing: reusing, retiring: retiring)
     }
 
     /// Bundled movement groups by id.
@@ -120,6 +125,8 @@ public enum PlanApplier {
     ///   - context: The context to write to.
     ///   - now: Today.
     ///   - useMetricUnits: Whether the athlete uses kg.
+    ///   - retiring: The athlete's cards the plan replaces when it starts
+    ///     later (`ScheduleSwapResult.retiring`): they stay until then.
     public static func attach(
         _ preset: PlanPreset,
         to parent: TrainingPlan,
@@ -128,7 +135,8 @@ public enum PlanApplier {
         pinned: Set<Int>,
         in context: ModelContext,
         now: Date = Date(),
-        useMetricUnits: Bool = false
+        useMetricUnits: Bool = false,
+        retiring: [StrengthExercise] = []
     ) throws -> PlanApplyOutcome {
         if let busy = activePlan(for: .strength, in: livePlans(in: context)) {
             throw PlanApplyError.trackBusy(.strength, planName: busy.name)
@@ -150,15 +158,19 @@ public enum PlanApplier {
         // Strength joins the running plan where it is now: the weeks before
         // had no lifts to miss, and targets start on this week.
         plan.joinedWeek = max(parent.joinedWeek, parent.calendar.weekIndex(containing: now) ?? 0)
-        return write(plan, layout: attached.layout, preset: attached.preset, in: context, now: now, useMetricUnits: useMetricUnits)
+        return write(plan, layout: attached.layout, preset: attached.preset, in: context, now: now, useMetricUnits: useMetricUnits,
+                     retiring: retiring)
     }
 
     /// Inserts a plan with its sessions and cards.
     /// - Parameter reusing: Cards from an earlier run of the same plan, by
     ///   item id ("Run it again"): they're linked again where they sit,
     ///   instead of adding new ones, and their targets are rebased.
+    /// - Parameter retiring: The athlete's cards a plan that starts later
+    ///   replaces (`ScheduleSwapResult.retiring`): they stay until it starts.
     private static func write(_ plan: TrainingPlan, layout: PlanLayout, preset: PlanPreset, in context: ModelContext, now: Date,
-                              useMetricUnits: Bool, reusing: [String: StrengthExercise] = [:]) -> PlanApplyOutcome {
+                              useMetricUnits: Bool, reusing: [String: StrengthExercise] = [:],
+                              retiring: [StrengthExercise] = []) -> PlanApplyOutcome {
         context.insert(plan)
 
         let sessions = preset.isSteady
@@ -239,12 +251,15 @@ public enum PlanApplier {
             seedTargets(inserted.inserted, preset: preset, week: plan.joinedWeek, useMetricUnits: useMetricUnits, in: context, now: now)
             seedTargets(reused, preset: preset, week: plan.joinedWeek, useMetricUnits: useMetricUnits, replacing: true, in: context, now: now)
         }
-        // Lifts from a later phase start in the offloaded section, even when
-        // the plan starts in the future (placed for its first week).
-        if preset.hasPhaseChanges {
-            let week = plan.calendar.weekIndex(containing: now) ?? plan.joinedWeek
-            let planWeek = StrengthPlanWeek(planID: plan.id, preset: preset, week: week, lengthWeeks: plan.lengthWeeks)
-            PlanPhaseBoard.reconcile(all + inserted.inserted, planWeek: planWeek)
+        let phaseWeek = StrengthPlanWeek.phaseWeek(plan: plan, overrides: [], now: now)
+        if phaseWeek?.isBeforeStart == true {
+            // The "pre" phase: the week stays the athlete's until the plan
+            // starts. Its new lifts wait in Offloaded; what it replaces stays.
+            PlanPhaseBoard.placeBeforeStart(new: inserted.inserted, kept: reused + adopted, in: all + inserted.inserted)
+            for card in retiring { card.retiresWithPlanID = plan.id }
+        } else if preset.hasPhaseChanges {
+            // Lifts from a later phase start in the offloaded section.
+            PlanPhaseBoard.reconcile(all + inserted.inserted, planWeek: phaseWeek)
         }
         plan.appliedSpecData = appliedSnapshot(preset, cards: inserted.inserted + reused + adopted)
         return PlanApplyOutcome(
@@ -427,6 +442,9 @@ public enum PlanRemover {
         }
         let overrides = (try? context.fetch(FetchDescriptor<PlanWeekOverride>(predicate: #Predicate { $0.planID == planID }))) ?? []
         overrides.forEach(context.delete)
+        // Ended before it started: what it would have replaced stays.
+        let retiring = (try? context.fetch(FetchDescriptor<StrengthExercise>(predicate: #Predicate { $0.retiresWithPlanID == planID }))) ?? []
+        for card in retiring { card.retiresWithPlanID = nil }
         if deletePlan {
             for session in sessions where session.isCompleted { unlink(session) }
             context.delete(plan)
