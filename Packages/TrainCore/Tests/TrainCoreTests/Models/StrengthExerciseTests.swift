@@ -87,4 +87,20 @@ struct StrengthExerciseTests {
         #expect(fetched.first?.weekdayIndex == 5)
         #expect(fetched.first?.liftKey == "barbell-row")
     }
+
+    @Test func retiresWithPlanIDDefaultsToNil() {
+        #expect(StrengthExercise(name: "Bench Press").retiresWithPlanID == nil)
+    }
+
+    @Test func retiresWithPlanIDPersists() throws {
+        let context = ModelContext(TrainSchema.makeInMemoryContainer())
+        let planID = UUID()
+        let exercise = StrengthExercise(name: "Bench Press")
+        exercise.retiresWithPlanID = planID
+        #expect(exercise.retiresWithPlanID == planID)
+        context.insert(exercise)
+        try context.save()
+        let fetched = try context.fetch(FetchDescriptor<StrengthExercise>())
+        #expect(fetched.first?.retiresWithPlanID == planID)
+    }
 }

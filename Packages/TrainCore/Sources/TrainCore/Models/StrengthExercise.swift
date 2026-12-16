@@ -75,6 +75,11 @@ public final class StrengthExercise {
     /// moves a phase-scoped lift only when this changes, so the athlete's
     /// moves inside a phase stand.
     public var planPhaseIndex: Int? = nil
+    /// Set on the athlete's own card that a plan starting later replaces:
+    /// the plan's id. The card stays in the week until the plan starts,
+    /// then `PlanPhaseBoard.retiring` removes it (its records stay with the
+    /// lift). Cleared if the plan ends before it starts.
+    public var retiresWithPlanID: UUID? = nil
     /// Set on a card added through This Week Only: midnight on the first
     /// day of the only week it belongs to. `StrengthBoardWeek` shows it in
     /// that week alone, and it's removed once the week is over (its records
