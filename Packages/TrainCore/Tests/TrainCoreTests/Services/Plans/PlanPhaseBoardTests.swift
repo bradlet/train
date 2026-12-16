@@ -338,4 +338,110 @@ struct PlanPhaseBoardTests {
         #expect(many.message.contains("L4 1 → 2; and 2 more."))
         #expect(many.message.contains("1 unrecorded session from this run stays as your own."))
     }
+
+    // MARK: Before the plan starts (the "pre" phase)
+
+    /// The plan's week while it hasn't started: it starts on `day(7)`.
+    private func pre(preset: PlanPreset = PlanFixtures.phased) -> StrengthPlanWeek {
+        StrengthPlanWeek(planID: planID, preset: preset, week: 0, lengthWeeks: 4, startsOn: PlanFixtures.day(7))
+    }
+
+    /// The board right after a future apply: squat and deadlift (Build
+    /// only) new, the athlete's own press adopted, the curl not the plan's.
+    private func placedBeforeStart() -> [StrengthExercise] {
+        let cards = board()
+        let press = named("Overhead Press", in: cards)
+        let new = cards.filter { $0.planID == planID && $0 !== press }
+        PlanPhaseBoard.placeBeforeStart(new: new, kept: [press], in: cards)
+        return cards
+    }
+
+    @Test func beforeTheStartNewCardsWaitAndAdoptedOnesStay() {
+        let cards = placedBeforeStart()
+        for name in ["Back Squat", "Deadlift"] {
+            #expect(named(name, in: cards).isOffloaded && named(name, in: cards).planPhaseIndex == PlanPhaseBoard.awaitingStart, "\(name)")
+        }
+        let press = named("Overhead Press", in: cards)
+        #expect(!press.isOffloaded && press.planPhaseIndex == PlanPhaseBoard.placedBeforeStart)
+        #expect(!named("Curl", in: cards).isOffloaded && named("Curl", in: cards).planPhaseIndex == nil, "not the plan's")
+        #expect(!PlanPhaseBoard.reconcile(cards, planWeek: pre()), "nothing moves before the start")
+        #expect(PlanPhaseBoard.waiting(cards, planWeek: pre()).isEmpty, "no Add All banner before the start")
+    }
+
+    @Test func onTheStartDateTheWaitingCardsJoinByThemselves() {
+        let cards = placedBeforeStart()
+        #expect(PlanPhaseBoard.reconcile(cards, planWeek: week(0)))
+        let squat = named("Back Squat", in: cards), press = named("Overhead Press", in: cards)
+        #expect(!squat.isOffloaded, "Apply was the go-ahead")
+        #expect(!press.isOffloaded, "the adopted card stays")
+        #expect(squat.planPhaseIndex == 0 && press.planPhaseIndex == 0)
+        let deadlift = named("Deadlift", in: cards)
+        #expect(deadlift.isOffloaded && deadlift.planPhaseIndex == 0, "not its phase yet")
+        #expect(!named("Curl", in: cards).isOffloaded)
+        PlanPhaseBoard.reconcile(cards, planWeek: week(2))
+        #expect(PlanPhaseBoard.isWaiting(deadlift, planWeek: week(2)), "a later phase still waits for the athlete")
+    }
+
+    @Test func theAthletesMovesBeforeTheStartStand() {
+        let cards = placedBeforeStart()
+        // Pulled in early.
+        let squat = named("Back Squat", in: cards)
+        StrengthBoardPlanner.move(squat, toDay: 1, offloaded: false, before: nil, in: cards)
+        PlanPhaseBoard.settle(squat, planWeek: pre())
+        #expect(squat.planPhaseIndex == PlanPhaseBoard.placedBeforeStart)
+        // Reordered inside Offloaded: still waiting for the start.
+        let deadlift = named("Deadlift", in: cards)
+        PlanPhaseBoard.settle(deadlift, planWeek: pre())
+        #expect(deadlift.planPhaseIndex == PlanPhaseBoard.awaitingStart)
+        // The adopted card offloaded on purpose.
+        let press = named("Overhead Press", in: cards)
+        StrengthBoardPlanner.move(press, toDay: 3, offloaded: true, before: nil, in: cards)
+        PlanPhaseBoard.settle(press, planWeek: pre())
+
+        PlanPhaseBoard.reconcile(cards, planWeek: week(0))
+        #expect(!squat.isOffloaded)
+        #expect(press.isOffloaded && PlanPhaseBoard.isWaiting(press, planWeek: week(0)),
+                "offloaded before the start: it waits to be added, like a phase starting")
+    }
+
+    @Test func beforeTheStartWaitingCardsAreParked() {
+        let cards = placedBeforeStart()
+        #expect(PlanPhaseBoard.isParked(named("Back Squat", in: cards), planWeek: pre()))
+        #expect(PlanPhaseBoard.isParked(named("Deadlift", in: cards), planWeek: pre()))
+        #expect(!PlanPhaseBoard.isParked(named("Overhead Press", in: cards), planWeek: pre()), "adopted, in the week")
+        let squat = named("Back Squat", in: cards)
+        StrengthBoardPlanner.move(squat, toDay: 1, offloaded: false, before: nil, in: cards)
+        PlanPhaseBoard.settle(squat, planWeek: pre())
+        #expect(!PlanPhaseBoard.isParked(squat, planWeek: pre()), "added early")
+    }
+
+    @Test func replacedCardsRetireOnlyOnceThePlanStarts() {
+        let own = StrengthExercise(name: "Bench Press", weekdayIndex: 2)
+        own.retiresWithPlanID = planID
+        let other = StrengthExercise(name: "Row", weekdayIndex: 2)
+        other.retiresWithPlanID = UUID()
+        let plain = StrengthExercise(name: "Curl", weekdayIndex: 2)
+        let cards = [own, other, plain]
+        #expect(PlanPhaseBoard.retiring(cards, planWeek: pre()).isEmpty)
+        #expect(PlanPhaseBoard.retiring(cards, planWeek: nil).isEmpty)
+        #expect(PlanPhaseBoard.retiring(cards, planWeek: week(0)).map(\.name) == ["Bench Press"])
+    }
+
+    @Test func labelsBeforeTheStart() {
+        let cards = placedBeforeStart()
+        let formatter = DateFormatter()
+        formatter.setLocalizedDateFormatFromTemplate("MMM d")
+        let date = formatter.string(from: PlanFixtures.day(7))
+        #expect(pre().isBeforeStart && !week(0).isBeforeStart)
+        #expect(pre().joinsLabel(for: named("Back Squat", in: cards)) == "Starts \(date)")
+        #expect(pre().joinsLabel(for: named("Deadlift", in: cards)) == "Joins wk 3 · Build", "a later phase says when it joins")
+        #expect(pre().joinsLabel(for: named("Overhead Press", in: cards)) == nil, "already in the week")
+        #expect(week(0).joinsLabel(for: named("Back Squat", in: cards)) == nil)
+
+        let replaced = StrengthExercise(name: "Bench Press")
+        replaced.retiresWithPlanID = planID
+        #expect(pre().retiresLabel(for: replaced) == "Until \(date)")
+        #expect(week(0).retiresLabel(for: replaced) == nil)
+        #expect(pre().retiresLabel(for: named("Back Squat", in: cards)) == nil)
+    }
 }

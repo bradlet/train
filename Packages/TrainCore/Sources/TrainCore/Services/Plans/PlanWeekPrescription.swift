@@ -114,6 +114,10 @@ public struct StrengthPlanWeek: Equatable {
     /// the board stays as the plan left it until the athlete chooses what
     /// comes next. A held week never stamps records.
     public let isHeld: Bool
+    /// The plan's start, when it hasn't started yet: the implied "pre"
+    /// phase, set only by `phaseWeek`. Until then the plan's new cards wait
+    /// in Offloaded and the athlete's own cards stay (`PlanPhaseBoard`).
+    public let startsOn: Date?
 
     /// Builds what a plan prescribes now: its current week; past its end
     /// or in a nudge gap, the last full week it reached (held); `nil`
@@ -158,16 +162,20 @@ public struct StrengthPlanWeek: Equatable {
         let calendar = plan.calendar
         let week: Int
         var held = false
+        var startsOn: Date?
         switch calendar.position(of: now) {
         case .week(let current): week = calendar.replayedWeek(inSlot: current) ?? current
         case .gap where calendar.replayedWeek(at: now) != nil: week = calendar.replayedWeek(at: now)!
-        case .before: week = plan.joinedWeek
+        case .before:
+            week = plan.joinedWeek
+            startsOn = calendar.weekStart(calendar.firstWeek)
         case .gap, .after:
             guard let reached = calendar.lastWeekReached(now: now) else { return nil }
             week = reached
             held = true
         }
-        return StrengthPlanWeek(planID: plan.id, preset: preset, week: week, lengthWeeks: plan.lengthWeeks, isHeld: held)
+        return StrengthPlanWeek(planID: plan.id, preset: preset, week: week, lengthWeeks: plan.lengthWeeks,
+                                isHeld: held, startsOn: startsOn)
     }
 
     /// The last full week (not light, full strength rule) at or before a
@@ -180,13 +188,14 @@ public struct StrengthPlanWeek: Equatable {
 
     /// Memberwise, for tests and previews.
     public init(planID: UUID, preset: PlanPreset, week: Int, lengthWeeks: Int,
-                overrides: [String: PlanOverrideValues] = [:], isHeld: Bool = false) {
+                overrides: [String: PlanOverrideValues] = [:], isHeld: Bool = false, startsOn: Date? = nil) {
         self.planID = planID
         self.preset = preset
         self.week = week
         self.lengthWeeks = lengthWeeks
         self.overrides = overrides
         self.isHeld = isHeld
+        self.startsOn = startsOn
     }
 
     /// Override rows → values keyed by item and week.
@@ -197,6 +206,9 @@ public struct StrengthPlanWeek: Equatable {
 
     /// Whether the plan progresses on its own (a program, not a steady plan).
     public var isProgram: Bool { !preset.isSteady }
+
+    /// Whether the plan hasn't started yet (the implied "pre" phase).
+    public var isBeforeStart: Bool { startsOn != nil }
 
     /// This week's phase.
     public var phase: PlanPhase? { preset.phase(forWeek: week) }
@@ -243,15 +255,35 @@ public struct StrengthPlanWeek: Equatable {
     /// When a plan card that isn't in this week's phase joins: "Joins wk 5 ·
     /// Build" (the next phase it runs in), "Not in the rest of the plan",
     /// or `nil` for a card in this phase or outside the plan.
+    /// Before the plan starts, a waiting card in its first phase says
+    /// when: "Starts Jan 11".
     public func joinsLabel(for card: StrengthExercise) -> String? {
         guard owns(card), let item = preset.strength?.base.first(where: { $0.id == card.planItemID }),
-              let current = phaseIndex, !item.runs(inPhase: current) else { return nil }
+              let current = phaseIndex else { return nil }
+        if let startsOn, item.runs(inPhase: current) {
+            return card.isOffloaded ? "Starts \(Self.dayFormatter.string(from: startsOn))" : nil
+        }
+        guard !item.runs(inPhase: current) else { return nil }
         guard let next = preset.phases.indices.first(where: { $0 > current && item.runs(inPhase: $0) }) else {
             return "Not in the rest of the plan"
         }
         let phase = preset.phases[next]
         return "Joins wk \(phase.from) · \(phase.name.displayName)"
     }
+
+    /// The athlete's own card that this plan replaces once it starts:
+    /// "Until Jan 11", or `nil` for any other card.
+    public func retiresLabel(for card: StrengthExercise) -> String? {
+        guard let startsOn, card.retiresWithPlanID == planID else { return nil }
+        return "Until \(Self.dayFormatter.string(from: startsOn))"
+    }
+
+    /// Cached formatter for start dates, e.g. "Jan 11".
+    private static let dayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.setLocalizedDateFormatFromTemplate("MMM d")
+        return f
+    }()
 
     /// The pure rule: base (or the phase's sets × reps) + progression +
     /// phase rule + light week (one fewer set) + override.
