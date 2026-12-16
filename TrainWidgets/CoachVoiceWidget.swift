@@ -112,8 +112,11 @@ struct CoachVoiceWidgetView: View {
 }
 
 /// Home Screen + Lock Screen "talk to your coach" button.
+///
+/// `kind` keys the widgets placed on users' screens, so it must never change once
+/// shipped. It names the feature (voice), not the coach, so it outlives the rework.
 struct CoachVoiceWidget: Widget {
-    static let kind = "CoachVoiceWidget"
+    static let kind = "VoiceWidget"
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: Self.kind, provider: CoachVoiceProvider()) { _ in

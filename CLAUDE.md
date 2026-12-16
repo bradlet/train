@@ -203,7 +203,7 @@ Views/
 - `TrainCore/Services/AICoach/CoachLaunchRoute.swift` — `CoachChatEntry`, deep-link parse/build, `CoachLaunchRouter` (unit-tested)
 - `Services/AICoach/CoachIntents.swift` — `AskCoachIntent`, `TalkToCoachIntent`, `CoachShortcuts` Siri phrases
 - `TrainCore/Services/Widgets/` — `TodayWidgetSnapshot` (build), `TodayWidgetSummary` (wording), `TodayWidgetStore` (App Group file), `AppGroup`, `AppLink` (unit-tested); `Services/Widgets/TodayWidgetPublisher.swift` is the app side and `TrainWidgets/TodayWidget.swift` the widget
-- `TrainWidgets/CoachVoiceWidget.swift` — Home/Lock Screen voice widget (deep link only); its `kind` stays `"CoachVoiceWidget"` so placed widgets survive
+- `TrainWidgets/CoachVoiceWidget.swift` — Home/Lock Screen voice widget (deep link only); its `kind` is `"VoiceWidget"` (renamed pre-release) and must never change once shipped
 - `TrainCore/Services/AICoach/CoachSpeechService.swift` — speech-to-text protocol + `VoiceDraft` draft-merge helper + `VoiceAutoSend` hands-free rules; `LiveCoachSpeechService` wraps SFSpeechRecognizer, `StubCoachSpeechService` keeps tests off the microphone; `@Environment(\.coachSpeech)`
 - `Services/AICoach/CoachProposalApplier.swift` — applies accepted proposals; typed failures, no invented sessions (unit-tested)
 - `Services/AICoach/CoachTypeConversions.swift` — SwiftData ↔ AICoachCore type bridge

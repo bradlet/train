@@ -35,7 +35,7 @@ Bundle IDs can't be renamed, so the rebrand means a new bundle ID and a new App 
 | CloudKit container (the first ever) | `iCloud.com.bradlet.train` |
 | Deep-link scheme | `com.bradlet.train://`, in reverse-DNS form so it can't collide with another app's `train://`. The widget URL is `com.bradlet.train://coach/voice`. |
 | Exported UTTypes | `com.bradlet.train.exercise`, `com.bradlet.train.strengthexercise` |
-| Targets and module | `Train`, `TrainTests`, `TrainUITests`. The widget extension target is `TrainWidgets` (renamed from `CoachVoiceWidget`); its voice widget keeps `kind` `CoachVoiceWidget`. |
+| Targets and module | `Train`, `TrainTests`, `TrainUITests`. The widget extension target is `TrainWidgets` (renamed from `CoachVoiceWidget`); its voice widget's `kind` is `VoiceWidget` (was `CoachVoiceWidget` until 2026-12-16, renamed before release so it names the feature rather than the coach). |
 | Google Sign-In | Client `81188376099-3srh0cv25oblvnoukf7n6tvfqemosggn` in `train-ha-prod` (#27, `docs/CONNECTIONS.md`) |
 
 ### Visual identity
