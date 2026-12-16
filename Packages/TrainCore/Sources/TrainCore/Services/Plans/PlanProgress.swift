@@ -337,8 +337,13 @@ public struct PlanStopSummary: Equatable {
     public let parkedLifts: Int
     /// Whether the plan has board cards.
     public let hasLifts: Bool
+    /// Whether the plan hasn't started yet: its parked lifts are the ones
+    /// waiting for its start, and the athlete's own lifts stay as they are.
+    public let beforeStart: Bool
 
-    public init(planName: String, upcomingSessions: Int, missedSessions: Int, parkedLifts: Int, hasLifts: Bool) {
+    public init(planName: String, upcomingSessions: Int, missedSessions: Int, parkedLifts: Int, hasLifts: Bool,
+                beforeStart: Bool = false) {
+        self.beforeStart = beforeStart
         self.planName = planName
         self.upcomingSessions = upcomingSessions
         self.missedSessions = missedSessions
@@ -371,10 +376,16 @@ public struct PlanStopSummary: Equatable {
                 : " Remove deletes them."
             lines.append(sessions)
         }
-        if hasLifts {
+        if beforeStart {
+            // Nothing on the board changed yet: the athlete's lifts stay.
+            lines.append("Your lifts stay as they are.")
+            if parkedLifts > 0 {
+                lines.append("The plan's \(parkedLifts) lift\(parkedLifts == 1 ? "" : "s") waiting in Offloaded for its start \(parkedLifts == 1 ? "is" : "are") removed.")
+            }
+        } else if hasLifts {
             lines.append("Your lifts stay on the board with this week's targets and sets.")
         }
-        if parkedLifts > 0 {
+        if parkedLifts > 0, !beforeStart {
             lines.append("\(parkedLifts) lift\(parkedLifts == 1 ? "" : "s") waiting in Offloaded for a phase you won't reach \(parkedLifts == 1 ? "is" : "are") removed.")
         }
         lines.append("Recorded workouts and lifts are never removed.")
@@ -679,7 +690,8 @@ public enum PlanTransitions {
             upcomingSessions: unrecorded.filter { $0.date >= today }.count,
             missedSessions: unrecorded.filter { $0.date < today && !$0.isOptional }.count,
             parkedLifts: cards(of: plan, in: context).filter { PlanPhaseBoard.isParked($0, planWeek: planWeek) }.count,
-            hasLifts: !cards(of: plan, in: context).isEmpty
+            hasLifts: !cards(of: plan, in: context).isEmpty,
+            beforeStart: planWeek?.isBeforeStart == true
         )
     }
 

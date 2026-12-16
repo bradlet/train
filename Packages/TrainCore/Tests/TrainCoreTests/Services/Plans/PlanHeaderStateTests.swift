@@ -219,5 +219,8 @@ struct PlanTransitionsTests {
         #expect(missedOnly.keepTitle == "Keep Unrecorded Sessions" && missedOnly.removeTitle == "Remove 1 Unrecorded Session")
         #expect(missedOnly.message.contains("including 1 missed one") && !missedOnly.message.contains("Your lifts"))
         #expect(missedOnly.message.contains("2 lifts waiting in Offloaded for a phase you won't reach are removed."))
+        let early = PlanStopSummary(planName: "P", upcomingSessions: 0, missedSessions: 0, parkedLifts: 3, hasLifts: true, beforeStart: true)
+        #expect(early.message == "Your lifts stay as they are. The plan's 3 lifts waiting in Offloaded for its start are removed. "
+                + "Recorded workouts and lifts are never removed.")
     }
 }

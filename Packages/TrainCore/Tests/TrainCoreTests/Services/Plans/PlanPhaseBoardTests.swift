@@ -207,7 +207,7 @@ struct PlanPhaseBoardTests {
     @Test func stoppingBeforeTheStartLeavesTheAthletesWeekAsItWas() throws {
         let (context, plan, bench) = try appliedLater()
         let summary = PlanTransitions.stopSummary(plan, now: PlanFixtures.day(3), in: context)
-        #expect(summary.parkedLifts == 3)
+        #expect(summary.parkedLifts == 3 && summary.beforeStart)
         PlanTransitions.stop(plan, keepSessions: true, now: PlanFixtures.day(3), useMetricUnits: false, in: context)
         #expect(try context.fetch(FetchDescriptor<StrengthExercise>()) == [bench], "the plan's waiting lifts go")
         #expect(bench.retiresWithPlanID == nil && !bench.isOffloaded)
