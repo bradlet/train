@@ -114,18 +114,23 @@ struct ContentView: View {
         }
     }
 
-    /// The active strength plan and its phase this week: when it changes,
-    /// phase-scoped lifts move between the active and offloaded sections.
+    /// The active strength plan and its phase this week ("pre" before it
+    /// starts): when it changes, plan lifts move between the active and
+    /// offloaded sections.
     private var planPhaseKey: String? {
-        strengthPhaseWeek.flatMap { week in week.phaseIndex.map { "\(week.planID)#\($0)" } }
+        guard let week = strengthPhaseWeek else { return nil }
+        if week.isBeforeStart { return "\(week.planID)#pre" }
+        return week.phaseIndex.map { "\(week.planID)#\($0)" }
     }
 
-    /// Parks lifts outside this week's phase in the offloaded section, and
-    /// brings back the ones whose phase started (`PlanPhaseBoard`).
+    /// Parks lifts outside this week's phase in the offloaded section, lets
+    /// a plan's lifts join on its start date and removes the cards it
+    /// replaces then (`PlanPhaseBoard`).
     private func reconcilePlanPhase() {
-        guard let strengthPhaseWeek, strengthPhaseWeek.preset.hasPhaseChanges,
+        guard let strengthPhaseWeek,
               let cards = try? modelContext.fetch(FetchDescriptor<StrengthExercise>()) else { return }
         PlanPhaseBoard.reconcile(cards, planWeek: strengthPhaseWeek)
+        PlanPhaseBoard.retiring(cards, planWeek: strengthPhaseWeek).forEach(modelContext.delete)
     }
 
     /// Creates the singleton AppConfiguration if it doesn't exist yet.

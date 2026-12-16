@@ -148,6 +148,14 @@ struct StrengthExerciseCard: View {
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("strengthCard.joins.\(exercise.name)")
                 }
+                // The athlete's own lift that a plan starting later replaces:
+                // it stays in the week until then.
+                else if let until = phaseWeek?.retiresLabel(for: exercise) {
+                    Label(until, systemImage: "clock")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("strengthCard.retires.\(exercise.name)")
+                }
                 HStack(spacing: 6) {
                     Text(exercise.muscleGroup.rawValue)
                         .font(.caption2.bold())
