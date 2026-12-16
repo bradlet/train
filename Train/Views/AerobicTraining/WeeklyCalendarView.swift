@@ -27,6 +27,8 @@ struct WeeklyCalendarView: View {
     let days: [Date]
     /// Exercises for the current week (pre-filtered by parent).
     let exercises: [Exercise]
+    /// Each day's done / rest badge, keyed by start of day (`DayCompletion.pageBadge`).
+    var dayBadges: [Date: DayCompletion.PageBadge] = [:]
     /// Called when the user taps the schedule button on a specific day.
     let onAdd: (Date) -> Void
     /// Called when the user taps the quick-add button on a specific day.
@@ -51,6 +53,7 @@ struct WeeklyCalendarView: View {
                     DaySwimlane(
                         day: day,
                         exercises: exercisesForDay(day),
+                        badge: dayBadges[day.startOfDay],
                         hasWorkoutsRecorded: { exercise in
                             hasRecordedWorkout(for: exercise)
                         },
@@ -126,6 +129,8 @@ struct WeeklyCalendarView: View {
 private struct DaySwimlane: View {
     let day: Date
     let exercises: [Exercise]
+    /// Done once the day's cardio is recorded; rest when the day has nothing.
+    var badge: DayCompletion.PageBadge?
     /// Closure that checks if a given exercise has a recorded workout.
     let hasWorkoutsRecorded: (Exercise) -> Bool
     let onAdd: () -> Void
@@ -188,10 +193,16 @@ private struct DaySwimlane: View {
         HStack {
             Text(day.shortWeekdayName)
                 .font(.caption.bold())
-                .foregroundStyle(isToday ? .blue : .primary)
+                .foregroundStyle(isToday ? Color.blue : (badge == .rest ? Color.secondary : Color.primary))
             Text(day, format: .dateTime.month(.abbreviated).day())
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            DayStatusBadge(
+                kind: badge.map(DayStatusBadgeKind.init),
+                doneID: "daySwimlane.done.\(WeeklyCalendarView.dayID(day))",
+                restID: "daySwimlane.rest.\(WeeklyCalendarView.dayID(day))"
+            )
+            .animation(.snappy, value: badge)
             Spacer()
             // This Week Only schedules for this week only; recording waits until it's off.
             if weekEdit.isOn {

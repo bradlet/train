@@ -19,6 +19,10 @@ struct AerobicTrainingView: View {
     @Environment(\.planRouter) private var planRouter
     @Query private var allExercises: [Exercise]
     @Query private var plans: [TrainingPlan]
+    /// The strength board, only to tell a lift day from a rest day.
+    @Query private var strengthCards: [StrengthExercise]
+    @Query private var strengthRecords: [StrengthRecord]
+    @Query private var strengthOverrides: [StrengthWeekOverride]
     @Query(sort: [SortDescriptor(\FavoriteWorkout.sortOrder), SortDescriptor(\FavoriteWorkout.createdAt)])
     private var favorites: [FavoriteWorkout]
 
@@ -65,6 +69,25 @@ struct AerobicTrainingView: View {
         let start = weekStart
         let end = weekEnd
         return allExercises.filter { $0.date >= start && $0.date <= end }
+    }
+
+    /// Each displayed day's badge (`DayCompletion.pageBadge`): done once its
+    /// cardio is all recorded, rest when it has neither cardio nor lifts.
+    private var dayBadges: [Date: DayCompletion.PageBadge] {
+        let now = Date()
+        let days = selectedWeek.daysInWeek(firstWeekday: weekStartDay)
+        guard let first = days.first else { return [:] }
+        let weekRecords = StrengthWeek.recordsBySlot(strengthRecords, now: first, firstWeekday: weekStartDay)
+        var badges: [Date: DayCompletion.PageBadge] = [:]
+        for day in days {
+            let cardio = DayCompletion.cardio(weekExercises.filter { $0.date.isSameDay(as: day) })
+            let week = StrengthBoardWeek(overrides: strengthOverrides, now: day, firstWeekday: weekStartDay)
+            let lifts = DayCompletion.strength(TodayTraining.strength(strengthCards, on: day, week: week), weekRecords: weekRecords)
+            if let badge = DayCompletion.pageBadge(own: cardio, other: lifts, date: day, now: now) {
+                badges[day.startOfDay] = badge
+            }
+        }
+        return badges
     }
 
     /// Calendar display items for the monthly overview.
@@ -133,6 +156,7 @@ struct AerobicTrainingView: View {
                 WeeklyCalendarView(
                     days: selectedWeek.daysInWeek(firstWeekday: weekStartDay),
                     exercises: weekExercises,
+                    dayBadges: dayBadges,
                     onAdd: { date in
                         if weekEdit.isOn {
                             stagingAddRequest = AddExerciseRequest(date: date)
