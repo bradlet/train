@@ -46,6 +46,8 @@ struct StrengthDayColumn: View {
     /// Opens the group editor for a card.
     /// This lane's placement conflict, if any (#25).
     var conflict: String? = nil
+    /// This day's done / rest badge, shown in the Plan header (`DayCompletion.pageBadge`).
+    var dayBadge: DayCompletion.PageBadge? = nil
     /// Opens "Arrange my week".
     var onArrange: () -> Void = {}
     /// Dismisses this lane's badge for the week.
@@ -235,6 +237,14 @@ struct StrengthDayColumn: View {
                 Label(title, systemImage: systemImage)
                     .font(.caption.bold())
                     .foregroundStyle(.secondary)
+                if !offloaded {
+                    DayStatusBadge(
+                        kind: dayBadge.map(DayStatusBadgeKind.init),
+                        doneID: "strengthDayColumn.done.\(dayIndex)",
+                        restID: "strengthDayColumn.rest.\(dayIndex)"
+                    )
+                    .animation(.snappy, value: dayBadge)
+                }
                 Spacer()
                 if !offloaded && !exercises.isEmpty && !isEditingWeek, let onCopyDay {
                     Menu {

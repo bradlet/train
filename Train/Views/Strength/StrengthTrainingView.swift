@@ -87,6 +87,7 @@ struct StrengthTrainingView: View {
         let metrics = StrengthLiftRegistry.cardMetrics(allExercises, members: assignments.mapValues(\.member), lifts: lifts)
         let waiting = PlanPhaseBoard.waiting(allExercises, planWeek: phaseWeek)
         let waitingIDs = Set(waiting.map(\.id))
+        let badges = dayBadges(weekRecords: weekRecords)
         VStack(spacing: 0) {
             WeekEditBar()
             if let plan = PlanApplier.activePlan(for: .strength, in: plans) {
@@ -98,7 +99,7 @@ struct StrengthTrainingView: View {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 4)
             }
-            dayStrip(cardio: cardio, waiting: waiting)
+            dayStrip(cardio: cardio, waiting: waiting, badges: badges)
             if let message = PlanPhaseBoard.waitingMessage(count: waiting.count, planWeek: phaseWeek) {
                 PlanPhaseWaitingBanner(
                     message: message,
@@ -139,6 +140,7 @@ struct StrengthTrainingView: View {
                         assignments: assignments,
                         metrics: metrics,
                         conflict: conflicts[dayIndex],
+                        dayBadge: badges[dayIndex],
                         onArrange: { showArrange = true },
                         onDismissConflict: {
                             dismissedRaw = PlacementDismissals.dismiss(
@@ -387,11 +389,25 @@ struct StrengthTrainingView: View {
     /// target: a card dragged onto another day's chip asks Move or
     /// Duplicate (`StrengthDayDrop`). Each chip shows that day's cardio (⚡ key, • easy) so strength is planned
     /// around the runs (#25).
-    private func dayStrip(cardio: [CardioDayClass], waiting: [StrengthExercise]) -> some View {
+    /// This week's badge per weekday (Sunday=0): done once the day's lifts
+    /// all have their ✓ (today or earlier), rest when the day has neither
+    /// lifts nor cardio (`DayCompletion.pageBadge`).
+    private func dayBadges(weekRecords: [UUID: StrengthRecord]) -> [Int: DayCompletion.PageBadge] {
+        let now = Date()
+        var badges: [Int: DayCompletion.PageBadge] = [:]
+        for date in now.daysInWeek(firstWeekday: weekStartDay) {
+            let lifts = DayCompletion.strength(TodayTraining.strength(allExercises, on: date, week: boardWeek), weekRecords: weekRecords)
+            let cardio = DayCompletion.cardio(TodayTraining.aerobic(cardioExercises, on: date))
+            badges[date.weekdayIndex] = DayCompletion.pageBadge(own: lifts, other: cardio, date: date, now: now)
+        }
+        return badges
+    }
+
+    private func dayStrip(cardio: [CardioDayClass], waiting: [StrengthExercise], badges: [Int: DayCompletion.PageBadge]) -> some View {
         let waitingDays = Set(waiting.map(\.weekdayIndex))
         return HStack(spacing: 4) {
             ForEach(0..<7, id: \.self) { dayIndex in
-                dayChip(dayIndex, cardio: cardio[dayIndex], hasWaiting: waitingDays.contains(dayIndex))
+                dayChip(dayIndex, cardio: cardio[dayIndex], hasWaiting: waitingDays.contains(dayIndex), badge: badges[dayIndex])
             }
         }
         .padding(.horizontal, 12)
@@ -399,7 +415,7 @@ struct StrengthTrainingView: View {
     }
 
     /// One day chip with the short weekday name and planned-exercise count.
-    private func dayChip(_ dayIndex: Int, cardio: CardioDayClass, hasWaiting: Bool) -> some View {
+    private func dayChip(_ dayIndex: Int, cardio: CardioDayClass, hasWaiting: Bool, badge: DayCompletion.PageBadge?) -> some View {
         let isSelected = selectedDay == dayIndex
         let isToday = Date().weekdayIndex == dayIndex
         let count = boardWeek.lane(allExercises, day: dayIndex, offloaded: false).count
@@ -409,6 +425,7 @@ struct StrengthTrainingView: View {
             VStack(spacing: 2) {
                 Text(Calendar.current.shortWeekdaySymbols[dayIndex])
                     .font(.caption.bold())
+                    .foregroundStyle(isSelected ? AnyShapeStyle(Color.white) : badge == .rest ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.primary))
                 Text("\(count)")
                     .font(.caption2)
                     .foregroundStyle(isSelected ? .white.opacity(0.8) : .secondary)
@@ -425,6 +442,17 @@ struct StrengthTrainingView: View {
                         .frame(width: 6, height: 6)
                         .padding(4)
                         .accessibilityHidden(true)
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                // This day's lifts are all recorded.
+                if badge == .done {
+                    Image(systemName: "checkmark.seal.fill")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(isSelected ? Color.white : CompletionStyle.complete.color)
+                        .padding(3)
+                        .transition(.scale.combined(with: .opacity))
+                        .accessibilityIdentifier("strength.dayChip.done.\(dayIndex)")
                 }
             }
             .overlay(alignment: .topTrailing) {
@@ -453,6 +481,7 @@ struct StrengthTrainingView: View {
         .accessibilityIdentifier("strength.dayChip.\(dayIndex)")
         .accessibilityValue([
             cardio == .key ? "Key workout day" : cardio == .easy ? "Easy cardio" : "",
+            badge == .done ? "Done" : badge == .rest ? "Rest day" : "",
             hasWaiting ? "Plan lift ready to add" : "",
         ].filter { !$0.isEmpty }.joined(separator: ", "))
         .contextMenu {
