@@ -154,10 +154,13 @@ final class HealthWorkoutWatcher {
             defaults.set(next, forKey: Keys.anchor)
         }
         guard anchor != nil, notifiesHealth else { return }
-        let known = modelContainer.map { TrainingImporter.knownIDs(in: ModelContext($0)) } ?? []
+        let context = modelContainer.map { ModelContext($0) }
+        let known = context.map { TrainingImporter.knownIDs(in: $0) } ?? []
+        let hidden = context.map { HiddenImports.ids(in: $0, source: .appleHealth) } ?? []
         let worth = Self.workoutsToNotify(
             result.workouts,
             known: known,
+            hidden: hidden,
             now: now()
         )
         let metric = modelContainer.flatMap { try? ModelContext($0).fetch(FetchDescriptor<AppConfiguration>()).first?.useMetricUnits } ?? false
@@ -165,20 +168,22 @@ final class HealthWorkoutWatcher {
         await notifier.post(notification)
     }
 
-    /// The new workouts worth a notification: cardio, recent, and not
-    /// already in Train. Oldest first.
+    /// The new workouts worth a notification: cardio, recent, not already
+    /// in Train and not hidden by the athlete. Oldest first.
     /// - Parameters:
     ///   - workouts: Workouts new to Health since the last look.
     ///   - known: Anchors already in Train (`TrainingImporter.knownIDs`).
+    ///   - hidden: Workouts the athlete hid (`HiddenImports.ids`).
     ///   - now: The current time.
     static func workoutsToNotify(
         _ workouts: [HealthKitWorkout],
         known: Set<String>,
+        hidden: Set<String> = [],
         now: Date
     ) -> [HealthKitWorkout] {
         workouts
             .filter { HealthKitWorkoutMapper.isCardio($0.activityType) }
-            .filter { !known.contains($0.id) }
+            .filter { !known.contains($0.id) && !hidden.contains($0.id) }
             .filter { now.timeIntervalSince($0.startDate) <= recentWindow }
             .sorted { $0.startDate < $1.startDate }
     }

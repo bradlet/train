@@ -30,7 +30,7 @@ struct ModelContainerFactoryTests {
         let names = Set(ModelContainerFactory.modelTypes.map { String(describing: $0) })
         #expect(names == [
             "Exercise", "StrengthExercise", "StrengthLift", "StrengthRecord",
-            "UserLibraryExercise", "UserMovementGroup", "StrengthTargetChange", "FavoriteWorkout", "ImportBatch", "TrainingPlan", "PlanWeekOverride", "StrengthWeekOverride", "WeekAdjustment", "CustomPlan", "AppConfiguration",
+            "UserLibraryExercise", "UserMovementGroup", "StrengthTargetChange", "FavoriteWorkout", "ImportBatch", "HiddenImport", "TrainingPlan", "PlanWeekOverride", "StrengthWeekOverride", "WeekAdjustment", "CustomPlan", "AppConfiguration",
         ])
     }
 
@@ -3438,6 +3438,12 @@ struct HealthWorkoutWatcherTests {
         #expect(HealthWorkoutWatcher.workoutsToNotify([], known: [], now: now).isEmpty)
     }
 
+    @Test func filterSkipsHiddenWorkouts() {
+        let workouts = [run("hidden", hoursAgo: 1), run("watch", hoursAgo: 2)]
+        let worth = HealthWorkoutWatcher.workoutsToNotify(workouts, known: [], hidden: ["hidden"], now: now)
+        #expect(worth.map(\.id) == ["watch"])
+    }
+
     // MARK: Lifecycle
 
     @Test func switchDefaultsOnAndPersists() {
@@ -3495,6 +3501,20 @@ struct HealthWorkoutWatcherTests {
         let watcher = makeWatcher(observer: observer, notifier: notifier)
         await watcher.start(container: container)
         await observer.save([imported, run("lift", strength: true)])
+        #expect(await notifier.posted.isEmpty)
+    }
+
+    @Test func aHiddenWorkoutStaysSilent() async throws {
+        let container = ModelContainerFactory.makePreviewContainer()
+        let context = ModelContext(container)
+        HiddenImports.hide(["hidden"], source: .appleHealth, in: context)
+        try context.save()
+
+        let observer = StubHealthWorkoutObserver()
+        let notifier = StubNewWorkoutNotifier()
+        let watcher = makeWatcher(observer: observer, notifier: notifier)
+        await watcher.start(container: container)
+        await observer.save([run("hidden")])
         #expect(await notifier.posted.isEmpty)
     }
 
