@@ -135,6 +135,9 @@ flowchart LR
 - **Every import goes through `TrainingImporter`** so it is logged and can be undone. The rows it creates carry `importBatchID`. Undo deletes exactly those rows, plus any lift the import created that is left with no records and no board card.
 - **Sync is driven by saves, not call sites.** `SyncEngine` listens for `ModelContext.didSave` touching `Exercise`, `StrengthRecord` or `StrengthLift`. Batch flows (imports, Undo, retry, connect) call `syncNow()` so the mirror updates at once. Keep the `syncNow()` / `performSync()` split: the debounce task calls `performSync()` directly, because routing it through `syncNow()` would cancel the in-flight upload.
 - **Apple Health import is always confirmed.** Train notifies about new workouts (below), but only the athlete's tap on Import brings them in.
+- **An import can fill a planned session (#55).** In the Health sheet, a ticked workout on a day with an unrecorded planned session in the same family (any run can fill a run) is suggested for that session by `PlannedSessionMatcher`: exact type first, then the closest planned distance, then duration, and one session per import. The row's menu picks another candidate or "Add as a New Workout". `TrainingImporter.importRecords(…, filling:)` records the actuals onto the session the way `RecordWorkoutSheet` does: the session keeps its name, type, targets and plan link, takes the import's time of day, and its `Workout` carries the external ID and `importBatchID`. A session that was recorded meanwhile falls back to a new workout, so nothing recorded is overwritten. Undo clears just the recording and keeps the session. CSV imports never fill.
+- **Unticked Health workouts are hidden.** Tapping Import (or **Hide N** with nothing ticked) hides every listed workout left unticked; Cancel hides nothing. Hidden workouts are `HiddenImport` rows (external ID, source, date), a small synced list written only through `HiddenImports`. They aren't listed and never notify. **Show Hidden** in the sheet lists them again, and importing one, from any source, removes its row.
+- **What fills or hides is reviewed first.** When a commit would fill a session or hide a workout, `HealthImportReview` lists the fills (plan → actuals), the new workouts and the hidden ones in a `ChangeReview`, with a footer saying where to find hidden workouts later. A plain import applies straight away. The review must describe exactly what the commit writes.
 - **Status is one model.** `ConnectionStatus` is `disconnected`, `connected(lastSync)`, `syncing` or `needsAttention(reason, action)`, where the action is `signIn` or `retry`. The Settings gear's dot reads every auto-export target through `SettingsBadge.forConnections`.
 
 ## CSV column reference
@@ -216,10 +219,10 @@ sequenceDiagram
     G->>H: saves a workout
     H->>W: HKObserverQuery (background delivery)
     W->>H: anchored fetch since the last anchor
-    W->>W: cardio, recent (48 h), not in Train
+    W->>W: cardio, recent (48 h), not in Train, not hidden
     W->>N: one notification for what's left
     N->>S: tap (HealthImportRouter), workouts ticked
-    S->>S: athlete confirms → TrainingImporter
+    S->>S: review fills and hides → TrainingImporter + HiddenImports
 ```
 
 - **On by default, once Apple Health is connected.** The watcher starts from `TrainApp.init` (so a background relaunch has its observer), but only after Health access was requested. It never prompts for Health itself. The first run with Health connected asks for notification permission, and the first fetch only records the anchor, so history never notifies.

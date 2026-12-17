@@ -12,7 +12,7 @@ Train uses **SwiftData**, Apple's ORM framework built on top of Core Data. If yo
 
 ## Entity-Relationship Diagram
 
-The persisted `@Model` entities are `Exercise`, `StrengthExercise`, `StrengthLift`, `StrengthRecord`, `UserLibraryExercise`, `UserMovementGroup`, `FavoriteWorkout`, `ImportBatch`, `TrainingPlan`, `PlanWeekOverride`, `StrengthWeekOverride`, `WeekAdjustment`, and `AppConfiguration` (`ModelContainerFactory`'s schema). An aerobic recording does **not** get its own table: `Exercise.workout` is a `Workout` value struct JSON-encoded into a `Data?` column. Strength records do: each `StrengthRecord` is a row owned by a lift (via `liftKey`) rather than by a board card, so history survives removing a card (see [STRENGTH_TRAINING.md](STRENGTH_TRAINING.md)). An exercise with `workout == nil` is planned only; a non-nil `workout` means it was recorded.
+The persisted `@Model` entities are `Exercise`, `StrengthExercise`, `StrengthLift`, `StrengthRecord`, `UserLibraryExercise`, `UserMovementGroup`, `FavoriteWorkout`, `ImportBatch`, `HiddenImport`, `TrainingPlan`, `PlanWeekOverride`, `StrengthWeekOverride`, `WeekAdjustment`, and `AppConfiguration` (`ModelContainerFactory`'s schema). An aerobic recording does **not** get its own table: `Exercise.workout` is a `Workout` value struct JSON-encoded into a `Data?` column. Strength records do: each `StrengthRecord` is a row owned by a lift (via `liftKey`) rather than by a board card, so history survives removing a card (see [STRENGTH_TRAINING.md](STRENGTH_TRAINING.md)). An exercise with `workout == nil` is planned only; a non-nil `workout` means it was recorded.
 
 ```mermaid
 erDiagram
@@ -47,6 +47,7 @@ erDiagram
         Int perceivedExertion "optional RPE 1-10"
         String source
         String externalID "optional"
+        UUID importBatchID "optional; import that filled a planned session"
     }
     StrengthExercise {
         String name
@@ -92,6 +93,12 @@ erDiagram
         Int cardioCount
         Int strengthCount
         Int duplicateCount
+        Int plannedFilledCount "planned sessions filled (#55)"
+    }
+    HiddenImport {
+        String externalID "a workout left unticked"
+        String sourceRaw "ConnectionID"
+        Date hiddenAt
     }
     UserLibraryExercise {
         String id
@@ -162,6 +169,7 @@ A Workout holds the **recorded-instance data** for an Exercise — the metrics t
 | `perceivedExertion` | `Int?` | `nil` | Rate of Perceived Exertion, 1–10 (1 = Very Light, 10 = Maximum). `nil` means not recorded. **Independent of `feeling`** — see below. |
 | `source` | `String` | `"Manual"` | Provenance — the raw value of a `WorkoutSource` (`"Manual"`, `"CSV"`, `"Apple Exercise App"`). Stored as String for forward-extensibility. Read type-safely via `workout.workoutSource`. |
 | `externalID` | `String?` | `nil` | Stable identifier from the external source (e.g. `HKWorkout.uuid.uuidString`). Used for deduplication on re-import. `nil` for manual and CSV entries. |
+| `importBatchID` | `UUID?` | `nil` | The import that recorded this workout onto a planned session (#55), so Undo clears the recording and keeps the session. `nil` otherwise. |
 
 **Editable surface:** When editing a recorded exercise from Cardio → Progress (`WorkoutDetailSheet`), the user can change name/type/date plus the recorded actuals (duration, distance, notes, feeling, perceived exertion). `source` and `externalID` are intentionally hidden — they are import-pipeline provenance/dedup metadata; mutating them would break dedup on re-import. The mutation logic is factored into a stateless `WorkoutEditor` helper (`Views/History/WorkoutDetailSheet.swift`): `WorkoutEditor.apply(_:to:)` writes the identity fields onto the `Exercise` and **rebuilds** its `workout` struct from the edited actuals while **preserving** `source` and `externalID`. It is unit-testable without a SwiftUI view.
 
