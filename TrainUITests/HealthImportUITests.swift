@@ -75,7 +75,7 @@ final class HealthImportUITests: XCTestCase {
 
         // Importing first reviews the fill and the hide.
         app.buttons["healthImport.confirm"].tap()
-        XCTAssertTrue(app.navigationBars["Review Import"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Review"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Fill planned sessions"].exists || app.staticTexts["FILL PLANNED SESSIONS"].exists)
         let footer = app.staticTexts["healthImport.review.footer"]
         for _ in 0..<3 where !footer.exists { app.swipeUp() }

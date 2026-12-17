@@ -14,7 +14,7 @@ import Foundation
 /// The review shown before an Apple Health import fills or hides anything.
 public struct HealthImportReview: Equatable, Sendable {
     /// The sheet's title.
-    public static let title = "Review Import"
+    public static let title = "Review"
     /// Where hidden workouts are found again, shown whenever any are hidden.
     public static let hiddenFooter = "Hidden workouts won't show here or notify you again. To bring one back, go to Settings → Connections → Import from Apple Health and turn on Show Hidden."
 
