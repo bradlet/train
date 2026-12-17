@@ -275,4 +275,27 @@ struct TrainingImporterTests {
         #expect(session.planWeekIndex == 2)
         #expect(manual.isCompleted)
     }
+
+    // MARK: Hidden imports
+
+    @Test func importingAHiddenWorkoutUnhidesItOnly() throws {
+        let context = ModelContext(TrainSchema.makeInMemoryContainer())
+        HiddenImports.hide(["hk", "other"], source: .appleHealth, in: context)
+        try context.save()
+
+        try TrainingImporter.importRecords([healthRun("hk", at: Date())], from: .appleHealth, into: context)
+
+        #expect(HiddenImports.ids(in: context, source: .appleHealth) == ["other"])
+    }
+
+    @Test func fillingAHiddenWorkoutUnhidesIt() throws {
+        let context = ModelContext(TrainSchema.makeInMemoryContainer())
+        let session = try plannedSession(in: context, on: Date())
+        HiddenImports.hide(["hk"], source: .appleHealth, in: context)
+        try context.save()
+
+        try TrainingImporter.importRecords([healthRun("hk", at: Date())], from: .appleHealth, into: context, filling: ["hk": session.id])
+
+        #expect(HiddenImports.ids(in: context, source: .appleHealth).isEmpty)
+    }
 }

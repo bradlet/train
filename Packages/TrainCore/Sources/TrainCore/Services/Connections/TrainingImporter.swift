@@ -5,7 +5,7 @@
 //  The one write path for imports (#21). Every source (CSV, Apple Health)
 //  hands it `TrainingRecord`s; it skips anything already in the app by
 //  `externalID`, inserts the rest stamped with a new `ImportBatch`,
-//  and can undo that batch.
+//  unhides them (`HiddenImports`), and can undo that batch.
 //
 
 import Foundation
@@ -128,6 +128,8 @@ public enum TrainingImporter {
         batch.strengthCount = outcome.strengthAdded
         batch.duplicateCount = outcome.duplicates
         batch.plannedFilledCount = outcome.plannedFilled
+        // Importing a hidden workout brings it back for good.
+        HiddenImports.unhide(Set(fresh.compactMap(\.externalID)), in: context)
         try context.save()
         outcome.batchID = batch.id
         return outcome

@@ -24,6 +24,7 @@ public enum TrainSchema {
         StrengthTargetChange.self,
         FavoriteWorkout.self,
         ImportBatch.self,
+        HiddenImport.self,
         TrainingPlan.self,
         PlanWeekOverride.self,
         StrengthWeekOverride.self,
