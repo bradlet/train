@@ -9,6 +9,7 @@
 
 import Foundation
 import HealthKit
+import SwiftData
 
 extension UITestFixtures {
 
@@ -43,6 +44,19 @@ extension UITestFixtures {
             )
         ]
     }()
+
+    /// Launch argument (with `-uiTestSeed`) that plans a run on the
+    /// notified workout's day, so the import offers to fill it (#55).
+    static let healthPlannedRunArgument = "-uiTestHealthPlannedRun"
+
+    /// Plans an unrecorded 7 mi "Health Plan Run" at the notified workout's
+    /// time.
+    static func seedHealthPlannedRun(into container: ModelContainer) {
+        let context = container.mainContext
+        guard let workout = healthWorkouts.first(where: { $0.id == healthNotifiedWorkoutID }) else { return }
+        context.insert(Exercise(name: "Health Plan Run", type: .easyRun, durationSeconds: 3600, distanceMiles: 7, date: workout.startDate))
+        try? context.save()
+    }
 
     /// The import service to inject under `-uiTestSeed`, which never touches
     /// HealthKit.

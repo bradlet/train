@@ -130,6 +130,9 @@ struct TrainApp: App {
             if CommandLine.arguments.contains(UITestFixtures.sparseStrengthArgument) {
                 UITestFixtures.seedSparseStrength(into: sharedModelContainer)
             }
+            if CommandLine.arguments.contains(UITestFixtures.healthPlannedRunArgument) {
+                UITestFixtures.seedHealthPlannedRun(into: sharedModelContainer)
+            }
         }
 
         // Start watching at launch, not from a view: when iOS relaunches

@@ -7,6 +7,9 @@
 //  stub. Regression: the sheet was presented outside the app root's
 //  environment and listed the stub's made-up workouts.
 //
+//  Importing fills a planned run on the same day (#55), hides what was left
+//  unticked after a review, and Show Hidden brings it back.
+//
 
 import XCTest
 
@@ -39,5 +42,71 @@ final class HealthImportUITests: XCTestCase {
             NSPredicate(format: "label CONTAINS %@", "Import 1")
         ).firstMatch
         XCTAssertTrue(importButton.exists, "The notified workout starts ticked")
+    }
+
+    /// Opens Settings → Connections → Import from Apple Health from Home.
+    @MainActor
+    private func openHealthImport(_ app: XCUIApplication) {
+        app.buttons["settingsButton"].firstMatch.tap()
+        let link = app.buttons["settings.connections"]
+        for _ in 0..<6 where !link.isHittable { app.swipeUp() }
+        link.tap()
+        XCTAssertTrue(app.navigationBars["Connections"].waitForExistence(timeout: 5))
+        let importHealth = app.buttons["settings.importHealth"]
+        for _ in 0..<4 where !importHealth.isHittable { app.swipeUp() }
+        importHealth.tap()
+        XCTAssertTrue(app.navigationBars["Import from Apple Health"].waitForExistence(timeout: 10))
+    }
+
+    /// The notified run fills the run planned that day (#55), the unticked
+    /// ride is hidden after a review that says where to find it, and Show
+    /// Hidden brings the ride back to import.
+    @MainActor
+    func testImportFillsThePlannedRunAndHidesTheRest() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uiTestSeed", "-uiTestHealthNotification", "-uiTestHealthPlannedRun"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Import from Apple Health"].waitForExistence(timeout: 10))
+
+        // The ticked run offers to fill the planned run.
+        let fillMenu = app.buttons["healthImport.fillMenu"]
+        XCTAssertTrue(fillMenu.waitForExistence(timeout: 5))
+        XCTAssertTrue(fillMenu.label.contains("Fills planned Health Plan Run"), fillMenu.label)
+
+        // Importing first reviews the fill and the hide.
+        app.buttons["healthImport.confirm"].tap()
+        XCTAssertTrue(app.navigationBars["Review Import"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Fill planned sessions"].exists || app.staticTexts["FILL PLANNED SESSIONS"].exists)
+        let footer = app.staticTexts["healthImport.review.footer"]
+        for _ in 0..<3 where !footer.exists { app.swipeUp() }
+        XCTAssertTrue(footer.exists)
+        XCTAssertTrue(footer.label.contains("Show Hidden"), footer.label)
+        let confirm = app.buttons["healthImport.review.confirm"]
+        XCTAssertEqual(confirm.label, "Import 1 & Hide 1")
+        confirm.tap()
+        XCTAssertTrue(app.navigationBars["Import from Apple Health"].waitForNonExistence(timeout: 5))
+
+        // The import history says it filled a planned session.
+        openHealthImport(app)
+        XCTAssertTrue(app.staticTexts["7.7 mi"].waitForExistence(timeout: 5), "The imported run is listed as imported")
+        XCTAssertFalse(app.staticTexts["21.3 mi"].exists, "The ride is hidden")
+
+        // Show Hidden lists the ride again, and it can be imported.
+        let showHidden = app.switches["healthImport.showHidden"]
+        XCTAssertTrue(showHidden.waitForExistence(timeout: 3))
+        // Tap the switch itself; tapping the row's centre can land on its label.
+        let knob = showHidden.switches.firstMatch
+        if knob.exists { knob.tap() } else { showHidden.tap() }
+        XCTAssertTrue(app.staticTexts["21.3 mi"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.descendants(matching: .any)["healthImport.hiddenLabel"].exists)
+        app.staticTexts["21.3 mi"].tap()
+        let importOne = app.buttons["healthImport.confirm"]
+        XCTAssertTrue(importOne.label.contains("Import 1"), importOne.label)
+        importOne.tap()
+        XCTAssertTrue(app.navigationBars["Import from Apple Health"].waitForNonExistence(timeout: 5), "A plain import needs no review")
+
+        let history = app.staticTexts["1 cardio (1 planned) from Apple Health"]
+        for _ in 0..<6 where !history.exists { app.swipeUp() }
+        XCTAssertTrue(history.exists, "The first import filled the planned run")
     }
 }
