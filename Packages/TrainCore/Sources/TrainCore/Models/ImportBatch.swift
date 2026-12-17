@@ -26,6 +26,9 @@ public final class ImportBatch {
     public var strengthCount: Int = 0
     /// Records skipped because they were already in the app.
     public var duplicateCount: Int = 0
+    /// Cardio workouts that filled a planned session (#55), counted within
+    /// `cardioCount`.
+    public var plannedFilledCount: Int = 0
 
     /// Where the import came from. Unknown raw values read as CSV.
     public var source: ConnectionID {
@@ -52,10 +55,14 @@ public final class ImportBatch {
         self.duplicateCount = duplicateCount
     }
 
-    /// A one-line summary, e.g. "3 cardio, 12 strength from CSV".
+    /// A one-line summary, e.g. "3 cardio, 12 strength from CSV", or
+    /// "3 cardio (2 planned) from Apple Health" when some filled planned
+    /// sessions.
     public var summary: String {
         var parts: [String] = []
-        if cardioCount > 0 { parts.append("\(cardioCount) cardio") }
+        if cardioCount > 0 {
+            parts.append(plannedFilledCount > 0 ? "\(cardioCount) cardio (\(plannedFilledCount) planned)" : "\(cardioCount) cardio")
+        }
         if strengthCount > 0 { parts.append("\(strengthCount) strength") }
         let what = parts.isEmpty ? "Nothing" : parts.joined(separator: ", ")
         return "\(what) from \(source.displayName)"

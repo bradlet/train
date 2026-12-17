@@ -162,4 +162,117 @@ struct TrainingImporterTests {
         #expect(try context.fetch(FetchDescriptor<StrengthLift>()).count == 1)
         #expect(try context.fetch(FetchDescriptor<StrengthRecord>()).count == 1)
     }
+
+    // MARK: Filling planned sessions (#55)
+
+    /// A plan-linked, unrecorded easy run.
+    private func plannedSession(in context: ModelContext, on date: Date) throws -> Exercise {
+        let session = Exercise(name: "Easy Run", type: .easyRun, durationSeconds: 3000, distanceMiles: 6, date: date, isKeyWorkout: true)
+        session.planID = UUID()
+        session.planWeekIndex = 2
+        session.planDayOffset = 1
+        session.isOptional = true
+        context.insert(session)
+        try context.save()
+        return session
+    }
+
+    private func healthRun(_ id: String, at date: Date) -> TrainingRecord {
+        .cardio(TrainingRecord.Cardio(externalID: id, source: WorkoutSource.garmin.rawValue, date: date, name: "Running",
+                                      type: .run, durationSeconds: 3130, distanceMiles: 6.2, notes: "Felt good",
+                                      feeling: 4, perceivedExertion: 5))
+    }
+
+    @Test func fillRecordsOntoThePlannedSessionAndKeepsItsPlan() throws {
+        let context = ModelContext(TrainSchema.makeInMemoryContainer())
+        let start = Calendar.current.startOfDay(for: Date())
+        let session = try plannedSession(in: context, on: start)
+        let runTime = start.addingTimeInterval(7 * 3600)
+
+        let outcome = try TrainingImporter.importRecords([healthRun("hk", at: runTime)], from: .appleHealth,
+                                                         into: context, filling: ["hk": session.id])
+
+        #expect(outcome.cardioAdded == 1)
+        #expect(outcome.plannedFilled == 1)
+        let exercises = try context.fetch(FetchDescriptor<Exercise>())
+        #expect(exercises.count == 1, "no separate workout")
+        #expect(session.name == "Easy Run")
+        #expect(session.type == .easyRun)
+        #expect(session.distanceMiles == 6)
+        #expect(session.durationSeconds == 3000)
+        #expect(session.planWeekIndex == 2)
+        #expect(session.planDayOffset == 1)
+        #expect(session.planID != nil)
+        #expect(session.isKeyWorkout)
+        #expect(session.isOptional)
+        #expect(session.importBatchID == nil)
+        #expect(session.date == runTime)
+        let workout = try #require(session.workout)
+        #expect(workout.distanceMiles == 6.2)
+        #expect(workout.durationSeconds == 3130)
+        #expect(workout.notes == "Felt good")
+        #expect(workout.feeling == 4)
+        #expect(workout.perceivedExertion == 5)
+        #expect(workout.source == WorkoutSource.garmin.rawValue)
+        #expect(workout.externalID == "hk")
+        #expect(workout.importBatchID == outcome.batchID)
+        let batch = try #require(TrainingImporter.batches(in: context).first)
+        #expect(batch.plannedFilledCount == 1)
+        #expect(batch.summary == "1 cardio (1 planned) from Apple Health")
+    }
+
+    @Test func aFilledWorkoutIsKnownOnReimport() throws {
+        let context = ModelContext(TrainSchema.makeInMemoryContainer())
+        let session = try plannedSession(in: context, on: Date())
+        try TrainingImporter.importRecords([healthRun("hk", at: Date())], from: .appleHealth, into: context, filling: ["hk": session.id])
+
+        let again = try TrainingImporter.importRecords([healthRun("hk", at: Date())], from: .appleHealth, into: context)
+
+        #expect(again.added == 0)
+        #expect(again.duplicates == 1)
+        #expect(TrainingImporter.knownIDs(in: context).contains("hk"))
+    }
+
+    @Test func aSessionRecordedMeanwhileFallsBackToANewWorkout() throws {
+        let context = ModelContext(TrainSchema.makeInMemoryContainer())
+        let session = try plannedSession(in: context, on: Date())
+        session.workout = Workout(durationSeconds: 100, distanceMiles: 1)
+        try context.save()
+
+        let outcome = try TrainingImporter.importRecords([healthRun("hk", at: Date())], from: .appleHealth,
+                                                         into: context, filling: ["hk": session.id])
+
+        #expect(outcome.cardioAdded == 1)
+        #expect(outcome.plannedFilled == 0)
+        #expect(session.workout?.distanceMiles == 1, "never overwritten")
+        #expect(try context.fetch(FetchDescriptor<Exercise>()).count == 2)
+    }
+
+    @Test func aMissingSessionFallsBackToANewWorkout() throws {
+        let context = ModelContext(TrainSchema.makeInMemoryContainer())
+        let outcome = try TrainingImporter.importRecords([healthRun("hk", at: Date())], from: .appleHealth,
+                                                         into: context, filling: ["hk": UUID()])
+        #expect(outcome.plannedFilled == 0)
+        #expect(try context.fetch(FetchDescriptor<Exercise>()).count == 1)
+    }
+
+    @Test func undoClearsTheFillAndKeepsTheSession() throws {
+        let context = ModelContext(TrainSchema.makeInMemoryContainer())
+        let session = try plannedSession(in: context, on: Date())
+        let manual = Exercise(name: "Mine", type: .run, durationSeconds: 1, distanceMiles: 1, date: Date(), workout: Workout())
+        context.insert(manual)
+        try context.save()
+        try TrainingImporter.importRecords([healthRun("hk", at: Date()), healthRun("other", at: Date())], from: .appleHealth,
+                                           into: context, filling: ["hk": session.id])
+        let batch = try #require(TrainingImporter.batches(in: context).first)
+
+        let removed = try TrainingImporter.undo(batch, in: context)
+
+        #expect(removed.cardio == 2)
+        let names = try context.fetch(FetchDescriptor<Exercise>()).map(\.name).sorted()
+        #expect(names == ["Easy Run", "Mine"])
+        #expect(!session.isCompleted)
+        #expect(session.planWeekIndex == 2)
+        #expect(manual.isCompleted)
+    }
 }

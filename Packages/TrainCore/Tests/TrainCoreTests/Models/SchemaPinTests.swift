@@ -24,7 +24,7 @@ struct SchemaPinTests {
         "CustomPlan": ["anchorDate", "createdAt", "id", "kindRaw", "name", "sourcePresetID", "specData", "updatedAt"],
         "Exercise": ["countsTowardMileage", "date", "distanceMiles", "durationSeconds", "id", "importBatchID", "isKeyWorkout", "isOptional", "name", "notes", "planDayOffset", "planID", "planWeekIndex", "seriesID", "type", "workoutData"],
         "FavoriteWorkout": ["countsTowardMileage", "createdAt", "distanceMiles", "durationSeconds", "id", "isKeyWorkout", "name", "sortOrder", "type"],
-        "ImportBatch": ["cardioCount", "date", "duplicateCount", "id", "sourceRaw", "strengthCount"],
+        "ImportBatch": ["cardioCount", "date", "duplicateCount", "id", "plannedFilledCount", "sourceRaw", "strengthCount"],
         "PlanWeekOverride": ["id", "itemID", "planID", "reps", "sets", "skipped", "target", "weekIndex"],
         "StrengthExercise": ["awaitsBaseline", "groupID", "id", "isOffloaded", "isOptional", "libraryExerciseID", "muscleGroupRaw", "name", "notes", "nudgeSnoozedUntil", "planID", "planItemID", "planPhaseIndex", "plannedReps", "plannedSets", "retiresWithPlanID", "sortOrder", "supersetGroup", "targetValue", "weekOnlyStart", "weekdayIndex"],
         "StrengthLift": ["countsTowardTraining", "createdAt", "defaultMeasurementRaw", "libraryExerciseID", "liftKey", "muscleGroupRaw", "name", "primaryMetricRaw"],

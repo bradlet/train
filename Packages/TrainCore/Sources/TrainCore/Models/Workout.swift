@@ -38,6 +38,11 @@ public struct Workout: Codable, Hashable, Sendable {
     /// (e.g. `HKWorkout.uuid.uuidString`). Used for deduplication on re-import.
     /// `nil` for manual entries.
     public var externalID: String? = nil
+    /// The import that recorded this workout onto a planned session (#55),
+    /// so Undo clears just the recording and keeps the session. `nil` for
+    /// anything else, including imports that created their own exercise
+    /// (those carry `Exercise.importBatchID`).
+    public var importBatchID: UUID? = nil
 
     /// Creates a recorded workout.
     /// - Parameters:
@@ -48,6 +53,7 @@ public struct Workout: Codable, Hashable, Sendable {
     ///   - perceivedExertion: Subjective 1–10 RPE. `nil` means not recorded.
     ///   - source: Provenance string. Defaults to `WorkoutSource.manual`.
     ///   - externalID: External source identifier for dedup. Defaults to `nil`.
+    ///   - importBatchID: The import that filled a planned session with it.
     public init(
         durationSeconds: Int = 0,
         distanceMiles: Double = 0.0,
@@ -55,7 +61,8 @@ public struct Workout: Codable, Hashable, Sendable {
         feeling: Int? = nil,
         perceivedExertion: Int? = nil,
         source: String = WorkoutSource.manual.rawValue,
-        externalID: String? = nil
+        externalID: String? = nil,
+        importBatchID: UUID? = nil
     ) {
         self.durationSeconds = durationSeconds
         self.distanceMiles = distanceMiles
@@ -64,6 +71,7 @@ public struct Workout: Codable, Hashable, Sendable {
         self.perceivedExertion = perceivedExertion
         self.source = source
         self.externalID = externalID
+        self.importBatchID = importBatchID
     }
 
     /// Creates a draft workout pre-filled with the actuals from a planned

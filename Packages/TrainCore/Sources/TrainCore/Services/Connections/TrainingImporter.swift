@@ -22,6 +22,9 @@ public enum TrainingImporter {
         public var strengthAdded: Int = 0
         /// Records skipped as already in the app (or repeated in the input).
         public var duplicates: Int = 0
+        /// Cardio workouts recorded onto a planned session (#55), counted
+        /// within `cardioAdded`.
+        public var plannedFilled: Int = 0
 
         /// Records added in total.
         public var added: Int { cardioAdded + strengthAdded }
@@ -32,12 +35,14 @@ public enum TrainingImporter {
             batchID: UUID? = nil,
             cardioAdded: Int = 0,
             strengthAdded: Int = 0,
-            duplicates: Int = 0
+            duplicates: Int = 0,
+            plannedFilled: Int = 0
         ) {
             self.batchID = batchID
             self.cardioAdded = cardioAdded
             self.strengthAdded = strengthAdded
             self.duplicates = duplicates
+            self.plannedFilled = plannedFilled
         }
     }
 
@@ -69,10 +74,19 @@ public enum TrainingImporter {
     /// Imports records, skipping any already present, and logs the batch.
     /// A new lift is created for an unknown lift key; an existing lift keeps
     /// its own metric and settings.
+    ///
+    /// A cardio record named in `filling` is recorded onto that planned
+    /// session instead of becoming a new workout (#55), exactly as the
+    /// athlete recording it by hand would: the session keeps its name, type,
+    /// targets and plan link, takes the import's time of day, and its
+    /// workout carries the import's actuals and external ID. A session that
+    /// is gone or already recorded falls back to a new workout, so nothing
+    /// recorded is ever overwritten.
     /// - Parameters:
     ///   - records: The records to import.
     ///   - source: Where they came from.
     ///   - context: The context to write to. Saved on success.
+    ///   - filling: External ID → the planned session (`Exercise.id`) it fills.
     ///   - now: The batch's timestamp.
     /// - Returns: What was added; no batch is logged when nothing was.
     @discardableResult
@@ -80,6 +94,7 @@ public enum TrainingImporter {
         _ records: [TrainingRecord],
         from source: ConnectionID,
         into context: ModelContext,
+        filling: [String: UUID] = [:],
         now: Date = Date()
     ) throws -> Outcome {
         var known = knownIDs(in: context)
@@ -96,7 +111,13 @@ public enum TrainingImporter {
         for record in fresh {
             switch record {
             case .cardio(let cardio):
-                context.insert(cardio.makeExercise(importBatchID: batch.id))
+                if let sessionID = cardio.externalID.flatMap({ filling[$0] }),
+                   let session = openSession(sessionID, in: context) {
+                    fill(session, with: cardio, batchID: batch.id)
+                    outcome.plannedFilled += 1
+                } else {
+                    context.insert(cardio.makeExercise(importBatchID: batch.id))
+                }
                 outcome.cardioAdded += 1
             case .strength(let strength):
                 insert(strength, batchID: batch.id, in: context)
@@ -106,9 +127,33 @@ public enum TrainingImporter {
         batch.cardioCount = outcome.cardioAdded
         batch.strengthCount = outcome.strengthAdded
         batch.duplicateCount = outcome.duplicates
+        batch.plannedFilledCount = outcome.plannedFilled
         try context.save()
         outcome.batchID = batch.id
         return outcome
+    }
+
+    /// The planned session with this ID, if it exists and isn't recorded.
+    private static func openSession(_ id: UUID, in context: ModelContext) -> Exercise? {
+        let session = try? context.fetch(FetchDescriptor<Exercise>(predicate: #Predicate { $0.id == id })).first
+        guard let session, !session.isCompleted else { return nil }
+        return session
+    }
+
+    /// Records an imported workout onto a planned session, the way
+    /// `RecordWorkoutSheet` records one by hand.
+    private static func fill(_ session: Exercise, with cardio: TrainingRecord.Cardio, batchID: UUID) {
+        session.date = cardio.date
+        session.workout = Workout(
+            durationSeconds: cardio.durationSeconds,
+            distanceMiles: cardio.distanceMiles,
+            notes: cardio.notes,
+            feeling: cardio.feeling,
+            perceivedExertion: cardio.perceivedExertion,
+            source: cardio.source,
+            externalID: cardio.externalID,
+            importBatchID: batchID
+        )
     }
 
     /// Inserts one strength session, resolving or creating its lift.
@@ -156,13 +201,14 @@ public enum TrainingImporter {
         (try? context.fetch(FetchDescriptor<ImportBatch>(sortBy: [SortDescriptor(\.date, order: .reverse)]))) ?? []
     }
 
-    /// Removes everything an import added, and its log entry. A lift the
-    /// import created is removed too when nothing else uses it (no records
-    /// left, no board card).
+    /// Removes everything an import added, and its log entry. A planned
+    /// session the import filled keeps its place and loses only the
+    /// recording. A lift the import created is removed too when nothing
+    /// else uses it (no records left, no board card).
     /// - Parameters:
     ///   - batch: The import to undo.
     ///   - context: The context to write to. Saved on success.
-    /// - Returns: How many workouts and sessions were removed.
+    /// - Returns: How many workouts (removed or cleared) and sessions were removed.
     @discardableResult
     public static func undo(_ batch: ImportBatch, in context: ModelContext) throws -> (cardio: Int, strength: Int) {
         let batchID: UUID? = batch.id
@@ -171,6 +217,10 @@ public enum TrainingImporter {
         let liftKeys = Set(records.map(\.liftKey))
         exercises.forEach(context.delete)
         records.forEach(context.delete)
+        // `workout` is a JSON blob, so filled sessions are matched in memory.
+        let filled = try context.fetch(FetchDescriptor<Exercise>())
+            .filter { $0.importBatchID != batchID && $0.workout?.importBatchID == batchID }
+        filled.forEach(WorkoutEditor.removeRecording)
 
         let since = batch.date
         // `StrengthExercise.liftKey` is computed, so cards are matched in memory.
@@ -183,6 +233,6 @@ public enum TrainingImporter {
         }
         context.delete(batch)
         try context.save()
-        return (exercises.count, records.count)
+        return (exercises.count + filled.count, records.count)
     }
 }

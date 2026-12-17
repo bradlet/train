@@ -65,6 +65,21 @@ struct WorkoutModelTests {
         #expect(decoded == original)
     }
 
+    @Test func importBatchIDDefaultsToNilAndRoundTrips() throws {
+        #expect(Workout().importBatchID == nil)
+        let batchID = UUID()
+        let original = Workout(externalID: "hk", importBatchID: batchID)
+        let decoded = try JSONDecoder().decode(Workout.self, from: JSONEncoder().encode(original))
+        #expect(decoded.importBatchID == batchID)
+    }
+
+    @Test func workoutJSONFromBeforeImportBatchIDStillDecodes() throws {
+        let old = #"{"durationSeconds":60,"distanceMiles":1,"notes":"","source":"Manual"}"#
+        let decoded = try JSONDecoder().decode(Workout.self, from: Data(old.utf8))
+        #expect(decoded.importBatchID == nil)
+        #expect(decoded.durationSeconds == 60)
+    }
+
     @Test func nestedWorkoutPersistsOnExercise() throws {
         // Workout is not a model — it persists only as part of an Exercise.
         let context = try makeContext()
