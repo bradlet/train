@@ -96,23 +96,23 @@ public struct HealthImportReview: Equatable, Sendable {
     }
 
     /// "Tue Dec 15".
-    static func day(_ date: Date) -> String {
+    public static func day(_ date: Date) -> String {
         dayFormatter.string(from: date)
     }
 
     /// A planned session's target: its distance, else its duration.
-    static func plannedSummary(_ session: Exercise, metric: Bool) -> String {
+    public static func plannedSummary(_ session: Exercise, metric: Bool) -> String {
         session.distanceMiles > 0 ? session.distanceMiles.formattedDistance(metric: metric) : session.durationSeconds.formattedDuration
     }
 
     /// An import's actuals: "6.2 mi · 52:10", or just the duration.
-    static func actualSummary(_ workout: TrainingRecord.Cardio, metric: Bool) -> String {
+    public static func actualSummary(_ workout: TrainingRecord.Cardio, metric: Bool) -> String {
         guard workout.distanceMiles > 0 else { return workout.durationSeconds.formattedDuration }
         return "\(workout.distanceMiles.formattedDistance(metric: metric)) · \(workout.durationSeconds.formattedDuration)"
     }
 
     /// "Tue Dec 15 · Run · 6.2 mi · 52:10".
-    static func line(_ workout: TrainingRecord.Cardio, metric: Bool) -> String {
+    public static func line(_ workout: TrainingRecord.Cardio, metric: Bool) -> String {
         "\(day(workout.date)) · \(workout.type.rawValue) · \(actualSummary(workout, metric: metric))"
     }
 }

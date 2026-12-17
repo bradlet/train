@@ -259,7 +259,7 @@ struct ConnectionsView: View {
             notificationsOffRow
             garminTip
         } footer: {
-            Text("Pick recent workouts to bring in. Ones already in Train are marked and skipped. When a cardio workout lands in Apple Health, Train notifies you to review it; nothing imports until you confirm.")
+            Text("Pick recent workouts to bring in. Ones already in Train are marked and skipped, and one on a day with a planned session can fill it. Workouts you leave unticked are hidden; Show Hidden brings them back. When a cardio workout lands in Apple Health, Train notifies you to review it; nothing imports until you confirm.")
         }
     }
 

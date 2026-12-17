@@ -3534,6 +3534,20 @@ struct HealthWorkoutWatcherTests {
         #expect(selection == ["a"])
         #expect(ImportHealthKitSheet.initialSelection([], available: ["a"], imported: []).isEmpty)
     }
+
+    private func cardio(_ id: String) -> TrainingRecord.Cardio {
+        TrainingRecord.Cardio(externalID: id, date: Date(), name: "Run", type: .run)
+    }
+
+    @Test func sheetListsHiddenWorkoutsOnlyWhenAskedOrNotified() {
+        let workouts = ["a", "hidden", "notified"].map(cardio)
+        let hidden: Set<String> = ["hidden", "notified"]
+        let off = ImportHealthKitSheet.visibleWorkouts(workouts, hidden: hidden, showHidden: false, preselected: ["notified"])
+        #expect(off.compactMap(\.externalID) == ["a", "notified"])
+        let on = ImportHealthKitSheet.visibleWorkouts(workouts, hidden: hidden, showHidden: true, preselected: [])
+        #expect(on.compactMap(\.externalID) == ["a", "hidden", "notified"])
+        #expect(ImportHealthKitSheet.visibleWorkouts([], hidden: hidden, showHidden: false, preselected: []).isEmpty)
+    }
 }
 
 // MARK: - Plan Library Routing Tests

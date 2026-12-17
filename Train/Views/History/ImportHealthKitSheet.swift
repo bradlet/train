@@ -13,6 +13,13 @@
 //  ticked (`preselected`). The first time it gets Health access, it starts
 //  `HealthWorkoutWatcher`, which then asks for notification permission.
 //
+//  A ticked workout on a day with an unrecorded planned session offers to
+//  fill it (#55, `PlannedSessionMatcher`); the row's menu picks another
+//  session or a new workout. Workouts left unticked are hidden when the
+//  athlete confirms (`HiddenImports`), never on Cancel, and Show Hidden
+//  lists them again. Whenever a commit fills or hides anything, a
+//  `HealthImportReview` spells it out first.
+//
 
 import SwiftUI
 import SwiftData
@@ -40,6 +47,18 @@ struct ImportHealthKitSheet: View {
     @State private var importBanner: String?
     /// HealthKit UUIDs already in the app, read when the list loads.
     @State private var alreadyImported = Set<String>()
+    /// HealthKit UUIDs the athlete hid earlier.
+    @State private var hidden = Set<String>()
+    /// Lists hidden workouts too.
+    @State private var showHidden = false
+    /// Unrecorded sessions in the lookback window, for fills.
+    @State private var sessions: [Exercise] = []
+    /// HealthKit UUID → the planned session it fills, if ticked.
+    @State private var fills: [String: UUID] = [:]
+    /// The review shown before a commit that fills or hides anything.
+    @State private var review: ChangeReview?
+    /// Set once the review's confirm committed, so the sheet closes after it.
+    @State private var didCommit = false
 
     /// Loading lifecycle for the HealthKit fetch.
     private enum LoadState {
@@ -60,15 +79,20 @@ struct ImportHealthKitSheet: View {
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button {
-                            commitImport()
+                            confirm()
                         } label: {
-                            Label("Import \(selection.count)", systemImage: "checkmark.circle.fill")
-                                .foregroundStyle(selection.isEmpty ? Color.secondary : Color.green)
+                            Label(confirmTitle, systemImage: selection.isEmpty ? "eye.slash" : "checkmark.circle.fill")
+                                .foregroundStyle(isConfirmDisabled ? Color.secondary : Color.green)
                         }
-                        .disabled(selection.isEmpty || !isLoaded)
+                        .disabled(isConfirmDisabled)
+                        .accessibilityIdentifier("healthImport.confirm")
                     }
                 }
                 .task { await load() }
+                .changeReview($review)
+                .onChange(of: review == nil) { _, closed in
+                    if closed && didCommit { dismiss() }
+                }
         }
     }
 
@@ -110,13 +134,43 @@ struct ImportHealthKitSheet: View {
     }
 
     private func loadedList(workouts: [TrainingRecord.Cardio]) -> some View {
-        List(workouts, id: \.healthID, selection: $selection) { workout in
-            let imported = alreadyImported.contains(workout.healthID)
-            ImportHealthKitRow(workout: workout, isImported: imported, useMetricUnits: useMetricUnits)
-                .tag(workout.healthID)
-                .selectionDisabled(imported)
+        let visible = Self.visibleWorkouts(workouts, hidden: hidden, showHidden: showHidden, preselected: preselected)
+        let hiddenCount = workouts.filter { hidden.contains($0.healthID) && !alreadyImported.contains($0.healthID) }.count
+        return List(selection: $selection) {
+            Section {
+                ForEach(visible, id: \.healthID) { workout in
+                    let imported = alreadyImported.contains(workout.healthID)
+                    VStack(alignment: .leading, spacing: 6) {
+                        ImportHealthKitRow(
+                            workout: workout,
+                            isImported: imported,
+                            isHidden: !imported && hidden.contains(workout.healthID),
+                            useMetricUnits: useMetricUnits
+                        )
+                        if selection.contains(workout.healthID) {
+                            fillMenu(for: workout)
+                        }
+                    }
+                    .tag(workout.healthID)
+                    .selectionDisabled(imported)
+                }
+            } header: {
+                if hiddenCount > 0 {
+                    Toggle("Show Hidden (\(hiddenCount))", isOn: $showHidden)
+                        .textCase(nil)
+                        .font(.subheadline)
+                        .accessibilityIdentifier("healthImport.showHidden")
+                }
+            } footer: {
+                Text("Workouts you leave unticked are hidden when you tap Import or Hide. Show Hidden brings them back.")
+            }
         }
         .environment(\.editMode, .constant(.active))
+        .onChange(of: showHidden) {
+            // Untick hidden workouts that are no longer listed.
+            let listed = Set(Self.visibleWorkouts(workouts, hidden: hidden, showHidden: showHidden, preselected: preselected).map(\.healthID))
+            selection.formIntersection(listed)
+        }
         .overlay(alignment: .bottom) {
             if let banner = importBanner {
                 Text(banner)
@@ -129,9 +183,97 @@ struct ImportHealthKitSheet: View {
         }
     }
 
+    /// Under a ticked workout with same-day planned sessions: the session it
+    /// fills, or "new workout", as a menu to change it.
+    @ViewBuilder
+    private func fillMenu(for workout: TrainingRecord.Cardio) -> some View {
+        let id = workout.healthID
+        let takenElsewhere = Set(fills.filter { $0.key != id && selection.contains($0.key) }.values)
+        let candidates = PlannedSessionMatcher.candidates(for: workout, in: sessions.filter { !takenElsewhere.contains($0.id) })
+        let chosen = fills[id].flatMap { sessionID in candidates.first { $0.id == sessionID } }
+        if !candidates.isEmpty {
+            Menu {
+                ForEach(candidates, id: \.id) { session in
+                    Button {
+                        choose(session.id, for: id)
+                    } label: {
+                        Label(planLabel(session), systemImage: chosen?.id == session.id ? "checkmark" : "calendar")
+                    }
+                }
+                Button {
+                    choose(nil, for: id)
+                } label: {
+                    Label("Add as a New Workout", systemImage: chosen == nil ? "checkmark" : "plus")
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: chosen == nil ? "plus.circle" : "calendar.badge.checkmark")
+                    Text(chosen.map { "Fills planned \(planLabel($0))" } ?? "Adds a new workout")
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption2)
+                }
+                .font(.caption)
+            }
+            .buttonStyle(.borderless)
+            .padding(.leading, 44)
+            .accessibilityIdentifier("healthImport.fillMenu")
+        }
+    }
+
+    /// "Easy Run · 6.0 mi".
+    private func planLabel(_ session: Exercise) -> String {
+        "\(session.name) · \(HealthImportReview.plannedSummary(session, metric: useMetricUnits))"
+    }
+
+    /// Points a workout at a session (or none), taking the session from any
+    /// other workout that had it.
+    private func choose(_ sessionID: UUID?, for workoutID: String) {
+        if let sessionID {
+            for (key, value) in fills where value == sessionID { fills[key] = nil }
+        }
+        fills[workoutID] = sessionID
+    }
+
     private var isLoaded: Bool {
         if case .loaded = loadState { return true }
         return false
+    }
+
+    /// The loaded workouts, or none.
+    private var loadedWorkouts: [TrainingRecord.Cardio] {
+        if case .loaded(let workouts) = loadState { return workouts }
+        return []
+    }
+
+    /// The workouts the athlete can see right now.
+    private var visibleWorkouts: [TrainingRecord.Cardio] {
+        Self.visibleWorkouts(loadedWorkouts, hidden: hidden, showHidden: showHidden, preselected: preselected)
+    }
+
+    /// The listed workouts confirming will hide: unticked, not in Train and
+    /// not hidden already.
+    private var workoutsToHide: [TrainingRecord.Cardio] {
+        let ids = HiddenImports.toHide(
+            listed: visibleWorkouts.map(\.healthID),
+            selected: selection,
+            known: alreadyImported.union(hidden)
+        )
+        return visibleWorkouts.filter { ids.contains($0.healthID) }
+    }
+
+    /// The fills for ticked workouts only.
+    private var committedFills: [String: UUID] {
+        fills.filter { selection.contains($0.key) }
+    }
+
+    /// "Import N", or "Hide N" when nothing is ticked.
+    private var confirmTitle: String {
+        selection.isEmpty ? "Hide \(workoutsToHide.count)" : "Import \(selection.count)"
+    }
+
+    /// Nothing to import or hide, or still loading.
+    private var isConfirmDisabled: Bool {
+        !isLoaded || (selection.isEmpty && workoutsToHide.isEmpty)
     }
 
     // MARK: - Actions
@@ -151,6 +293,11 @@ struct ImportHealthKitSheet: View {
                 return nil
             }
             alreadyImported = TrainingImporter.knownIDs(in: modelContext)
+            hidden = HiddenImports.ids(in: modelContext, source: .appleHealth)
+            let windowStart = Calendar.current.startOfDay(for: since)
+            sessions = ((try? modelContext.fetch(FetchDescriptor<Exercise>(predicate: #Predicate { $0.date >= windowStart }))) ?? [])
+                .filter { !$0.isCompleted }
+            fills = PlannedSessionMatcher.suggest(workouts.filter { !alreadyImported.contains($0.healthID) }, sessions: sessions)
             selection = Self.initialSelection(preselected, available: workouts.compactMap(\.externalID), imported: alreadyImported)
             loadState = workouts.isEmpty ? .empty : .loaded(workouts)
             // Health is connected now; start new-workout notifications.
@@ -170,26 +317,77 @@ struct ImportHealthKitSheet: View {
         preselected.intersection(available).subtracting(imported)
     }
 
-    /// Imports the selected workouts through `TrainingImporter`, which skips
-    /// anything already present and logs the batch for Undo.
+    /// The workouts the list shows: everything when Show Hidden is on,
+    /// otherwise all but the hidden ones, keeping a hidden one the
+    /// notification named (the athlete just asked for it).
+    /// - Parameters:
+    ///   - workouts: The loaded workouts.
+    ///   - hidden: HealthKit UUIDs the athlete hid.
+    ///   - showHidden: Whether Show Hidden is on.
+    ///   - preselected: HealthKit UUIDs from the notification.
+    static func visibleWorkouts(
+        _ workouts: [TrainingRecord.Cardio],
+        hidden: Set<String>,
+        showHidden: Bool,
+        preselected: Set<String>
+    ) -> [TrainingRecord.Cardio] {
+        guard !showHidden else { return workouts }
+        return workouts.filter { workout in
+            let id = workout.externalID ?? ""
+            return !hidden.contains(id) || preselected.contains(id)
+        }
+    }
+
+    /// Imports straight away, or first shows what will be filled and
+    /// hidden when there is any.
+    private func confirm() {
+        let selected = visibleWorkouts.filter { selection.contains($0.healthID) }
+        guard let summary = HealthImportReview.make(
+            importing: selected,
+            fills: committedFills,
+            hiding: workoutsToHide,
+            sessions: sessions,
+            metric: useMetricUnits
+        ) else {
+            commitImport()
+            return
+        }
+        review = ChangeReview(
+            title: HealthImportReview.title,
+            sections: summary.sections,
+            footer: summary.footer,
+            confirmTitle: summary.confirmTitle,
+            identifier: "healthImport.review",
+            perform: { commitImport() }
+        )
+    }
+
+    /// Hides the unticked workouts, then imports the ticked ones through
+    /// `TrainingImporter` (filling the chosen planned sessions), which skips
+    /// anything already present and logs the batch for Undo. Exactly what
+    /// `HealthImportReview` described.
     private func commitImport() {
-        guard case .loaded(let workouts) = loadState else { return }
-        let selected = workouts.filter { selection.contains($0.healthID) }
-        let outcome: TrainingImporter.Outcome
+        let selected = visibleWorkouts.filter { selection.contains($0.healthID) }
+        HiddenImports.hide(Set(workoutsToHide.map(\.healthID)), source: .appleHealth, in: modelContext)
         do {
-            outcome = try TrainingImporter.importRecords(selected.map(TrainingRecord.cardio), from: .appleHealth, into: modelContext)
+            if selected.isEmpty {
+                try modelContext.save()
+            } else {
+                let outcome = try TrainingImporter.importRecords(
+                    selected.map(TrainingRecord.cardio),
+                    from: .appleHealth,
+                    into: modelContext,
+                    filling: committedFills
+                )
+                // A batch syncs once, straight away, rather than after the debounce.
+                if outcome.added > 0 { Task { await syncEngine.syncNow() } }
+            }
         } catch {
             importBanner = "Import failed: \(error.localizedDescription)"
             return
         }
-        if outcome.added == 0 {
-            // Everything was already imported — report and stay on screen.
-            importBanner = "All selected workouts were already imported."
-            return
-        }
-        // A batch syncs once, straight away, rather than after the debounce.
-        Task { await syncEngine.syncNow() }
-        dismiss()
+        didCommit = true
+        if review == nil { dismiss() }
     }
 }
 
@@ -203,6 +401,8 @@ private struct ImportHealthKitRow: View {
     let workout: TrainingRecord.Cardio
     /// Already in the app: shown dimmed with an "Imported" label.
     let isImported: Bool
+    /// Hidden earlier: shown with a "Hidden" label, still tickable.
+    let isHidden: Bool
     let useMetricUnits: Bool
 
     private static let dateFormatter: DateFormatter = {
@@ -240,6 +440,12 @@ private struct ImportHealthKitRow: View {
                 Label("Imported", systemImage: "checkmark.circle")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            } else if isHidden {
+                Spacer()
+                Label("Hidden", systemImage: "eye.slash")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("healthImport.hiddenLabel")
             }
         }
         .padding(.vertical, 2)
