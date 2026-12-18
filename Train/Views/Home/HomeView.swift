@@ -171,7 +171,7 @@ struct HomeView: View {
     /// Whether Today shows the "key workout first" cue (#25).
     private var showsStackCue: Bool {
         let groups = StrengthSlotResolver.byID(StrengthSlotResolver.orderedGroups(rows: userGroups))
-        let load = PlacementRules.laneLoads(todayStrength, groups: groups, library: MuscleBalance.bundledLibraryByID)[Date().weekdayIndex]
+        let load = PlacementRules.laneLoad(todayStrength, groups: groups, library: MuscleBalance.bundledLibraryByID)
         let cardio: CardioDayClass = todayAerobic.contains(where: \.isKeyWorkout) ? .key : (todayAerobic.isEmpty ? .rest : .easy)
         return PlacementRules.showsStackCue(load: load, cardio: cardio, strategy: keyDayStrategy)
     }

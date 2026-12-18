@@ -28,8 +28,50 @@ struct HybridWeekTests {
         StrengthExercise(name: name, muscleGroup: muscle, weekdayIndex: lane)
     }
 
-    private func strip(_ cardio: [Exercise], _ cards: [StrengthExercise], _ records: [StrengthRecord] = []) -> [HybridDay] {
-        HybridWeek.days(cardio: cardio, cards: cards, records: records, groups: [:], now: thursday, firstWeekday: 2)
+    private func strip(_ cardio: [Exercise], _ cards: [StrengthExercise], _ records: [StrengthRecord] = [],
+                       week: StrengthBoardWeek = .template) -> [HybridDay] {
+        HybridWeek.days(cardio: cardio, cards: cards, records: records, groups: [:], now: thursday, firstWeekday: 2, boardWeek: week)
+    }
+
+    /// This week (Monday Nov 23) with the given placements.
+    private func thisWeek(_ placements: [UUID: StrengthBoardWeek.Placement]) -> StrengthBoardWeek {
+        StrengthBoardWeek(weekStart: thursday.startOfWeek(firstWeekday: 2), placements: placements)
+    }
+
+    /// A strip day by weekday (Sunday=0 ... Saturday=6).
+    private func weekday(_ index: Int, in days: [HybridDay]) -> HybridDay {
+        days.first { $0.weekday == index }!
+    }
+
+    @Test func aLiftMovedThisWeekShowsOnItsNewDay() {
+        let squat = card("Squat", .quads, lane: 1)
+        let days = strip([], [squat], week: thisWeek([squat.id: .init(weekdayIndex: 3)]))
+        #expect(weekday(1, in: days).liftLoad == .empty && weekday(1, in: days).liftCount == 0)
+        #expect(weekday(3, in: days).liftLoad == .lower && weekday(3, in: days).liftCount == 1)
+    }
+
+    @Test func aLiftSkippedThisWeekLeavesItsDayEmpty() {
+        let bench = card("Bench", .chest, lane: 2)
+        let days = strip([], [bench], week: thisWeek([bench.id: .init(skipped: true)]))
+        #expect(weekday(2, in: days).liftLoad == .empty && weekday(2, in: days).liftCount == 0)
+    }
+
+    @Test func aWeekOnlyLiftShowsInItsOwnWeek() {
+        let lunge = card("Lunge", .quads, lane: 5)
+        lunge.weekOnlyStart = thursday.startOfWeek(firstWeekday: 2)
+        let days = strip([], [lunge], week: thisWeek([:]))
+        #expect(weekday(5, in: days).liftLoad == .lower && weekday(5, in: days).liftCount == 1)
+    }
+
+    @Test func legsBeforeKeyFollowsThisWeeksMoves() {
+        // Key run Thursday; squats usually Monday.
+        let squat = card("Squat", .quads, lane: 1)
+        let movedBefore = strip([run(26, key: true)], [squat], week: thisWeek([squat.id: .init(weekdayIndex: 3)]))
+        #expect(HybridWeek.hints(movedBefore, records: [], lifts: [], now: thursday).contains { $0.kind == .legsBeforeKey })
+        // Usually Wednesday, moved off it this week.
+        let wednesday = card("Squat", .quads, lane: 3)
+        let movedAway = strip([run(26, key: true)], [wednesday], week: thisWeek([wednesday.id: .init(weekdayIndex: 5)]))
+        #expect(!HybridWeek.hints(movedAway, records: [], lifts: [], now: thursday).contains { $0.kind == .legsBeforeKey })
     }
 
     @Test func daysFollowTheWeekOrderAndFillBothTracks() {

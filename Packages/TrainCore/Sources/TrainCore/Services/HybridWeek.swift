@@ -28,7 +28,8 @@ public struct HybridDay: Identifiable, Equatable {
     public let liftCount: Int
     /// Of those, how many were recorded this week.
     public let liftDone: Int
-    /// The lane's load (lower / upper / empty).
+    /// The load of this week's lane (lower / upper / empty), with This Week
+    /// Only moves and skips applied.
     public let liftLoad: LaneLoad
 
     public var id: Int { weekday }
@@ -118,7 +119,6 @@ public enum HybridWeek {
     ) -> [HybridDay] {
         let week = StrengthWeek.interval(containing: now, firstWeekday: firstWeekday)
         let inWeek = cardio.filter { $0.date >= week.start && $0.date < week.end }
-        let loads = PlacementRules.laneLoads(cards, groups: groups, library: MuscleBalance.bundledLibraryByID)
         let doneSlots = StrengthWeek.recordsBySlot(records, now: now, firstWeekday: firstWeekday)
         return (0..<7).map { offset in
             let date = Calendar.current.date(byAdding: .day, value: offset, to: week.start) ?? week.start
@@ -135,7 +135,7 @@ public enum HybridWeek {
                 hasKey: sessions.contains(where: \.isKeyWorkout),
                 liftCount: lane.filter { !$0.isOptional || doneSlots[$0.id] != nil }.count,
                 liftDone: lane.filter { doneSlots[$0.id] != nil }.count,
-                liftLoad: loads[weekday]
+                liftLoad: PlacementRules.laneLoad(lane, groups: groups, library: MuscleBalance.bundledLibraryByID)
             )
         }
     }
