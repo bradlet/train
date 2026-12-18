@@ -56,6 +56,15 @@ struct PlacementRulesTests {
         #expect(PlacementRules.laneLoads(cards, groups: groups, library: library) == loads("-L-U---"))
     }
 
+    @Test func aLanesLoadComesFromItsCardsOnly() {
+        #expect(PlacementRules.laneLoad([], groups: groups, library: library) == .empty)
+        let bench = StrengthExercise(name: "Bench", muscleGroup: .chest, weekdayIndex: 3)
+        #expect(PlacementRules.laneLoad([bench], groups: groups, library: library) == .upper)
+        // A squat moved in from Monday still makes Wednesday a leg day.
+        let squat = StrengthExercise(name: "Squat", muscleGroup: .quads, weekdayIndex: 1)
+        #expect(PlacementRules.laneLoad([bench, squat], groups: groups, library: library) == .lower)
+    }
+
     @Test func theVerdictTableMatchesTheDesign() {
         let week = cardio("-E-K-E-")   // Sun rest, Mon easy, Wed key, Fri easy
         #expect(PlacementRules.verdict(.lower, day: 3, cardio: week, strategy: .stack) == .stack)

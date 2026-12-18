@@ -119,13 +119,21 @@ public enum PlacementRules {
         }
     }
 
-    /// Each weekday lane's load (index = weekdayIndex), from active cards.
+    /// Each weekday lane's load (index = weekdayIndex), from the template's
+    /// active cards. Anything showing *this* week reads its lanes through
+    /// `StrengthBoardWeek` and calls `laneLoad` on each instead.
     public static func laneLoads(_ cards: [StrengthExercise], groups: [String: MovementGroup], library: [String: LibraryExercise]) -> [LaneLoad] {
         (0..<7).map { day in
-            let lane = cards.filter { $0.weekdayIndex == day && !$0.isOffloaded }
-            if lane.isEmpty { return .empty }
-            return lane.contains { isLowerBody($0, groups: groups, library: library) } ? .lower : .upper
+            laneLoad(cards.filter { $0.weekdayIndex == day && !$0.isOffloaded }, groups: groups, library: library)
         }
+    }
+
+    /// One already-resolved lane's load: empty, lower if any card is lower
+    /// body, else upper. It never filters, so a card moved in for the week
+    /// counts on the day it sits.
+    public static func laneLoad(_ lane: [StrengthExercise], groups: [String: MovementGroup], library: [String: LibraryExercise]) -> LaneLoad {
+        if lane.isEmpty { return .empty }
+        return lane.contains { isLowerBody($0, groups: groups, library: library) } ? .lower : .upper
     }
 
     // MARK: Verdicts
