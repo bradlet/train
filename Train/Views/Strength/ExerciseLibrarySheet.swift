@@ -440,6 +440,7 @@ struct LibraryExerciseDetailView: View {
         List {
             Section("Description") {
                 Text(entry.details)
+                FormGuideLink(entry: entry)
             }
             Section {
                 LabeledContent("Muscle Group", value: entry.muscleGroup.rawValue)

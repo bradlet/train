@@ -61,6 +61,9 @@ struct LiftDetailView: View {
                     .accessibilityIdentifier("liftDetail.scale")
                 }
             }
+            if let guide = guideEntry, guide.hasGuide {
+                Section { FormGuideLink(entry: guide) }
+            }
             if let lift = StrengthLiftRegistry.lift(forKey: liftKey, in: lifts) {
                 Section {
                     Picker("Track by", selection: Binding(
@@ -102,6 +105,14 @@ struct LiftDetailView: View {
                 ContentUnavailableView("No sessions", systemImage: "chart.line.uptrend.xyaxis")
             }
         }
+    }
+
+    /// The lift's library entry, for its form guide: the lift's own library
+    /// id, else the key when it is one.
+    private var guideEntry: LibraryExercise? {
+        let lift = StrengthLiftRegistry.lift(forKey: liftKey, in: lifts)
+        guard let id = lift?.libraryExerciseID ?? LibraryLookup.libraryID(forLiftKey: liftKey) else { return nil }
+        return LibraryLookup.entry(id: id, in: modelContext)
     }
 
     // MARK: Header
