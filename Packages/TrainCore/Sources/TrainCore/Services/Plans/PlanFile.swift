@@ -136,9 +136,7 @@ public struct PlanFile: Codable, Equatable {
         for id in items.compactMap(\.group) where !groupIDs.contains(id) { groupIDs.append(id) }
         let embeddedGroups = groupIDs.compactMap { groups[$0] }.map(PlanFileGroup.init)
 
-        var liftIDs: [String] = []
-        let named = items.compactMap(\.lift) + embeddedGroups.flatMap { $0.members.map(\.libraryID) }
-        for id in named where id.hasPrefix(UserLibraryExercise.idPrefix) && !liftIDs.contains(id) { liftIDs.append(id) }
+        let liftIDs = plan.liftIDs(groups: groups).filter { $0.hasPrefix(UserLibraryExercise.idPrefix) }
         return PlanFile(exportedAt: now, plan: plan, groups: embeddedGroups, customLifts: liftIDs.compactMap { customLifts[$0] })
     }
 

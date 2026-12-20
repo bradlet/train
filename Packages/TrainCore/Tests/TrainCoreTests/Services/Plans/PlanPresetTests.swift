@@ -196,4 +196,25 @@ struct PlanPresetTests {
         steadyEvent.event = .fiveK
         #expect(PresetValidator.problems(steadyEvent, libraryIDs: PlanFixtures.libraryIDs, groupIDs: PlanFixtures.groupIDs).contains("an event needs a race anchor"))
     }
+
+    // MARK: Lifts a plan names (#42)
+
+    @Test func liftIDsListsLiftsThenGroupMembersOnce() throws {
+        var preset = PlanFixtures.hybrid
+        let row = try #require(PlanFixtures.groups["group-row"])
+        preset.strength?.base = [
+            PresetStrengthItem(id: "a", day: 0, lift: "back-squat", sets: 3, reps: 5),
+            PresetStrengthItem(id: "b", day: 1, group: "group-row", sets: 3, reps: 8),
+            PresetStrengthItem(id: "c", day: 2, lift: "back-squat", sets: 3, reps: 5),
+            PresetStrengthItem(id: "d", day: 3, group: "group-missing", sets: 3, reps: 8),
+        ]
+        let ids = preset.liftIDs(groups: PlanFixtures.groups)
+        #expect(ids == ["back-squat"] + row.members.map(\.libraryID).filter { $0 != "back-squat" })
+    }
+
+    @Test func liftIDsIsEmptyWithoutStrength() {
+        var preset = PlanFixtures.hybrid
+        preset.strength = nil
+        #expect(preset.liftIDs(groups: PlanFixtures.groups).isEmpty)
+    }
 }

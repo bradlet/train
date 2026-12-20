@@ -443,6 +443,24 @@ public struct PresetStrength: Codable, Equatable {
     }
 }
 
+// MARK: - Lifts a plan names
+
+extension PlanPreset {
+    /// Every library id the plan's strength names, in plan order and each
+    /// once: each item's `lift`, then — where an item plans a group — every
+    /// member of that group. Groups missing from `groups` add nothing.
+    /// - Parameter groups: Every group by id (`StrengthSlotResolver.groups(in:)`
+    ///   or the bundled catalog).
+    public func liftIDs(groups: [String: MovementGroup]) -> [String] {
+        var ids: [String] = []
+        for item in strength?.base ?? [] {
+            let named = item.lift.map { [$0] } ?? item.group.flatMap { groups[$0] }.map { $0.members.map(\.libraryID) } ?? []
+            for id in named where !ids.contains(id) { ids.append(id) }
+        }
+        return ids
+    }
+}
+
 /// A bundled training plan.
 public struct PlanPreset: Codable, Equatable, Identifiable {
     /// The schema version this file is written in.
