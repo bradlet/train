@@ -92,7 +92,8 @@ public enum CustomPlanStore {
             let row = UserLibraryExercise(
                 name: lift.name, details: lift.details, muscleGroup: lift.muscleGroup,
                 secondaryMuscleGroups: lift.secondaryMuscleGroups, equipment: lift.equipment,
-                difficulty: lift.difficulty, primaryMetric: lift.primaryMetric
+                difficulty: lift.difficulty, primaryMetric: lift.primaryMetric,
+                steps: lift.steps, cues: lift.cues, commonMistakes: lift.commonMistakes
             )
             // Keep the file's id so the plan (and any re-import) still matches.
             if lift.id.hasPrefix(UserLibraryExercise.idPrefix) { row.id = lift.id }

@@ -150,6 +150,20 @@ struct CustomPlanStoreTests {
         #expect(try context.fetch(FetchDescriptor<TrainingPlan>()).isEmpty)
     }
 
+    @Test func importKeepsACustomLiftsFormGuide() throws {
+        let context = context()
+        var file = sharedFile
+        file.customLifts = [LibraryExercise(
+            id: "user-dips", name: "Weighted Dips", details: "Lean forward", muscleGroup: .chest,
+            equipment: "Belt", difficulty: "Building", primaryMetric: .reps,
+            steps: ["Grip the bars", "Lower under control", "Press back up"], cues: ["Shoulders down"], commonMistakes: ["Shrugging"]
+        )]
+        CustomPlanStore.importPlan(file, in: context)
+        let lift = try #require(try context.fetch(FetchDescriptor<UserLibraryExercise>()).first)
+        #expect(lift.steps == ["Grip the bars", "Lower under control", "Press back up"])
+        #expect(lift.cues == ["Shoulders down"] && lift.commonMistakes == ["Shrugging"])
+    }
+
     @Test func reimportingNeverDuplicatesLiftsOrGroups() throws {
         let context = context()
         CustomPlanStore.importPlan(sharedFile, in: context)

@@ -51,6 +51,21 @@ struct PlanFileTests {
         #expect(decoded.file == file)
     }
 
+    @Test func customLiftGuidesRoundTripAndGuidelessFilesStillRead() throws {
+        let guided = LibraryExercise(id: "user-dips", name: "Weighted Dips", details: "", muscleGroup: .chest,
+                                     equipment: "Belt", difficulty: "Building", primaryMetric: .reps,
+                                     steps: ["Grip", "Lower", "Press"], cues: ["Brace"], commonMistakes: ["Shrugging"])
+        let file = PlanFile.make(plan, groups: groups, customLifts: [guided.id: guided], now: now)
+        let decoded = try PlanFile.decode(try file.encoded())
+        #expect(decoded.file.customLifts.first?.steps == ["Grip", "Lower", "Press"])
+        #expect(decoded.file.customLifts.first?.cues == ["Brace"])
+        #expect(decoded.file.customLifts.first?.commonMistakes == ["Shrugging"])
+        #expect(decoded.file.formatVersion == 1, "an additive field needs no version bump")
+
+        let bare = try PlanFile.decode(try PlanFile.make(plan, groups: groups, customLifts: [customLift.id: customLift], now: now).encoded())
+        #expect(bare.file.customLifts.first?.hasGuide == false)
+    }
+
     @Test func phaseScopedItemsRoundTripAndOldFilesStillRead() throws {
         let file = PlanFile(exportedAt: now, plan: PlanFixtures.phased)
         let decoded = try PlanFile.decode(try file.encoded())

@@ -423,7 +423,7 @@ flowchart LR
 | `exportedAt` | When the file was written. |
 | `plan` | A `PlanPreset` (schema v1), exactly the format of `TrainCore/Resources/plan-*.json`. Every key below is required, but may be empty: `schemaVersion`, `id`, `version`, `name`, `persona`, `disciplines`, `level`, `prerequisites`, `tagline`, `summary`, `goodFit`, `notFor`, `anchor`, `lengthWeeks` (0 = steady), `phases`. Optional: `event`, `unit` (`mi`/`km`), `lightWeeks`, `cardio`, `strength`, `research`, `sources`. |
 | `groups` | `[{id, name, pattern?, members: [{libraryID, name, muscleGroup, primaryMetric}]}]` |
-| `customLifts` | Library entries (`id`, `name`, `details`, `muscleGroup`, `secondaryMuscleGroups`, `equipment`, `difficulty`, `primaryMetric`) |
+| `customLifts` | Library entries (`id`, `name`, `description`, `muscleGroup`, `secondaryMuscleGroups`, `equipment`, `difficulty`, `primaryMetric`), plus optional `pattern` and the form guide (#42): `steps`, `cues` and `commonMistakes`, each a list of strings, left out when empty. Importing keeps the guide on a new lift. |
 
 Inside `plan`: cardio days count from the athlete's week start (0–6). `distance` is in the plan's `unit`, `duration` in minutes, and `key: true` marks a key session (the athlete can change it). A strength item names a `lift` (library id) or a `group`, with `sets`/`reps`, and optionally `progression`, `notes`, `name`/`muscleGroup`/`metric` (for lifts outside the bundled catalog) and `target` (in the lift's internal unit: lb, count, seconds or miles).
 
