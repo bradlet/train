@@ -74,7 +74,7 @@ struct FormGuideLink: View {
             NavigationLink {
                 FormGuideView(entry: entry)
             } label: {
-                Label("Form Guide", systemImage: "list.number")
+                Label("Form Guide", systemImage: "text.book.closed")
             }
             .accessibilityIdentifier("formGuide.link")
         }

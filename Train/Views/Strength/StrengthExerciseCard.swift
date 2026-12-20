@@ -77,10 +77,13 @@ struct StrengthExerciseCard: View {
     @Environment(\.weekEdit) private var weekEdit
     @Environment(\.strengthBoardWeek) private var boardWeek
     @Environment(\.weekStartDay) private var weekStartDay
+    @Environment(\.modelContext) private var modelContext
 
     /// The plan badge: this week's computed sets × reps for a plan card (#33).
     private var weekSummary: String? { exercise.weekSummary(planWeek, metric: metric) }
     @State private var showDeleteConfirmation = false
+    /// The form guide open from the card menu (#42).
+    @State private var guide: LibraryExercise?
     @State private var showPlanEditor = false
     /// "Edit This Week…".
     @State private var showWeekEditor = false
@@ -265,10 +268,14 @@ struct StrengthExerciseCard: View {
                 onEditPlan: { showPlanEditor = true },
                 onReplace: onReplace,
                 onHistory: onHistory,
+                onFormGuide: guideEntry().map { entry in { guide = entry } },
                 onGroup: onGroup,
                 onDelete: { showDeleteConfirmation = true }
             )
             }
+        }
+        .sheet(item: $guide) { entry in
+            FormGuideSheet(entry: entry)
         }
         .sheet(isPresented: $showWeekEditor) {
             EditStrengthPlanSheet(exercise: exercise) { prescription in
@@ -411,7 +418,19 @@ struct StrengthExerciseCard: View {
     .padding()
 }
 
-/// A card's long-press menu: Record, Edit Plan, Replace, History, Group, Delete.
+extension StrengthExerciseCard {
+    /// The library entry whose form guide the card offers: a group card's
+    /// up-next member, else the card's own lift; `nil` without a guide.
+    func guideEntry() -> LibraryExercise? {
+        guard let id = assignment?.member.libraryID ?? exercise.libraryExerciseID,
+              let entry = LibraryLookup.entry(id: id, in: modelContext), entry.hasGuide
+        else { return nil }
+        return entry
+    }
+}
+
+/// A card's long-press menu: Record, Edit Plan, Replace, History, Form
+/// Guide, Group, Delete.
 struct StrengthCardMenu: View {
     let exercise: StrengthExercise
     /// Whether the running plan owns the card (offers Replace).
@@ -420,6 +439,8 @@ struct StrengthCardMenu: View {
     let onEditPlan: () -> Void
     let onReplace: (() -> Void)?
     let onHistory: (() -> Void)?
+    /// Opens the lift's form guide (#42); `nil` when it has none.
+    var onFormGuide: (() -> Void)? = nil
     let onGroup: (() -> Void)?
     let onDelete: () -> Void
 
@@ -440,6 +461,12 @@ struct StrengthCardMenu: View {
             Button(action: onHistory) {
                 Label("History", systemImage: "chart.line.uptrend.xyaxis")
             }
+        }
+        if let onFormGuide {
+            Button(action: onFormGuide) {
+                Label("Form Guide", systemImage: "text.book.closed")
+            }
+            .accessibilityIdentifier("strengthCard.formGuide")
         }
         if let onGroup {
             Button(action: onGroup) {

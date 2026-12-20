@@ -75,6 +75,7 @@ struct RecordStrengthSheet: View {
                             Label("History", systemImage: "chart.line.uptrend.xyaxis")
                         }
                         .accessibilityIdentifier("recordStrength.history")
+                        FormGuideLink(entry: target.libraryExerciseID.flatMap { LibraryLookup.entry(id: $0, in: modelContext) })
                     }
                 } header: {
                     Text(group.map { "Session · \($0.name)" } ?? "Session")
