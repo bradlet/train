@@ -86,6 +86,8 @@ struct PlanDetailView: View {
     @State private var didLoad = false
     /// Whether a strength plan lines up with the running cardio plan (#34).
     @State private var attachToCardio = true
+    /// The form guide opened from the strength week (#42).
+    @State private var guide: LibraryExercise?
 
     /// The running cardio-only plan a strength preset could line up with.
     private var runningCardioPlan: TrainingPlan? {
@@ -165,6 +167,9 @@ struct PlanDetailView: View {
                 onApplyWith: { continueApply(accepting: suggestedChanges ?? []) },
                 onApplyWithout: { continueApply(accepting: []) }
             )
+        }
+        .sheet(item: $guide) { entry in
+            FormGuideSheet(entry: entry)
         }
         .sheet(item: $editing) { plan in
             CustomPlanEditorView(plan: plan)
@@ -332,6 +337,38 @@ struct PlanDetailView: View {
         item.name ?? item.group.flatMap { groups[$0]?.name } ?? item.lift.flatMap { MuscleBalance.bundledLibraryByID[$0]?.name } ?? item.id
     }
 
+    /// A strength item's form guides: one lift's, or each group member's.
+    private struct GuideChoice: Identifiable {
+        let id: String
+        let name: String
+        let entries: [LibraryExercise]
+    }
+
+    /// The day's items that have at least one guide, in plan order.
+    private func guideChoices(_ items: [PresetStrengthItem]) -> [GuideChoice] {
+        items.compactMap { item in
+            let ids = item.lift.map { [$0] } ?? item.group.flatMap { groups[$0] }.map { $0.members.map(\.libraryID) } ?? []
+            let entries = ids.compactMap { LibraryLookup.entry(id: $0, in: modelContext) }.filter(\.hasGuide)
+            return entries.isEmpty ? nil : GuideChoice(id: item.id, name: itemName(item), entries: entries)
+        }
+    }
+
+    /// Menu items opening each choice's guide; a group lists its members.
+    @ViewBuilder
+    private func guideMenu(_ choices: [GuideChoice]) -> some View {
+        ForEach(choices) { choice in
+            if choice.entries.count == 1, let entry = choice.entries.first {
+                Button(choice.name) { guide = entry }
+            } else {
+                Menu(choice.name) {
+                    ForEach(choice.entries) { entry in
+                        Button(entry.name) { guide = entry }
+                    }
+                }
+            }
+        }
+    }
+
     private func strengthWeek(_ strength: PresetStrength) -> some View {
         let byDay = Dictionary(grouping: strength.base, by: \.day)
         return VStack(alignment: .leading, spacing: 6) {
@@ -341,9 +378,26 @@ struct PlanDetailView: View {
                     let name = itemName(item)
                     return item.sets.flatMap { sets in item.reps.map { "\(name) \(sets)×\($0)" } } ?? name
                 }
-                HStack(alignment: .top) {
+                let row = HStack(alignment: .top) {
                     Text(dayName(offset: day)).font(.caption.bold()).frame(width: 36, alignment: .leading)
                     Text(names.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+                }
+                let guides = guideChoices(byDay[day] ?? [])
+                if guides.isEmpty {
+                    row
+                } else {
+                    Menu {
+                        Section("Form guides") { guideMenu(guides) }
+                    } label: {
+                        HStack(alignment: .top) {
+                            row
+                            Spacer(minLength: 4)
+                            Image(systemName: "text.book.closed").font(.caption).foregroundStyle(.tint)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("plans.strengthDay.\(day)")
                 }
             }
             ForEach(PlanCopy.phaseStrengthLines(preset, name: itemName), id: \.self) { line in
