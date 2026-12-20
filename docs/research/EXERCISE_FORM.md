@@ -58,4 +58,4 @@ One row per reviewed batch: which entries were written, and from which sources.
 
 | Batch | Entries | Sources | Reviewed |
 |---|---|---|---|
-| 1 | Every lift a built-in plan uses (67) | NSCA manual, Essentials ch. 15, ACE library; NSCA weightlifting statement for the Olympic lifts; McGill for the core | — |
+| 1 | Every lift a built-in plan uses (67) | NSCA manual, Essentials ch. 15, ACE library; NSCA weightlifting statement for the Olympic lifts; McGill for the core | 2026-12-20 |

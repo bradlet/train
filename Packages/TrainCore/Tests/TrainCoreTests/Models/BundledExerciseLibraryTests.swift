@@ -75,6 +75,34 @@ struct BundledExerciseLibraryTests {
         }
     }
 
+    // MARK: Form guides (#42)
+
+    @Test func everyBuiltInPlanLiftHasAFormGuide() {
+        let groups = Dictionary(MovementGroupCatalog.bundled.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let library = MuscleBalance.bundledLibraryByID
+        for preset in PlanCatalog.bundled {
+            for id in preset.liftIDs(groups: groups) {
+                #expect(library[id]?.hasGuide == true, "\(preset.id) uses \(id), which has no form guide")
+            }
+        }
+    }
+
+    @Test func everyGuideFollowsTheWritingRules() {
+        for entry in MovementGroupCatalog.bundledLibrary {
+            let problems = FormGuide.validationProblems(entry)
+            #expect(problems.isEmpty, "\(problems.joined(separator: "; "))")
+        }
+    }
+
+    @Test func guideListsAreNeverSilentlyDropped() throws {
+        for entry in try rawEntries() {
+            let id = entry["id"] as? String ?? "?"
+            for key in ["steps", "cues", "commonMistakes"] where entry[key] != nil {
+                #expect(entry[key] is [String], "\(id) has a \(key) that isn't a list of strings")
+            }
+        }
+    }
+
     @Test func foundationalStaysTheLargestLevel() {
         let counts = Dictionary(grouping: MovementGroupCatalog.bundledLibrary, by: \.difficultyLevel).mapValues(\.count)
         let foundational = counts[.foundational] ?? 0
