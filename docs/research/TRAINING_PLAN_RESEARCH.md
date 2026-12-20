@@ -1,6 +1,6 @@
 # Training Plan Research: Endurance, Strength and Hybrid
 
-> Status: **living reference** for athletic-training evidence. Started for #10 (2026-11-30), last extended 2026-12-08 (returning to training after childbirth, §3.7; hallmarks H11–H13 and the H10 time-lift exemption; aerobic base at low volume, trained-lifter volume and frequency, time-efficient sessions, exercise selection, targeted injury prevention). It informs the bundled presets in `Packages/TrainCore/Sources/TrainCore/Resources/plan-*.json`, the `PresetHallmarks` lint (§4) and any feature that prescribes training (light weeks, targets, placement).
+> Status: **living reference** for athletic-training evidence. Started for #10 (2026-11-30), last extended 2026-12-20 (exercise-technique sources for the form guides, in EXERCISE_FORM.md; returning to training after childbirth, §3.7; hallmarks H11–H13 and the H10 time-lift exemption; aerobic base at low volume, trained-lifter volume and frequency, time-efficient sessions, exercise selection, targeted injury prevention). It informs the bundled presets in `Packages/TrainCore/Sources/TrainCore/Resources/plan-*.json`, the `PresetHallmarks` lint (§4) and any feature that prescribes training (light weeks, targets, placement).
 > **Keep adding to it.** When research is done for a training feature, put the findings here, under the section they belong to, with a **For Train:** line on what we decided, and add each source to §6. Prefer meta-analyses, trials and position stands, and label coach consensus and practitioner sources as such.
 > Every claim links to its source. Book summaries describe the books' **principles** in our own words. The presets are **original plans built on those principles, never copies** of the published schedules.
 > Evidence strength varies. Each section says when a guideline is coaching practice rather than a trial result.
@@ -404,6 +404,9 @@ How the evidence lands in the presets:
 - Suchomel, Comfort & Stone (2015). Weightlifting pulling derivatives. *Sports Med.* [PDF](https://link.springer.com/content/pdf/10.1007%2Fs40279-015-0314-y.pdf)
 - NSCA. Weightlifting for sports performance (position statement). [PDF](https://dxpprod.nsca.com/globalassets/about/position-statements/weighlifting-for-sports-performance.pdf)
 - Practitioner sources on weightlifting frequency: [BarBend](https://barbend.com/weightlifting-frequency), [Lift Vault](https://liftvault.com/programs/olympic/); novice LP summary: [Barbell Logic](https://barbell-logic.com/starting-strength-novice-linear-progression/)
+
+**Exercise technique**
+- Form-guide sources (NSCA *Exercise Technique Manual*, *Essentials* ch. 15, ACE Exercise Library, McGill) and the writing rules live in [EXERCISE_FORM.md](EXERCISE_FORM.md).
 
 **Hybrid and health**
 - Hickson (1980). Interference of strength development by simultaneously training for strength and endurance. *Eur J Appl Physiol.* [PubMed](https://pubmed.ncbi.nlm.nih.gov/7193134/)
