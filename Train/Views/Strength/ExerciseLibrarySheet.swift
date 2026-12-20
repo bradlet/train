@@ -427,6 +427,11 @@ struct LibraryExerciseDetailView: View {
     let onAdd: (StrengthPlanDraft) -> Void
 
     @State private var plan: StrengthPlanDraft
+    /// A custom lift's entry after its guide was edited here.
+    @State private var edited: LibraryExercise?
+    /// The custom lift whose guide is being edited.
+    @State private var editingGuide: UserLibraryExercise?
+    @Environment(\.modelContext) private var modelContext
 
     /// Creates the detail; the plan starts as the lift's metric suggests.
     init(entry: LibraryExercise, replacing: LibraryReplaceMode? = nil, onAdd: @escaping (StrengthPlanDraft) -> Void) {
@@ -440,7 +445,18 @@ struct LibraryExerciseDetailView: View {
         List {
             Section("Description") {
                 Text(entry.details)
-                FormGuideLink(entry: entry)
+                FormGuideLink(entry: edited ?? entry)
+                if entry.isUserCreated {
+                    Button {
+                        let id = entry.id
+                        editingGuide = (try? modelContext.fetch(FetchDescriptor<UserLibraryExercise>(
+                            predicate: #Predicate { $0.id == id }
+                        )))?.first
+                    } label: {
+                        Label((edited ?? entry).hasGuide ? "Edit Form Guide" : "Add Form Guide", systemImage: "square.and.pencil")
+                    }
+                    .accessibilityIdentifier("exerciseLibrary.editGuide")
+                }
             }
             Section {
                 LabeledContent("Muscle Group", value: entry.muscleGroup.rawValue)
@@ -475,6 +491,9 @@ struct LibraryExerciseDetailView: View {
         }
         .navigationTitle(entry.name)
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $editingGuide) { exercise in
+            EditFormGuideSheet(exercise: exercise) { edited = $0 }
+        }
     }
 }
 

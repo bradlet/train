@@ -25,6 +25,9 @@ struct UserExerciseFormSheet: View {
     @State private var equipment: String = ""
     @State private var difficulty: ExerciseDifficulty = .foundational
     @State private var primaryMetric: LiftMetric = .weight
+    @State private var steps: [String] = []
+    @State private var cues: [String] = []
+    @State private var mistakes: [String] = []
 
     /// Whether the form can be saved.
     private var canSave: Bool {
@@ -93,6 +96,7 @@ struct UserExerciseFormSheet: View {
                 } footer: {
                     Text("The one number you log each session: the weight lifted, the reps done, how long you held it, or how far you went.")
                 }
+                FormGuideFields(steps: $steps, cues: $cues, mistakes: $mistakes)
             }
             .navigationTitle("New Exercise")
             .navigationBarTitleDisplayMode(.inline)
@@ -128,7 +132,10 @@ struct UserExerciseFormSheet: View {
             secondaryMuscleGroups: MuscleGroup.allCases.filter { secondaryMuscleGroups.contains($0) && $0 != muscleGroup },
             equipment: equipment,
             difficulty: difficulty.rawValue,
-            primaryMetric: primaryMetric
+            primaryMetric: primaryMetric,
+            steps: steps,
+            cues: cues,
+            commonMistakes: mistakes
         ) else { return }
         modelContext.insert(exercise)
         try? modelContext.save()
@@ -141,7 +148,8 @@ struct UserExerciseFormSheet: View {
 /// Owns the user-library mutation path so it can be unit-tested without a
 /// view (same pattern as `WorkoutEditor`).
 enum UserLibraryEditor {
-    /// Builds a user library entry from trimmed form input.
+    /// Builds a user library entry from trimmed form input; the form guide's
+    /// lines are trimmed and blank ones dropped.
     /// - Returns: The new model, or `nil` when the trimmed name is empty.
     static func makeExercise(
         name: String,
@@ -150,7 +158,10 @@ enum UserLibraryEditor {
         secondaryMuscleGroups: [MuscleGroup],
         equipment: String,
         difficulty: String,
-        primaryMetric: LiftMetric = .weight
+        primaryMetric: LiftMetric = .weight,
+        steps: [String] = [],
+        cues: [String] = [],
+        commonMistakes: [String] = []
     ) -> UserLibraryExercise? {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedName.isEmpty else { return nil }
@@ -161,8 +172,23 @@ enum UserLibraryEditor {
             secondaryMuscleGroups: secondaryMuscleGroups,
             equipment: equipment.trimmingCharacters(in: .whitespacesAndNewlines),
             difficulty: difficulty,
-            primaryMetric: primaryMetric
+            primaryMetric: primaryMetric,
+            steps: FormGuide.normalized(steps),
+            cues: FormGuide.normalized(cues),
+            commonMistakes: FormGuide.normalized(commonMistakes)
         )
+    }
+
+    /// Replaces a custom lift's form guide with the tidied lines (#42).
+    /// - Parameters:
+    ///   - steps: The steps as written.
+    ///   - cues: The cues as written.
+    ///   - commonMistakes: The mistakes as written.
+    ///   - exercise: The lift to update.
+    static func setGuide(steps: [String], cues: [String], commonMistakes: [String], on exercise: UserLibraryExercise) {
+        exercise.steps = FormGuide.normalized(steps)
+        exercise.cues = FormGuide.normalized(cues)
+        exercise.commonMistakes = FormGuide.normalized(commonMistakes)
     }
 
     /// Deletes the user entry with the given library id and saves. A no-op

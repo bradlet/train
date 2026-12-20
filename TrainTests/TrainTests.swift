@@ -1477,6 +1477,26 @@ struct UserLibraryEditorTests {
         #expect(exercise.difficulty == "Building")
     }
 
+    @Test func makeExerciseTidiesTheFormGuide() throws {
+        let exercise = try #require(UserLibraryEditor.makeExercise(
+            name: "Sandbag Carry", details: "", muscleGroup: .fullBody, secondaryMuscleGroups: [],
+            equipment: "Sandbag", difficulty: "Building",
+            steps: [" Hug the bag ", "", "Walk tall"], cues: ["  "], commonMistakes: ["Leaning back\n"]
+        ))
+        #expect(exercise.steps == ["Hug the bag", "Walk tall"])
+        #expect(exercise.cues.isEmpty)
+        #expect(exercise.commonMistakes == ["Leaning back"])
+    }
+
+    @Test func setGuideReplacesTheGuideWithTidiedLines() {
+        let exercise = UserLibraryExercise(name: "Custom", steps: ["Old"], cues: ["Old cue"])
+        UserLibraryEditor.setGuide(steps: ["One ", " ", "Two"], cues: [], commonMistakes: ["Rushing"], on: exercise)
+        #expect(exercise.steps == ["One", "Two"])
+        #expect(exercise.cues.isEmpty)
+        #expect(exercise.commonMistakes == ["Rushing"])
+        #expect(exercise.libraryEntry.hasGuide)
+    }
+
     @Test func makeExerciseRejectsBlankName() {
         let exercise = UserLibraryEditor.makeExercise(
             name: "   \n ",
