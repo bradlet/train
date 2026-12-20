@@ -40,11 +40,20 @@ public struct LibraryExercise: Codable, Hashable, Sendable, Identifiable {
     /// lifts interchangeable in a movement group. `nil` for isolation work
     /// and entries without one; an unknown value also reads as `nil`.
     public let pattern: MovementPattern?
+    /// The form guide's ordered how-to steps (#42): setup → movement →
+    /// return, in our own words. Empty when the entry has no guide yet.
+    public let steps: [String]
+    /// Short coaching cues to keep in mind during the movement, including
+    /// when to stop for movements with a safety-relevant setup.
+    public let cues: [String]
+    /// Common faults to avoid.
+    public let commonMistakes: [String]
 
     private enum CodingKeys: String, CodingKey {
         case id, name
         case details = "description"
         case muscleGroup, secondaryMuscleGroups, equipment, difficulty, primaryMetric, pattern
+        case steps, cues, commonMistakes
     }
 
     /// Creates a library exercise entry.
@@ -57,7 +66,10 @@ public struct LibraryExercise: Codable, Hashable, Sendable, Identifiable {
         equipment: String,
         difficulty: String,
         primaryMetric: LiftMetric = .weight,
-        pattern: MovementPattern? = nil
+        pattern: MovementPattern? = nil,
+        steps: [String] = [],
+        cues: [String] = [],
+        commonMistakes: [String] = []
     ) {
         self.id = id
         self.name = name
@@ -68,7 +80,13 @@ public struct LibraryExercise: Codable, Hashable, Sendable, Identifiable {
         self.difficulty = ExerciseDifficulty(label: difficulty).rawValue
         self.primaryMetric = primaryMetric
         self.pattern = pattern
+        self.steps = steps
+        self.cues = cues
+        self.commonMistakes = commonMistakes
     }
+
+    /// Whether the entry carries a step-by-step form guide.
+    public var hasGuide: Bool { !steps.isEmpty }
 
     /// The level as a typed value.
     public var difficultyLevel: ExerciseDifficulty { ExerciseDifficulty(label: difficulty) }
@@ -76,7 +94,8 @@ public struct LibraryExercise: Codable, Hashable, Sendable, Identifiable {
     /// Tolerant decoding: `secondaryMuscleGroups` may be omitted in source
     /// JSON, defaulting to empty, and `primaryMetric` may be omitted or
     /// unknown, defaulting to weight; `pattern` may be omitted or unknown,
-    /// reading as `nil`.
+    /// reading as `nil`. The form guide's `steps`, `cues` and
+    /// `commonMistakes` may each be omitted, defaulting to empty.
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.id = try container.decode(String.self, forKey: .id)
@@ -90,5 +109,26 @@ public struct LibraryExercise: Codable, Hashable, Sendable, Identifiable {
         self.primaryMetric = metricRaw.flatMap(LiftMetric.init(rawValue:)) ?? .weight
         let patternRaw = try container.decodeIfPresent(String.self, forKey: .pattern)
         self.pattern = patternRaw.flatMap(MovementPattern.init(rawValue:))
+        self.steps = try container.decodeIfPresent([String].self, forKey: .steps) ?? []
+        self.cues = try container.decodeIfPresent([String].self, forKey: .cues) ?? []
+        self.commonMistakes = try container.decodeIfPresent([String].self, forKey: .commonMistakes) ?? []
+    }
+
+    /// Encodes the entry, leaving out an absent pattern and empty guide
+    /// lists so files stay lean and readable by older versions.
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(name, forKey: .name)
+        try container.encode(details, forKey: .details)
+        try container.encode(muscleGroup, forKey: .muscleGroup)
+        try container.encode(secondaryMuscleGroups, forKey: .secondaryMuscleGroups)
+        try container.encode(equipment, forKey: .equipment)
+        try container.encode(difficulty, forKey: .difficulty)
+        try container.encode(primaryMetric, forKey: .primaryMetric)
+        try container.encodeIfPresent(pattern, forKey: .pattern)
+        if !steps.isEmpty { try container.encode(steps, forKey: .steps) }
+        if !cues.isEmpty { try container.encode(cues, forKey: .cues) }
+        if !commonMistakes.isEmpty { try container.encode(commonMistakes, forKey: .commonMistakes) }
     }
 }

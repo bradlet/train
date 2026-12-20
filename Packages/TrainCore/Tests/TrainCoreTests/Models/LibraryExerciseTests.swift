@@ -101,4 +101,47 @@ struct LibraryExerciseTests {
         #expect(byName["Side Plank"] == .time)
         #expect(byName["Sled Push"] == .distance)
     }
+
+    // MARK: Form guide (#42)
+
+    @Test func guideFieldsDefaultToEmptyWhenOmitted() throws {
+        let json = """
+        {"id": "a", "name": "A", "description": "", "muscleGroup": "Chest", "equipment": "Barbell", "difficulty": "Foundational"}
+        """
+        let entry = try JSONDecoder().decode(LibraryExercise.self, from: Data(json.utf8))
+        #expect(entry.steps.isEmpty)
+        #expect(entry.cues.isEmpty)
+        #expect(entry.commonMistakes.isEmpty)
+        #expect(!entry.hasGuide)
+    }
+
+    @Test func guideFieldsDecodeInOrder() throws {
+        let json = """
+        {"id": "a", "name": "A", "description": "", "muscleGroup": "Chest", "equipment": "Barbell", "difficulty": "Foundational",
+         "steps": ["One", "Two", "Three"], "cues": ["Brace"], "commonMistakes": ["Bouncing"]}
+        """
+        let entry = try JSONDecoder().decode(LibraryExercise.self, from: Data(json.utf8))
+        #expect(entry.steps == ["One", "Two", "Three"])
+        #expect(entry.cues == ["Brace"])
+        #expect(entry.commonMistakes == ["Bouncing"])
+        #expect(entry.hasGuide)
+    }
+
+    @Test func encodingOmitsEmptyGuideFields() throws {
+        let entry = LibraryExercise(id: "a", name: "A", details: "", muscleGroup: .chest, equipment: "Barbell", difficulty: "Foundational")
+        let object = try JSONSerialization.jsonObject(with: JSONEncoder().encode(entry)) as? [String: Any]
+        #expect(object?["steps"] == nil)
+        #expect(object?["cues"] == nil)
+        #expect(object?["commonMistakes"] == nil)
+        #expect(object?["description"] as? String == "")
+    }
+
+    @Test func guideFieldsRoundTrip() throws {
+        let entry = LibraryExercise(
+            id: "a", name: "A", details: "d", muscleGroup: .chest, equipment: "Barbell", difficulty: "Foundational",
+            pattern: .horizontalPush, steps: ["One", "Two", "Three"], cues: ["Brace"], commonMistakes: ["Bouncing"]
+        )
+        let decoded = try JSONDecoder().decode(LibraryExercise.self, from: JSONEncoder().encode(entry))
+        #expect(decoded == entry)
+    }
 }
