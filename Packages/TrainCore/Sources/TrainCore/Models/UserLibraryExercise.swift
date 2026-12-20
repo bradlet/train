@@ -47,6 +47,12 @@ public final class UserLibraryExercise {
     private var primaryMetricRaw: String = LiftMetric.weight.rawValue
     /// Creation timestamp, used for stable load ordering.
     public var createdAt: Date = Date()
+    /// JSON-encoded form-guide steps (#42). Access through `steps`, never this.
+    private var stepsData: Data? = nil
+    /// JSON-encoded form-guide cues. Access through `cues`, never this.
+    private var cuesData: Data? = nil
+    /// JSON-encoded common mistakes. Access through `commonMistakes`, never this.
+    private var commonMistakesData: Data? = nil
 
     /// Primary muscle group targeted. Unknown stored raw values (e.g. synced
     /// from a newer app version) read as `.other`.
@@ -78,10 +84,39 @@ public final class UserLibraryExercise {
         }
     }
 
-    /// This entry mapped to the value type the library UI consumes.
+    /// The form guide's ordered how-to steps, in the athlete's own words.
+    public var steps: [String] {
+        get { Self.decodeLines(stepsData) }
+        set { stepsData = Self.encodeLines(newValue) }
+    }
+
+    /// Coaching cues for the movement.
+    public var cues: [String] {
+        get { Self.decodeLines(cuesData) }
+        set { cuesData = Self.encodeLines(newValue) }
+    }
+
+    /// Common faults to avoid.
+    public var commonMistakes: [String] {
+        get { Self.decodeLines(commonMistakesData) }
+        set { commonMistakesData = Self.encodeLines(newValue) }
+    }
+
+    /// Decodes a stored JSON string array; missing or unreadable data is empty.
+    private static func decodeLines(_ data: Data?) -> [String] {
+        guard let data, let lines = try? JSONDecoder().decode([String].self, from: data) else { return [] }
+        return lines
+    }
+
+    /// Encodes lines for storage; an empty list is stored as `nil`.
+    private static func encodeLines(_ lines: [String]) -> Data? {
+        lines.isEmpty ? nil : try? JSONEncoder().encode(lines)
+    }
+
     /// The level as a typed value, mapping legacy labels.
     public var difficultyLevel: ExerciseDifficulty { ExerciseDifficulty(label: difficulty) }
 
+    /// This entry mapped to the value type the library UI consumes.
     public var libraryEntry: LibraryExercise {
         LibraryExercise(
             id: id,
@@ -91,7 +126,10 @@ public final class UserLibraryExercise {
             secondaryMuscleGroups: secondaryMuscleGroups,
             equipment: equipment,
             difficulty: difficulty,
-            primaryMetric: primaryMetric
+            primaryMetric: primaryMetric,
+            steps: steps,
+            cues: cues,
+            commonMistakes: commonMistakes
         )
     }
 
@@ -105,6 +143,9 @@ public final class UserLibraryExercise {
     ///   - equipment: Equipment needed.
     ///   - difficulty: Difficulty label.
     ///   - primaryMetric: The one number this lift is tracked by.
+    ///   - steps: Form-guide steps.
+    ///   - cues: Form-guide cues.
+    ///   - commonMistakes: Form-guide common mistakes.
     public init(
         name: String,
         details: String = "",
@@ -112,7 +153,10 @@ public final class UserLibraryExercise {
         secondaryMuscleGroups: [MuscleGroup] = [],
         equipment: String = "",
         difficulty: String = ExerciseDifficulty.foundational.rawValue,
-        primaryMetric: LiftMetric = .weight
+        primaryMetric: LiftMetric = .weight,
+        steps: [String] = [],
+        cues: [String] = [],
+        commonMistakes: [String] = []
     ) {
         self.id = UserLibraryExercise.idPrefix + UUID().uuidString
         self.name = name
@@ -122,6 +166,9 @@ public final class UserLibraryExercise {
         self.equipment = equipment
         self.difficulty = difficulty
         self.primaryMetric = primaryMetric
+        self.steps = steps
+        self.cues = cues
+        self.commonMistakes = commonMistakes
         self.createdAt = Date()
     }
 }

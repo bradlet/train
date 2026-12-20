@@ -123,4 +123,36 @@ struct UserLibraryExerciseTests {
         )
         #expect(!bundled.isUserCreated)
     }
+
+    // MARK: Form guide (#42)
+
+    @Test func guideListsDefaultToEmpty() {
+        let exercise = UserLibraryExercise(name: "Custom")
+        #expect(exercise.steps.isEmpty)
+        #expect(exercise.cues.isEmpty)
+        #expect(exercise.commonMistakes.isEmpty)
+        #expect(!exercise.libraryEntry.hasGuide)
+    }
+
+    @Test func guideListsAreSetAndMappedToTheLibraryEntry() {
+        let exercise = UserLibraryExercise(name: "Custom", steps: ["One", "Two"], cues: ["Brace"], commonMistakes: ["Rushing"])
+        exercise.steps.append("Three")
+        let entry = exercise.libraryEntry
+        #expect(entry.steps == ["One", "Two", "Three"])
+        #expect(entry.cues == ["Brace"])
+        #expect(entry.commonMistakes == ["Rushing"])
+        exercise.cues = []
+        #expect(exercise.cues.isEmpty)
+    }
+
+    @Test func guideListsPersist() throws {
+        let container = TrainSchema.makeInMemoryContainer()
+        let context = ModelContext(container)
+        context.insert(UserLibraryExercise(name: "Custom", steps: ["One", "Two", "Three"], cues: ["Brace"], commonMistakes: ["Rushing"]))
+        try context.save()
+        let fetched = try #require(try ModelContext(container).fetch(FetchDescriptor<UserLibraryExercise>()).first)
+        #expect(fetched.steps == ["One", "Two", "Three"])
+        #expect(fetched.cues == ["Brace"])
+        #expect(fetched.commonMistakes == ["Rushing"])
+    }
 }
