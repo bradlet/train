@@ -87,6 +87,12 @@ struct BundledExerciseLibraryTests {
         }
     }
 
+    @Test func atLeastNinetyPercentOfEntriesHaveAFormGuide() {
+        let library = MovementGroupCatalog.bundledLibrary
+        let guided = library.filter(\.hasGuide).count
+        #expect(guided * 10 >= library.count * 9, "only \(guided) of \(library.count) entries have a form guide")
+    }
+
     @Test func everyGuideFollowsTheWritingRules() {
         for entry in MovementGroupCatalog.bundledLibrary {
             let problems = FormGuide.validationProblems(entry)
