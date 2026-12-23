@@ -111,42 +111,71 @@ SwiftData syncs to the athlete's private CloudKit database in the container **`i
 
 Setup (the GCP project script, the OAuth console checklist, and the `Info.plist` wiring) lives in [docs/CONNECTIONS.md](docs/CONNECTIONS.md).
 
-## Running Tests
+## Testing
 
-Tests use the Swift Testing framework.
+Train has four layers of tests. Most of the app's logic lives in the `TrainCore` package, so the fastest suite covers the most, and only code that needs the app or the simulator is tested there.
 
-### Unit Tests (macOS — fast, no simulator needed)
+| Suite | Where | What it covers | Runs on | Framework |
+|-------|-------|----------------|---------|-----------|
+| **TrainCore** | `Packages/TrainCore/Tests` | The app's logic and data model: every `@Model`, strength, plans, placement, CSV/import, progress maths, widget snapshots. Also guards the architecture (`ImportBoundaryTests`), the CloudKit schema (`SchemaPinTests`) and every bundled preset and library entry. | Mac, no simulator (~1,300 tests, < 1 s) | Swift Testing |
+| **AICoachCore** | `Packages/AICoachCore/Tests` | The coach's prompt builder, tool schemas and the validating tool-call decoder. | Mac (< 1 s) | Swift Testing |
+| **AICoachRuntime** | `Packages/AICoachRuntime/Tests` | The model runtime without a model: event mapping, download-progress maths, the cached-weights check. | Mac (< 1 s) | Swift Testing |
+| **CoachEvalKit** | `Evals/Tests` | The eval harness itself: scenarios, expectations, run records, and `PinnedVersionsTests`, which fails when the Evals pins drift from the app's MLX stack. | Mac (< 1 s) | Swift Testing |
+| **TrainTests** | `TrainTests/` | App-only code: views, colours, HealthKit, Google Sheets, the coach adapter, `@Observable` services, and `BundledResourcesInAppTests` (TrainCore's resources ship in the app). | iOS Simulator | Swift Testing |
+| **TrainUITests** | `TrainUITests/` | Functional, multi-step flows driven through the real UI (record a workout, apply a plan, drag cards on the strength board, …). The app launches with `-uiTestSeed`: an in-memory store with fixed fixtures and stubbed coach, speech and Health services. | iOS Simulator (slowest: several minutes) | XCTest + XCUITest |
+| **Coach evals** | `Evals/` | Graded scenarios against the real production model on the Mac's GPU. A quality score you compare between runs, not a pass/fail gate. See [docs/EVALS_GUIDE.md](docs/EVALS_GUIDE.md). | Mac + Metal (first run downloads ~4.3 GB) | `coach-eval` CLI |
 
-Run from Xcode (Cmd+U) or via CLI:
+No test needs the coach model except the evals: the app and its tests use `StubAICoachService`.
 
-```bash
-# Run all unit tests on macOS
-xcodebuild test -scheme Train \
-  -only-testing:"TrainTests"
-```
-
-Unit tests run on macOS and don't require a simulator. They're fast and test all SwiftData models, CSV parsing, date/distance formatting, and logic layer code. Tests use `StubAICoachService` so the model is not needed.
-
-### UI Tests (iOS Simulator)
-
-Run UI tests with:
+### Commands
 
 ```bash
-# Run all UI tests on iPhone 17 simulator
+# Logic and data model: run this first, it's the fastest feedback
+cd Packages/TrainCore && swift test
+cd Packages/TrainCore && swift test --filter PlanCalendarTests   # one suite
+
+# Coach packages and the eval harness (no model)
+cd Packages/AICoachCore && swift test
+cd Packages/AICoachRuntime && swift test
+cd Evals && swift test
+
+# App unit tests (needs the simulator)
 xcodebuild test -scheme Train \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
-  -only-testing:"TrainUITests"
+  -only-testing:TrainTests
+
+# All UI tests
+xcodebuild test -scheme Train \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+  -only-testing:TrainUITests
+
+# Just one UI test: -only-testing:<Target>/<Class>/<testMethod>
+xcodebuild test -scheme Train \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+  -only-testing:TrainUITests/StrengthLibraryUITests/testDuplicatingToAnotherDayKeepsTheCard
+
+# One UI test class (drop the method)
+xcodebuild test -scheme Train \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+  -only-testing:TrainUITests/HistoryUITests
+
+# Coach evals against the real model
+cd Evals && ./coach-eval run --samples 3
+cd Evals && ./coach-eval run --save --note "…"   # then ./coach-eval compare
+
+# Validate a plan file outside the app (.trainplan or bare preset JSON)
+cd Packages/TrainCore && swift run plan-lint path/to/plan.trainplan
 ```
 
-UI tests exercise the full app in the simulator and validate multi-step flows like calendar navigation, workout recording, and deletion.
+**Parallel UI runs.** By default `xcodebuild` spreads the UI tests over several simulator clones. That's faster, but on a busy Mac some tests miss their 5-second waits and fail, then pass when run alone. If a failure doesn't reproduce on its own, re-run with `-parallel-testing-enabled NO` (slower, steadier) before treating it as a bug.
 
-### AICoachCore Package Tests
-
-Test the shared prompt-building library:
+**Running a single UI test.** The full UI suite takes minutes, so while you're working on something, run one test that covers it. Each file in `TrainUITests/` is a class named after the file (`HomeUITests.swift` → `HomeUITests`), and its tests are the `func test…()` methods inside. Copy them into `-only-testing:TrainUITests/<Class>/<testMethod>` as above. `-only-testing` can be repeated to run a few chosen tests together. To list every UI test name:
 
 ```bash
-cd Packages/AICoachCore && swift test
+grep -ho "func test[A-Za-z0-9_]*" TrainUITests/*.swift | sed 's/func //'
 ```
+
+The same pattern works for one app unit test (`-only-testing:TrainTests/<Suite>/<test>()`). The Swift packages use `swift test --filter <Suite>` or `--filter <Suite>/<test>`. In Xcode, click the diamond beside any test to run just that one. Cmd+U runs TrainTests and TrainUITests on the selected simulator. Add `-resultBundlePath /path/to/run.xcresult` to an `xcodebuild` command to keep the results, then open them in Xcode or read them with `xcrun xcresulttool`.
 
 ## Distance Units
 
