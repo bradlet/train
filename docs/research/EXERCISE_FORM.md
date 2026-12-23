@@ -32,11 +32,12 @@ flowchart LR
 |---|---|
 | 3–8 steps, in order: setup → the movement → the way back | test |
 | No blank lines and no leading or trailing spaces; each line ≤ 160 characters | test |
-| Cues and mistakes only alongside steps; 1–3 of each is typical | test (lines), editorial (count) |
+| Cues and mistakes only alongside steps; 1–3 of each, as many as the lift needs | test (lines), editorial (count) |
+| **Sound like a coach, not a template.** Variants of one lift (curls, calf raises, bench variants, lunges) lead with what makes each different. Stock phrases ("brace your trunk", "under control") appear only where they earn their place, never as a step of their own, and no filler closing step. A cue is something a coach would shout ("Elbows to your back pockets"), not a restated step. Scaling tips are cues, not mistakes | editorial |
 | Every lift a built-in plan uses has a guide (`PlanPreset.liftIDs`), and so do ≥ 90 % of entries | test |
 | Imperative and plain: "Brace your trunk", not "The athlete should brace" | editorial |
 | Breathing appears only where it matters (heavy squats, hinges, presses: breathe in and brace before each rep) | editorial |
-| **Safety-relevant setups state the setup and when to stop.** This covers loaded hinges, heavy squats and bench presses (pins, a spotter or safeties), overhead pressing, Olympic lifts, jumps and Nordic curls. Each says "Stop the set if…" in a cue or the last step. | editorial |
+| **Safety-relevant setups state the setup and when to stop.** This covers loaded hinges, heavy squats and bench presses (pins, a spotter or safeties), overhead pressing, Olympic lifts, jumps, Nordic curls and loaded carries. The stop condition is specific to the lift and worded for it ("Rack it the moment your lower back rounds"), never a stock "Stop the set if…" line, and other lifts don't carry one | editorial |
 | No sets, reps, tempo prescriptions or loads: the plan sets those | editorial |
 | No medical claims and no diagnosis. "Stop if you feel sharp pain" is fine; "this fixes back pain" is not | editorial |
 | No pressure language and no brand names; American spelling, like the rest of the UI | editorial |
