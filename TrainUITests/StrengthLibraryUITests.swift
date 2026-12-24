@@ -269,7 +269,7 @@ final class StrengthLibraryUITests: XCTestCase {
         let row = app.staticTexts[name].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), "Library should list \(name)")
         row.tap()
-        let add = app.buttons["exerciseLibrary.add"]
+        let add = app.libraryAddButton()
         XCTAssertTrue(add.waitForExistence(timeout: 5), "Detail view should offer Add")
         add.tap()
     }
@@ -325,5 +325,14 @@ extension XCUIApplication {
         let library = buttons["strength.libraryButton"]
         XCTAssertTrue(library.waitForExistence(timeout: 5), "Library item should exist")
         library.tap()
+    }
+
+    /// The library detail's Add button, scrolled into view first: the
+    /// detail is a lazy list, and a long description plus the Form Guide
+    /// row can push Add below the fold, out of the accessibility tree.
+    func libraryAddButton() -> XCUIElement {
+        let add = buttons["exerciseLibrary.add"]
+        for _ in 0..<4 where !add.waitForExistence(timeout: 1) { swipeUp() }
+        return add
     }
 }

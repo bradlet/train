@@ -255,7 +255,12 @@ final class TrainingPlansUITests: XCTestCase {
 
         let bench = app.staticTexts["Dumbbell Bench Press"].firstMatch
         XCTAssertTrue(bench.waitForExistence(timeout: 5))
-        bench.press(forDuration: 1.0, thenDragTo: app.buttons["strength.dayChip.5"])
+        bench.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+            forDuration: 0.6,
+            thenDragTo: app.buttons["strength.dayChip.5"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)),
+            withVelocity: .fast,
+            thenHoldForDuration: 0.5
+        )
         let move = app.buttons["dayDrop.move"].firstMatch
         XCTAssertTrue(move.waitForExistence(timeout: 5), "dropping on Friday's chip asks first")
         move.tap()
@@ -323,8 +328,13 @@ final class TrainingPlansUITests: XCTestCase {
         XCTAssertTrue(applied.waitForExistence(timeout: 5))
         XCTAssertTrue(applied.label.contains("Schedule backup"), applied.label)
         app.buttons["plans.done"].tap()
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Test Lift 1'")).firstMatch.waitForExistence(timeout: 2),
-                       "the plan replaced the board")
+        // A plan starting later leaves this week alone: the replaced card
+        // stays, badged "Until <start>". On a week-start day it starts today
+        // and the card is gone at once.
+        let ownCard = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Test Lift 1'")).firstMatch
+        let retiring = app.descendants(matching: .any)["strengthCard.retires.Test Lift 1"]
+        XCTAssertTrue(retiring.waitForExistence(timeout: 2) || !ownCard.exists,
+                      "the plan replaces the board, now or at its start")
 
         openStrengthPlans(app)
         let backupRow = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'plans.card.backup.'")).firstMatch
@@ -443,7 +453,7 @@ final class TrainingPlansUITests: XCTestCase {
         XCTAssertTrue(chest.waitForExistence(timeout: 5))
         chest.tap()
         app.staticTexts["Barbell Bench Press"].tap()
-        app.buttons["exerciseLibrary.add"].tap()
+        app.libraryAddButton().tap()
 
         // Show Build and keep the bench out of it.
         let phasePicker = app.buttons["planEditor.strengthPhase"]
