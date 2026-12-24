@@ -79,7 +79,7 @@ Only top-level views own `@Query` properties: the tab and segment roots (`HomeVi
 The exercise-reading views use an **unfiltered** `@Query private var allExercises: [Exercise]` and derive what they need in computed vars: `HistoryView` filters to completed exercises (`workout != nil`) and sorts by `date` descending in memory; `AerobicTrainingView` filters by week. The completed/planned split is done in memory because a `#Predicate` cannot reach inside the JSON-encoded `workoutData` blob that backs `workout`. This is cheap at single-user scale.
 
 ### Distance storage
-All distances are stored in miles internally. Conversion to display units (km) happens at the view layer using `Double.formattedDistance(metric:)` and `Double.toDisplayDistance(metric:)`. The `useMetricUnits` flag is read from the environment.
+All distances are stored in miles internally. Conversion to display units (km) happens at the view layer using `Double.formattedDistance(metric:)` and `Double.toDisplayDistance(metric:)`. The `useMetricUnits` flag is read from the environment. Changing the setting never rewrites a recorded distance. Files are the exception: a cardio CSV's `distance` column carries no unit, so exports write the setting's unit and imports read the unit picked on the import sheet (which starts on the setting); see the gotcha in `docs/CONNECTIONS.md`.
 
 ### Week boundaries
 All calendar arithmetic lives in `Date+Week.swift`. Two week conventions coexist:
@@ -213,7 +213,7 @@ App tests use `ModelContainerFactory.makePreviewContainer()` for isolated in-mem
 
 ### Functional UI tests
 
-Functional UI tests live in `TrainUITests/` (XCTest + `XCUIApplication`; Swift Testing doesn't integrate with XCUI): `HomeUITests` (Home tab, coach chat, proposals, voice entry, model download flow — run with `-uiTestCoachNotDownloaded` for the download cases), `AerobicTrainingUITests`, `StrengthLibraryUITests`, `RatingPickerUITests`, and `HistoryUITests`.
+Functional UI tests live in `TrainUITests/` (XCTest + `XCUIApplication`; Swift Testing doesn't integrate with XCUI), one class per area: `AerobicTrainingUITests`, `AppStructureUITests`, `ConnectionsUITests`, `FavoritesUITests`, `HealthImportUITests`, `HistoryUITests`, `HomeUITests`, `HybridWeekUITests`, `MovementGroupUITests`, `PlacementUITests`, `RatingPickerUITests`, `StrengthBoardAidsUITests`, `StrengthLibraryUITests`, `StrengthProgressUITests`, `StrengthTargetUITests`, `TrainUITests`, `TrainingPlansUITests`, `WeekEditUITests`. `HomeUITests` also covers the coach chat, proposals, voice entry and the model download flow (run with `-uiTestCoachNotDownloaded` for the download cases). See the README's Testing section for commands.
 
 `HistoryUITests.swift` validates Cardio → Progress (the former History tab) end-to-end:
 

@@ -152,7 +152,7 @@ Export writes `train-cardio-<date>.csv` and `train-strength-<date>.csv` into a `
 | `name` | text | the type's name |
 | `type` | short key (`easy`, `long`, …) or display name | `other` |
 | `duration` | `1h 30m`, `40m`, `90s`, or plain seconds | 0 |
-| `distance` | number, in the unit chosen at import | 0 |
+| `distance` | number, in the unit chosen at import (see note below) | 0 |
 | `notes` | text | blank |
 | `feeling` (alias `felt_rating`) | 1–5; blank or 0 = unrated | unrated |
 | `perceived_exertion` (alias `rpe`) | 1–10; blank or 0 = unrated | unrated |
@@ -160,6 +160,8 @@ Export writes `train-cardio-<date>.csv` and `train-strength-<date>.csv` into a `
 | `key_workout` | `true`/`false` | `false` |
 | `source` | `Manual`, `CSV`, `Apple Exercise App`, … | `CSV` |
 | `id` | dedupe anchor | none (no dedupe) |
+
+> **Gotcha: the cardio `distance` column has no unit.** Exports (CSV, auto-export, Sheets) write it in the units setting at export time; the import sheet reads it in the unit it shows, which starts on the current units setting. A file exported in km and imported with miles set is read 1.6× too long unless the athlete switches **Cardio Distance Unit**. Strength rows name their own `unit`, so they are safe.
 
 A cardio header **without** a `date` column is read positionally in the order above (legacy files).
 
