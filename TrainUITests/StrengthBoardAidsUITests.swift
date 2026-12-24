@@ -33,7 +33,7 @@ final class StrengthBoardAidsUITests: XCTestCase {
     func testBalanceStripShowsCoveredAndMissingRegions() {
         let app = launchOnBoard()
         let push = app.descendants(matching: .any)["strength.balance.Push"]
-        XCTAssertTrue(push.waitForExistence(timeout: 5), "the balance strip shows")
+        XCTAssertTrue(push.waitForExistence(timeout: UITimeout.standard), "the balance strip shows")
         XCTAssertEqual(push.label, "Push: planned")
         XCTAssertEqual(app.descendants(matching: .any)["strength.balance.Posterior"].label, "Posterior: planned")
         XCTAssertEqual(app.descendants(matching: .any)["strength.balance.Quads"].label, "Quads: missing", "offloaded cards don't count")
@@ -49,15 +49,15 @@ final class StrengthBoardAidsUITests: XCTestCase {
         let today = weekday - 1
         let tomorrow = weekday % 7
         let tomorrowChip = app.buttons["strength.dayChip.\(tomorrow)"]
-        XCTAssertTrue(tomorrowChip.waitForExistence(timeout: 5))
+        XCTAssertTrue(tomorrowChip.waitForExistence(timeout: UITimeout.standard))
         XCTAssertTrue(tomorrowChip.label.contains("2"), "tomorrow starts with two cards")
 
         app.buttons["strengthDayColumn.copyDay.\(today)"].tap()
         let target = app.buttons[Calendar.current.weekdaySymbols[tomorrow]]
-        XCTAssertTrue(target.waitForExistence(timeout: 5), "the menu lists the other days")
+        XCTAssertTrue(target.waitForExistence(timeout: UITimeout.standard), "the menu lists the other days")
         target.tap()
 
-        XCTAssertTrue(app.descendants(matching: .any)["transientNotice"].waitForExistence(timeout: 5), "the copy is confirmed")
+        XCTAssertTrue(app.descendants(matching: .any)["transientNotice"].waitForExistence(timeout: UITimeout.standard), "the copy is confirmed")
         let updated = NSPredicate(format: "label CONTAINS '4'")
         expectation(for: updated, evaluatedWith: tomorrowChip)
         waitForExpectations(timeout: 5)

@@ -38,10 +38,10 @@ final class RatingPickerUITests: XCTestCase {
         app.tabBars.buttons["Cardio"].tap()
         app.segmentedControls["cardio.segment"].buttons["Progress"].tap()
         let firstRow = app.staticTexts["Test Workout 1"]
-        XCTAssertTrue(firstRow.waitForExistence(timeout: 5), "seeded row should exist")
+        XCTAssertTrue(firstRow.waitForExistence(timeout: UITimeout.standard), "seeded row should exist")
         firstRow.tap()
         XCTAssertTrue(
-            app.navigationBars["Edit Workout"].waitForExistence(timeout: 3),
+            app.navigationBars["Edit Workout"].waitForExistence(timeout: UITimeout.standard),
             "edit sheet should present"
         )
 
@@ -63,7 +63,7 @@ final class RatingPickerUITests: XCTestCase {
             attempts += 1
         }
         XCTAssertTrue(
-            app.staticTexts["feelingPicker.valueLabel"].waitForExistence(timeout: 3),
+            app.staticTexts["feelingPicker.valueLabel"].waitForExistence(timeout: UITimeout.standard),
             "feeling dial should be reachable"
         )
         XCTAssertTrue(dial.isHittable, "exertion dial should scroll into view")
@@ -160,7 +160,7 @@ final class RatingPickerUITests: XCTestCase {
 
         // Reopen the same row and confirm the dials parked on the saved values.
         let reopened = app.staticTexts["Test Workout 1"]
-        XCTAssertTrue(reopened.waitForExistence(timeout: 3))
+        XCTAssertTrue(reopened.waitForExistence(timeout: UITimeout.standard))
         reopened.tap()
         scrollToDials(in: app)
         let label = app.staticTexts["feelingPicker.valueLabel"]

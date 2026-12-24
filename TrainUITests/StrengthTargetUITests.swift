@@ -23,23 +23,23 @@ final class StrengthTargetUITests: XCTestCase {
         app.tabBars.buttons["Strength"].tap()
 
         let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Test Lift 1'")).firstMatch
-        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.waitForExistence(timeout: UITimeout.standard))
         card.press(forDuration: 1.2)
         app.buttons["Edit Plan"].tap()
 
         let field = app.textFields["editPlan.target.valueField"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "Edit Plan offers a target")
+        XCTAssertTrue(field.waitForExistence(timeout: UITimeout.standard), "Edit Plan offers a target")
         field.tap()
         field.typeText("200")
         app.buttons["editPlan.save"].tap()
 
         let badge = app.staticTexts["strengthCard.target.Test Lift 1"]
-        XCTAssertTrue(badge.waitForExistence(timeout: 5), "the card shows its target")
+        XCTAssertTrue(badge.waitForExistence(timeout: UITimeout.standard), "the card shows its target")
         XCTAssertTrue(badge.label.contains("200"))
 
         card.tap()
         let value = app.textFields["recordStrength.valueField"]
-        XCTAssertTrue(value.waitForExistence(timeout: 5))
+        XCTAssertTrue(value.waitForExistence(timeout: UITimeout.standard))
         XCTAssertEqual(value.value as? String, "200", "recording starts on the target")
         XCTAssertTrue(app.descendants(matching: .any)["recordStrength.target"].firstMatch.exists)
         app.buttons["Cancel"].tap()

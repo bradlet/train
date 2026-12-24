@@ -36,14 +36,14 @@ final class HistoryUITests: XCTestCase {
 
         // History is Cardio → Progress (#12).
         let cardioTab = app.tabBars.buttons["Cardio"]
-        XCTAssertTrue(cardioTab.waitForExistence(timeout: 5), "Cardio tab should exist")
+        XCTAssertTrue(cardioTab.waitForExistence(timeout: UITimeout.standard), "Cardio tab should exist")
         cardioTab.tap()
         let progress = app.segmentedControls["cardio.segment"].buttons["Progress"]
-        XCTAssertTrue(progress.waitForExistence(timeout: 5), "Cardio should offer a Progress segment")
+        XCTAssertTrue(progress.waitForExistence(timeout: UITimeout.standard), "Cardio should offer a Progress segment")
         progress.tap()
         if showAll {
             let all = app.buttons["progressScope.all"]
-            XCTAssertTrue(all.waitForExistence(timeout: 5), "Progress should offer the All scope")
+            XCTAssertTrue(all.waitForExistence(timeout: UITimeout.standard), "Progress should offer the All scope")
             all.tap()
         }
         return app
@@ -72,22 +72,22 @@ final class HistoryUITests: XCTestCase {
         let app = launchAndOpenHistory(showAll: false)
         let walk = app.staticTexts["Test Workout 4"]
         let training = app.buttons["progressScope.training"]
-        XCTAssertTrue(training.waitForExistence(timeout: 5), "Training is the first chip")
+        XCTAssertTrue(training.waitForExistence(timeout: UITimeout.standard), "Training is the first chip")
         XCTAssertTrue(training.isSelected, "Progress opens on Training")
-        XCTAssertTrue(app.staticTexts["Test Workout 1"].waitForExistence(timeout: 5), "counted runs are listed")
+        XCTAssertTrue(app.staticTexts["Test Workout 1"].waitForExistence(timeout: UITimeout.standard), "counted runs are listed")
         XCTAssertFalse(walk.exists, "Training leaves out the walk that doesn't count")
 
         app.buttons["progressScope.all"].tap()
-        XCTAssertTrue(walk.waitForExistence(timeout: 5), "the seeded walk is listed under All")
+        XCTAssertTrue(walk.waitForExistence(timeout: UITimeout.standard), "the seeded walk is listed under All")
 
         let running = app.buttons["progressScope.family:Running"]
-        XCTAssertTrue(running.waitForExistence(timeout: 5), "families present get a chip")
+        XCTAssertTrue(running.waitForExistence(timeout: UITimeout.standard), "families present get a chip")
         running.tap()
-        XCTAssertTrue(walk.waitForNonExistence(timeout: 5), "Running leaves the walk out")
+        XCTAssertTrue(walk.waitForNonExistence(timeout: UITimeout.standard), "Running leaves the walk out")
         XCTAssertTrue(app.staticTexts["Test Workout 1"].exists, "and keeps the runs")
 
         app.buttons["progressScope.all"].tap()
-        XCTAssertTrue(walk.waitForExistence(timeout: 5), "All brings it back")
+        XCTAssertTrue(walk.waitForExistence(timeout: UITimeout.standard), "All brings it back")
     }
 
     /// ✎ opens the pill editor; pinning Tempo Run adds its own pill, which
@@ -96,18 +96,18 @@ final class HistoryUITests: XCTestCase {
     func testPinningATypePillIsolatesIt() throws {
         let app = launchAndOpenHistory(showAll: false)
         let edit = app.buttons["progressScope.edit"]
-        XCTAssertTrue(edit.waitForExistence(timeout: 5), "the row ends with ✎")
+        XCTAssertTrue(edit.waitForExistence(timeout: UITimeout.standard), "the row ends with ✎")
         XCTAssertFalse(app.buttons["progressScope.type:Tempo Run"].exists, "no type pills by default")
         edit.tap()
 
         let tempo = app.buttons["progressPills.toggle.type:Tempo Run"]
         for _ in 0..<4 where !tempo.isHittable { app.swipeUp() }
-        XCTAssertTrue(tempo.waitForExistence(timeout: 5), "every type can be pinned")
+        XCTAssertTrue(tempo.waitForExistence(timeout: UITimeout.standard), "every type can be pinned")
         tempo.tap()
         app.buttons["progressPills.done"].tap()
 
         let pill = app.buttons["progressScope.type:Tempo Run"]
-        XCTAssertTrue(pill.waitForExistence(timeout: 5), "the pinned type gets its own pill")
+        XCTAssertTrue(pill.waitForExistence(timeout: UITimeout.standard), "the pinned type gets its own pill")
         pill.tap()
         XCTAssertTrue(pill.isSelected)
         XCTAssertFalse(app.staticTexts["Test Workout 1"].exists, "other runs drop out of the isolated view")
@@ -129,7 +129,7 @@ final class HistoryUITests: XCTestCase {
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.25))
         start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.25)))
         let picker = app.segmentedControls["weeklyChart.window.Weekly Mileage"]
-        XCTAssertTrue(picker.waitForExistence(timeout: 5), "the mileage chart's scale picker should show")
+        XCTAssertTrue(picker.waitForExistence(timeout: UITimeout.standard), "the mileage chart's scale picker should show")
         for scale in ["1M", "3M", "6M", "1Y", "All"] {
             let button = picker.buttons[scale]
             XCTAssertTrue(button.exists, "\(scale) should be offered")
@@ -145,7 +145,7 @@ final class HistoryUITests: XCTestCase {
         let app = launchAndOpenHistory()
 
         let label = pageLabel(in: app)
-        XCTAssertTrue(label.waitForExistence(timeout: 5), "Page label should appear")
+        XCTAssertTrue(label.waitForExistence(timeout: UITimeout.standard), "Page label should appear")
         XCTAssertEqual(label.label, "Page 1 of 3")
 
         // First page should contain Test Workout 1 (most recent) and Test Workout 10.
@@ -163,7 +163,7 @@ final class HistoryUITests: XCTestCase {
         let app = launchAndOpenHistory()
 
         let label = pageLabel(in: app)
-        XCTAssertTrue(label.waitForExistence(timeout: 5))
+        XCTAssertTrue(label.waitForExistence(timeout: UITimeout.standard))
 
         nextButton(in: app).tap()
         XCTAssertEqual(label.label, "Page 2 of 3")
@@ -181,7 +181,7 @@ final class HistoryUITests: XCTestCase {
         let app = launchAndOpenHistory()
 
         let label = pageLabel(in: app)
-        XCTAssertTrue(label.waitForExistence(timeout: 5))
+        XCTAssertTrue(label.waitForExistence(timeout: UITimeout.standard))
 
         nextButton(in: app).tap()
         nextButton(in: app).tap()
@@ -204,7 +204,7 @@ final class HistoryUITests: XCTestCase {
         let app = launchAndOpenHistory()
 
         let label = pageLabel(in: app)
-        XCTAssertTrue(label.waitForExistence(timeout: 5))
+        XCTAssertTrue(label.waitForExistence(timeout: UITimeout.standard))
         XCTAssertEqual(label.label, "Page 1 of 3")
 
         // Build today's calendarDay identifier to match MonthlyCalendarView.
@@ -248,13 +248,13 @@ final class HistoryUITests: XCTestCase {
         let app = launchAndOpenHistory()
 
         let firstRow = app.staticTexts["Test Workout 1"]
-        XCTAssertTrue(firstRow.waitForExistence(timeout: 5))
+        XCTAssertTrue(firstRow.waitForExistence(timeout: UITimeout.standard))
         firstRow.tap()
 
         // Detail sheet should present — the WorkoutFormFields name field
         // carries the shared identifier "workoutForm.nameField".
         let nameField = app.textFields["workoutForm.nameField"]
-        XCTAssertTrue(nameField.waitForExistence(timeout: 3))
+        XCTAssertTrue(nameField.waitForExistence(timeout: UITimeout.standard))
 
         // Save button is always visible in the toolbar.
         XCTAssertTrue(app.buttons["workoutDetail.saveButton"].exists)
@@ -275,7 +275,7 @@ final class HistoryUITests: XCTestCase {
         app.staticTexts["Test Workout 1"].tap()
 
         let nameField = app.textFields["workoutForm.nameField"]
-        XCTAssertTrue(nameField.waitForExistence(timeout: 3))
+        XCTAssertTrue(nameField.waitForExistence(timeout: UITimeout.standard))
 
         // Clear and type a new name.
         nameField.tap()
@@ -290,7 +290,7 @@ final class HistoryUITests: XCTestCase {
 
         // Sheet dismissed; the row should now show the new name.
         XCTAssertTrue(
-            app.staticTexts["Edited UI Test Workout"].waitForExistence(timeout: 3),
+            app.staticTexts["Edited UI Test Workout"].waitForExistence(timeout: UITimeout.standard),
             "Edited workout name should appear in the list"
         )
         XCTAssertFalse(app.staticTexts["Test Workout 1"].exists)
@@ -300,11 +300,11 @@ final class HistoryUITests: XCTestCase {
     func testDetailSheetDeleteRemovesRow() throws {
         let app = launchAndOpenHistory()
 
-        XCTAssertTrue(app.staticTexts["Test Workout 1"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Test Workout 1"].waitForExistence(timeout: UITimeout.standard))
         app.staticTexts["Test Workout 1"].tap()
 
         // Wait for the sheet to present via a field that's always visible.
-        XCTAssertTrue(app.textFields["workoutForm.nameField"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.textFields["workoutForm.nameField"].waitForExistence(timeout: UITimeout.standard))
 
         // Delete button lives below the fold in the Form; scroll to it.
         // Under `-uiTestSeed` this skips the confirmation alert and deletes
@@ -326,14 +326,14 @@ final class HistoryUITests: XCTestCase {
             object: row1
         )
         XCTAssertEqual(
-            XCTWaiter().wait(for: [expectation], timeout: 5),
+            XCTWaiter().wait(for: [expectation], timeout: UITimeout.standard),
             .completed,
             "Test Workout 1 row should be removed after delete"
         )
 
         // 24 remaining → still 3 pages (24 / 10 = 3).
         let label = pageLabel(in: app)
-        XCTAssertTrue(label.waitForExistence(timeout: 3))
+        XCTAssertTrue(label.waitForExistence(timeout: UITimeout.standard))
         XCTAssertEqual(label.label, "Page 1 of 3")
         // Test Workout 2 should now occupy the first-page slot.
         XCTAssertTrue(app.staticTexts["Test Workout 2"].exists)
@@ -349,7 +349,7 @@ final class HistoryUITests: XCTestCase {
 
         let badgedRow = app.staticTexts["Not training"]
         XCTAssertTrue(
-            badgedRow.waitForExistence(timeout: 5),
+            badgedRow.waitForExistence(timeout: UITimeout.standard),
             "an opted-out workout should show the Not training badge"
         )
     }
@@ -364,7 +364,7 @@ final class HistoryUITests: XCTestCase {
             .matching(NSPredicate(format: "label CONTAINS 'not counted as training'"))
             .firstMatch
         XCTAssertTrue(
-            nonTraining.waitForExistence(timeout: 5),
+            nonTraining.waitForExistence(timeout: UITimeout.standard),
             "opted-out rows should say so in their accessibility label"
         )
     }
@@ -374,7 +374,7 @@ final class HistoryUITests: XCTestCase {
         let app = launchAndOpenHistory()
 
         let firstRow = app.staticTexts["Test Workout 1"]
-        XCTAssertTrue(firstRow.waitForExistence(timeout: 5))
+        XCTAssertTrue(firstRow.waitForExistence(timeout: UITimeout.standard))
         let counted = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label == 'Test Workout 1'"))
             .firstMatch

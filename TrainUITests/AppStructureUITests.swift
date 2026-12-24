@@ -32,12 +32,12 @@ final class AppStructureUITests: XCTestCase {
         app.tabBars.buttons["Cardio"].tap()
 
         let segment = app.segmentedControls["cardio.segment"]
-        XCTAssertTrue(segment.waitForExistence(timeout: 5), "Cardio should show Plan | Progress")
+        XCTAssertTrue(segment.waitForExistence(timeout: UITimeout.standard), "Cardio should show Plan | Progress")
         XCTAssertTrue(segment.buttons["Plan"].isSelected, "Cardio opens on Plan")
 
         segment.buttons["Progress"].tap()
         XCTAssertTrue(
-            app.staticTexts["Recent Workouts"].waitForExistence(timeout: 5),
+            app.staticTexts["Recent Workouts"].waitForExistence(timeout: UITimeout.standard),
             "Progress shows the workout log"
         )
 
@@ -53,12 +53,12 @@ final class AppStructureUITests: XCTestCase {
         app.tabBars.buttons["Strength"].tap()
 
         let segment = app.segmentedControls["strength.segment"]
-        XCTAssertTrue(segment.waitForExistence(timeout: 5), "Strength should show Plan | Progress")
+        XCTAssertTrue(segment.waitForExistence(timeout: UITimeout.standard), "Strength should show Plan | Progress")
         XCTAssertTrue(app.buttons["strength.moreMenu"].exists, "Plan shows the board")
 
         segment.buttons["Progress"].tap()
         XCTAssertTrue(
-            app.staticTexts["strengthProgress.weekLifts"].waitForExistence(timeout: 5),
+            app.staticTexts["strengthProgress.weekLifts"].waitForExistence(timeout: UITimeout.standard),
             "Strength → Progress shows the week's headline"
         )
         XCTAssertTrue(app.buttons["strengthProgress.lift.Test Lift 1"].exists, "and the lift list")
@@ -72,16 +72,16 @@ final class AppStructureUITests: XCTestCase {
         for tab in ["Home", "Cardio", "Strength"] {
             app.tabBars.buttons[tab].tap()
             let gear = app.buttons["settingsButton"]
-            XCTAssertTrue(gear.waitForExistence(timeout: 5), "\(tab) should have the Settings gear")
+            XCTAssertTrue(gear.waitForExistence(timeout: UITimeout.standard), "\(tab) should have the Settings gear")
             gear.tap()
 
             XCTAssertTrue(
-                app.navigationBars["Settings"].waitForExistence(timeout: 5),
+                app.navigationBars["Settings"].waitForExistence(timeout: UITimeout.standard),
                 "Gear on \(tab) should open Settings"
             )
             app.swipeUp()
             XCTAssertTrue(
-                app.buttons["settings.connections"].waitForExistence(timeout: 3),
+                app.buttons["settings.connections"].waitForExistence(timeout: UITimeout.standard),
                 "Settings → Data should link to Connections"
             )
             app.buttons["settings.doneButton"].tap()

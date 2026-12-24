@@ -32,7 +32,7 @@ final class ConnectionsUITests: XCTestCase {
         let link = app.buttons["settings.connections"]
         for _ in 0..<6 where !link.isHittable { app.swipeUp() }
         link.tap()
-        XCTAssertTrue(app.navigationBars["Connections"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Connections"].waitForExistence(timeout: UITimeout.standard))
     }
 
     @MainActor
@@ -41,7 +41,7 @@ final class ConnectionsUITests: XCTestCase {
         openConnections(app)
 
         for id in ["googleSheets", "csvFile", "appleHealth"] {
-            XCTAssertTrue(app.descendants(matching: .any)["connections.\(id)"].waitForExistence(timeout: 3), "\(id) card")
+            XCTAssertTrue(app.descendants(matching: .any)["connections.\(id)"].waitForExistence(timeout: UITimeout.standard), "\(id) card")
         }
         for id in ["settings.enableSheetsSync", "settings.exportWorkouts", "settings.importWorkouts",
                    "connections.csvAutoExport.setUp", "settings.importHealth"] {
@@ -73,10 +73,10 @@ final class ConnectionsUITests: XCTestCase {
         let app = launch()
         app.tabBars.buttons["Cardio"].tap()
         app.segmentedControls["cardio.segment"].buttons["Progress"].tap()
-        XCTAssertTrue(app.buttons["progress.exportCSV"].waitForExistence(timeout: 5), "Cardio → Progress export")
+        XCTAssertTrue(app.buttons["progress.exportCSV"].waitForExistence(timeout: UITimeout.standard), "Cardio → Progress export")
 
         app.tabBars.buttons["Strength"].tap()
         app.segmentedControls.firstMatch.buttons["Progress"].tap()
-        XCTAssertTrue(app.buttons["progress.exportCSV"].waitForExistence(timeout: 5), "Strength → Progress export")
+        XCTAssertTrue(app.buttons["progress.exportCSV"].waitForExistence(timeout: UITimeout.standard), "Strength → Progress export")
     }
 }

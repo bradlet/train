@@ -20,17 +20,17 @@ final class HybridWeekUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments.append("-uiTestSeed")
         app.launch()
-        XCTAssertTrue(app.staticTexts["home.weekProgress"].waitForExistence(timeout: 5), "Home shows the hybrid week")
+        XCTAssertTrue(app.staticTexts["home.weekProgress"].waitForExistence(timeout: UITimeout.standard), "Home shows the hybrid week")
 
         let tomorrow = Calendar.current.component(.weekday, from: Date()) % 7
         let cell = app.buttons["home.week.lift.\(tomorrow)"]
-        XCTAssertTrue(cell.waitForExistence(timeout: 5), "each day has a lift cell")
+        XCTAssertTrue(cell.waitForExistence(timeout: UITimeout.standard), "each day has a lift cell")
         if !cell.isHittable { app.swipeUp() }
         cell.tap()
         XCTAssertTrue(app.tabBars.buttons["Strength"].isSelected, "the Strength tab opens")
         let chip = app.buttons["strength.dayChip.\(tomorrow)"]
-        XCTAssertTrue(chip.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any)["strengthDayColumn.\(tomorrow)"].waitForExistence(timeout: 5),
+        XCTAssertTrue(chip.waitForExistence(timeout: UITimeout.standard))
+        XCTAssertTrue(app.descendants(matching: .any)["strengthDayColumn.\(tomorrow)"].waitForExistence(timeout: UITimeout.standard),
                       "the board shows that day")
     }
 
@@ -42,7 +42,7 @@ final class HybridWeekUITests: XCTestCase {
         app.launch()
         let today = Calendar.current.component(.weekday, from: Date()) - 1
         let cell = app.buttons["home.week.run.\(today)"]
-        XCTAssertTrue(cell.waitForExistence(timeout: 5))
+        XCTAssertTrue(cell.waitForExistence(timeout: UITimeout.standard))
         if !cell.isHittable { app.swipeUp() }
         cell.tap()
         XCTAssertTrue(app.tabBars.buttons["Cardio"].isSelected, "the Cardio tab opens")

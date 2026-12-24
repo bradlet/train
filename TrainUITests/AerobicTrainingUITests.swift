@@ -30,7 +30,7 @@ final class AerobicTrainingUITests: XCTestCase {
 
         // Cardio opens on its Plan segment (the weekly calendar).
         let cardioTab = app.tabBars.buttons["Cardio"]
-        XCTAssertTrue(cardioTab.waitForExistence(timeout: 5), "Cardio tab should exist")
+        XCTAssertTrue(cardioTab.waitForExistence(timeout: UITimeout.standard), "Cardio tab should exist")
         cardioTab.tap()
         return app
     }
@@ -92,7 +92,7 @@ final class AerobicTrainingUITests: XCTestCase {
             formatter.dateFormat = "yyyy-MM-dd"
             let swimlaneID = "daySwimlane.\(formatter.string(from: Date()))"
             let swimlane = app.otherElements[swimlaneID]
-            XCTAssertTrue(swimlane.waitForExistence(timeout: 3), "Day swimlane for today should exist after calendar tap")
+            XCTAssertTrue(swimlane.waitForExistence(timeout: UITimeout.standard), "Day swimlane for today should exist after calendar tap")
         }
     }
 
@@ -107,7 +107,7 @@ final class AerobicTrainingUITests: XCTestCase {
 
             // The "Record Workout" sheet should appear
             let navTitle = app.navigationBars["Record Workout"]
-            XCTAssertTrue(navTitle.waitForExistence(timeout: 3), "Record Workout sheet should appear")
+            XCTAssertTrue(navTitle.waitForExistence(timeout: UITimeout.standard), "Record Workout sheet should appear")
 
             // The name field should be pre-filled with the default type name
             let nameField = app.textFields["workoutForm.nameField"]
@@ -132,7 +132,7 @@ final class AerobicTrainingUITests: XCTestCase {
             app.swipeUp()
         }
         XCTAssertTrue(
-            planLabel.waitForExistence(timeout: 3),
+            planLabel.waitForExistence(timeout: UITimeout.standard),
             "Completed exercise card should show the planned distance label"
         )
     }
@@ -150,13 +150,13 @@ final class AerobicTrainingUITests: XCTestCase {
         if !planLabel.waitForExistence(timeout: 5) {
             app.swipeUp()
         }
-        XCTAssertTrue(planLabel.waitForExistence(timeout: 3), "A completed card should exist")
+        XCTAssertTrue(planLabel.waitForExistence(timeout: UITimeout.standard), "A completed card should exist")
         planLabel.tap()
 
         let navTitle = app.navigationBars["Edit Workout"]
-        XCTAssertTrue(navTitle.waitForExistence(timeout: 3), "Unified Edit Workout sheet should appear")
+        XCTAssertTrue(navTitle.waitForExistence(timeout: UITimeout.standard), "Unified Edit Workout sheet should appear")
         XCTAssertTrue(
-            app.textFields["workoutForm.plannedDistanceField"].waitForExistence(timeout: 15),
+            app.textFields["workoutForm.plannedDistanceField"].waitForExistence(timeout: UITimeout.standard),
             "Planned Target distance field should be present"
         )
         app.buttons["Cancel"].tap()
@@ -176,7 +176,7 @@ final class AerobicTrainingUITests: XCTestCase {
             cardText.tap()
 
             let navTitle = app.navigationBars["Edit Exercise"]
-            XCTAssertTrue(navTitle.waitForExistence(timeout: 3), "Edit Exercise sheet should appear")
+            XCTAssertTrue(navTitle.waitForExistence(timeout: UITimeout.standard), "Edit Exercise sheet should appear")
             app.buttons["Cancel"].tap()
         }
     }
@@ -191,7 +191,7 @@ final class AerobicTrainingUITests: XCTestCase {
 
             // The "Schedule Exercise" sheet should appear
             let navTitle = app.navigationBars["Schedule Exercise"]
-            XCTAssertTrue(navTitle.waitForExistence(timeout: 3), "Schedule Exercise sheet should appear")
+            XCTAssertTrue(navTitle.waitForExistence(timeout: UITimeout.standard), "Schedule Exercise sheet should appear")
         }
     }
 }

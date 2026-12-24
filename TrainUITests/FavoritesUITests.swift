@@ -42,7 +42,7 @@ final class FavoritesUITests: XCTestCase {
         if !button.waitForExistence(timeout: 3) || !button.isHittable {
             app.swipeUp()
         }
-        XCTAssertTrue(button.waitForExistence(timeout: 5), "Quick Record should be on Home")
+        XCTAssertTrue(button.waitForExistence(timeout: UITimeout.standard), "Quick Record should be on Home")
         button.tap()
     }
 
@@ -50,7 +50,7 @@ final class FavoritesUITests: XCTestCase {
     @MainActor
     private func assertRecordFormShowsSeededFavorite(in app: XCUIApplication) {
         let nameField = app.textFields["workoutForm.nameField"]
-        XCTAssertTrue(nameField.waitForExistence(timeout: 5), "record form should appear")
+        XCTAssertTrue(nameField.waitForExistence(timeout: UITimeout.standard), "record form should appear")
         XCTAssertEqual(nameField.value as? String, seededFavorite)
         XCTAssertEqual(app.textFields["workoutForm.distanceField"].value as? String, "4.0")
     }
@@ -60,7 +60,7 @@ final class FavoritesUITests: XCTestCase {
     @MainActor
     func testHomeHasNoFavoritesCard() {
         let app = launchApp()
-        XCTAssertTrue(app.buttons["home.logWorkout"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["home.logWorkout"].waitForExistence(timeout: UITimeout.standard))
         XCTAssertFalse(app.buttons["home.favorites.edit"].exists, "favorites no longer live on Home")
         XCTAssertFalse(app.staticTexts["Favorites"].exists, "favorites no longer live on Home")
     }
@@ -71,11 +71,11 @@ final class FavoritesUITests: XCTestCase {
 
         openQuickAdd(in: app)
         let menu = app.buttons["favoriteMenu.button"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 5), "favorite menu should head a quick add")
+        XCTAssertTrue(menu.waitForExistence(timeout: UITimeout.standard), "favorite menu should head a quick add")
         menu.tap()
 
         let item = app.buttons["favoriteMenu.item.\(seededFavorite)"]
-        XCTAssertTrue(item.waitForExistence(timeout: 15), "seeded favorite should be in the menu")
+        XCTAssertTrue(item.waitForExistence(timeout: UITimeout.standard), "seeded favorite should be in the menu")
         item.tap()
 
         assertRecordFormShowsSeededFavorite(in: app)
@@ -87,20 +87,20 @@ final class FavoritesUITests: XCTestCase {
 
         openQuickAdd(in: app)
         let menu = app.buttons["favoriteMenu.button"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        XCTAssertTrue(menu.waitForExistence(timeout: UITimeout.standard))
         menu.tap()
         let manage = app.buttons["favoriteMenu.manage"]
-        XCTAssertTrue(manage.waitForExistence(timeout: 15), "menu should offer Manage Favorites")
+        XCTAssertTrue(manage.waitForExistence(timeout: UITimeout.standard), "menu should offer Manage Favorites")
         manage.tap()
 
         XCTAssertTrue(
-            app.buttons["manageFavorites.row.\(seededFavorite)"].waitForExistence(timeout: 5),
+            app.buttons["manageFavorites.row.\(seededFavorite)"].waitForExistence(timeout: UITimeout.standard),
             "the seeded favorite should be listed"
         )
 
         app.buttons["manageFavorites.add"].tap()
         let nameField = app.textFields["favoriteForm.nameField"]
-        XCTAssertTrue(nameField.waitForExistence(timeout: 5), "favorite form should appear")
+        XCTAssertTrue(nameField.waitForExistence(timeout: UITimeout.standard), "favorite form should appear")
         nameField.tap()
         // The name starts as the type's default; clear it before typing.
         let current = nameField.value as? String ?? ""
@@ -109,14 +109,14 @@ final class FavoritesUITests: XCTestCase {
         app.buttons["favoriteForm.saveButton"].tap()
 
         XCTAssertTrue(
-            app.buttons["manageFavorites.row.Pool Swim"].waitForExistence(timeout: 5),
+            app.buttons["manageFavorites.row.Pool Swim"].waitForExistence(timeout: UITimeout.standard),
             "the new favorite should be listed"
         )
         app.buttons["manageFavorites.done"].tap()
 
         menu.tap()
         XCTAssertTrue(
-            app.buttons["favoriteMenu.item.Pool Swim"].waitForExistence(timeout: 5),
+            app.buttons["favoriteMenu.item.Pool Swim"].waitForExistence(timeout: UITimeout.standard),
             "the new favorite should appear in the sheet's menu"
         )
     }
@@ -127,7 +127,7 @@ final class FavoritesUITests: XCTestCase {
 
         openQuickAdd(in: app)
         let pill = app.buttons["duration.preset.45"]
-        XCTAssertTrue(pill.waitForExistence(timeout: 15), "duration pills should head the wheels")
+        XCTAssertTrue(pill.waitForExistence(timeout: UITimeout.standard), "duration pills should head the wheels")
         pill.tap()
 
         XCTAssertTrue(pill.isSelected, "the tapped pill should show as selected")

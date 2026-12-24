@@ -27,10 +27,10 @@ final class HealthImportUITests: XCTestCase {
         app.launchArguments += ["-uiTestSeed", "-uiTestHealthNotification"]
         app.launch()
 
-        XCTAssertTrue(app.navigationBars["Import from Apple Health"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Import from Apple Health"].waitForExistence(timeout: UITimeout.standard))
 
         // The injected fixtures: a 7.7 mi run and a 21.3 mi ride.
-        XCTAssertTrue(app.staticTexts["7.7 mi"].waitForExistence(timeout: 5), "Lists the app's Health workouts")
+        XCTAssertTrue(app.staticTexts["7.7 mi"].waitForExistence(timeout: UITimeout.standard), "Lists the app's Health workouts")
         XCTAssertTrue(app.staticTexts["21.3 mi"].exists)
 
         // The default stub's 12.4 mi ride and 3.1 mi run must not appear.
@@ -51,11 +51,11 @@ final class HealthImportUITests: XCTestCase {
         let link = app.buttons["settings.connections"]
         for _ in 0..<6 where !link.isHittable { app.swipeUp() }
         link.tap()
-        XCTAssertTrue(app.navigationBars["Connections"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Connections"].waitForExistence(timeout: UITimeout.standard))
         let importHealth = app.buttons["settings.importHealth"]
         for _ in 0..<4 where !importHealth.isHittable { app.swipeUp() }
         importHealth.tap()
-        XCTAssertTrue(app.navigationBars["Import from Apple Health"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Import from Apple Health"].waitForExistence(timeout: UITimeout.standard))
     }
 
     /// The notified run fills the run planned that day (#55), the unticked
@@ -66,16 +66,16 @@ final class HealthImportUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-uiTestSeed", "-uiTestHealthNotification", "-uiTestHealthPlannedRun"]
         app.launch()
-        XCTAssertTrue(app.navigationBars["Import from Apple Health"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Import from Apple Health"].waitForExistence(timeout: UITimeout.standard))
 
         // The ticked run offers to fill the planned run.
         let fillMenu = app.buttons["healthImport.fillMenu"]
-        XCTAssertTrue(fillMenu.waitForExistence(timeout: 5))
+        XCTAssertTrue(fillMenu.waitForExistence(timeout: UITimeout.standard))
         XCTAssertTrue(fillMenu.label.contains("Fills planned Health Plan Run"), fillMenu.label)
 
         // Importing first reviews the fill and the hide.
         app.buttons["healthImport.confirm"].tap()
-        XCTAssertTrue(app.navigationBars["Review"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Review"].waitForExistence(timeout: UITimeout.standard))
         XCTAssertTrue(app.staticTexts["Fill planned sessions"].exists || app.staticTexts["FILL PLANNED SESSIONS"].exists)
         let footer = app.staticTexts["healthImport.review.footer"]
         for _ in 0..<3 where !footer.exists { app.swipeUp() }
@@ -84,26 +84,26 @@ final class HealthImportUITests: XCTestCase {
         let confirm = app.buttons["healthImport.review.confirm"]
         XCTAssertEqual(confirm.label, "Import 1 & Hide 1")
         confirm.tap()
-        XCTAssertTrue(app.navigationBars["Import from Apple Health"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Import from Apple Health"].waitForNonExistence(timeout: UITimeout.standard))
 
         // The import history says it filled a planned session.
         openHealthImport(app)
-        XCTAssertTrue(app.staticTexts["7.7 mi"].waitForExistence(timeout: 5), "The imported run is listed as imported")
+        XCTAssertTrue(app.staticTexts["7.7 mi"].waitForExistence(timeout: UITimeout.standard), "The imported run is listed as imported")
         XCTAssertFalse(app.staticTexts["21.3 mi"].exists, "The ride is hidden")
 
         // Show Hidden lists the ride again, and it can be imported.
         let showHidden = app.switches["healthImport.showHidden"]
-        XCTAssertTrue(showHidden.waitForExistence(timeout: 3))
+        XCTAssertTrue(showHidden.waitForExistence(timeout: UITimeout.standard))
         // Tap the switch itself; tapping the row's centre can land on its label.
         let knob = showHidden.switches.firstMatch
         if knob.exists { knob.tap() } else { showHidden.tap() }
-        XCTAssertTrue(app.staticTexts["21.3 mi"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["21.3 mi"].waitForExistence(timeout: UITimeout.standard))
         XCTAssertTrue(app.descendants(matching: .any)["healthImport.hiddenLabel"].exists)
         app.staticTexts["21.3 mi"].tap()
         let importOne = app.buttons["healthImport.confirm"]
         XCTAssertTrue(importOne.label.contains("Import 1"), importOne.label)
         importOne.tap()
-        XCTAssertTrue(app.navigationBars["Import from Apple Health"].waitForNonExistence(timeout: 5), "A plain import needs no review")
+        XCTAssertTrue(app.navigationBars["Import from Apple Health"].waitForNonExistence(timeout: UITimeout.standard), "A plain import needs no review")
 
         let history = app.staticTexts["1 cardio (1 planned) from Apple Health"]
         for _ in 0..<6 where !history.exists { app.swipeUp() }

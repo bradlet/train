@@ -36,7 +36,7 @@ final class StrengthLibraryUITests: XCTestCase {
         app.launch()
 
         let strengthTab = app.tabBars.buttons["Strength"]
-        XCTAssertTrue(strengthTab.waitForExistence(timeout: 5), "Strength tab should exist")
+        XCTAssertTrue(strengthTab.waitForExistence(timeout: UITimeout.standard), "Strength tab should exist")
         strengthTab.tap()
         return app
     }
@@ -52,12 +52,12 @@ final class StrengthLibraryUITests: XCTestCase {
 
         // Open the creation form via the '+' button.
         let createButton = app.buttons["exerciseLibrary.create"]
-        XCTAssertTrue(createButton.waitForExistence(timeout: 5), "Create button should exist")
+        XCTAssertTrue(createButton.waitForExistence(timeout: UITimeout.standard), "Create button should exist")
         createButton.tap()
 
         // Fill in the name and save (all other fields keep their defaults).
         let nameField = app.textFields["userExerciseForm.name"]
-        XCTAssertTrue(nameField.waitForExistence(timeout: 5), "Name field should exist")
+        XCTAssertTrue(nameField.waitForExistence(timeout: UITimeout.standard), "Name field should exist")
         nameField.tap()
         nameField.typeText("UITest Custom Move")
 
@@ -71,18 +71,18 @@ final class StrengthLibraryUITests: XCTestCase {
         if !searchField.waitForExistence(timeout: 2) {
             app.swipeDown()
         }
-        XCTAssertTrue(searchField.waitForExistence(timeout: 5), "Search field should exist")
+        XCTAssertTrue(searchField.waitForExistence(timeout: UITimeout.standard), "Search field should exist")
         searchField.tap()
         searchField.typeText("UITest")
 
         // The new entry appears in the reloaded, filtered library list.
         let newRow = app.staticTexts["UITest Custom Move"]
-        XCTAssertTrue(newRow.waitForExistence(timeout: 5), "Created exercise should appear in the library")
+        XCTAssertTrue(newRow.waitForExistence(timeout: UITimeout.standard), "Created exercise should appear in the library")
 
         // Swipe the row and delete it.
         newRow.swipeLeft()
         let deleteButton = app.buttons["Delete"]
-        XCTAssertTrue(deleteButton.waitForExistence(timeout: 5), "Swipe should reveal a Delete action")
+        XCTAssertTrue(deleteButton.waitForExistence(timeout: UITimeout.standard), "Swipe should reveal a Delete action")
         deleteButton.tap()
 
         // The entry is gone after the list reloads.
@@ -103,7 +103,7 @@ final class StrengthLibraryUITests: XCTestCase {
 
         // Narrow the catalog to one muscle group with the filter chips.
         let chestChip = app.buttons["exerciseLibrary.filter.Chest"]
-        XCTAssertTrue(chestChip.waitForExistence(timeout: 5), "Chest filter chip should exist")
+        XCTAssertTrue(chestChip.waitForExistence(timeout: UITimeout.standard), "Chest filter chip should exist")
         chestChip.tap()
         XCTAssertFalse(
             app.staticTexts["Barbell Row"].exists,
@@ -111,12 +111,12 @@ final class StrengthLibraryUITests: XCTestCase {
         )
 
         let benchRow = app.staticTexts["Barbell Bench Press"]
-        XCTAssertTrue(benchRow.waitForExistence(timeout: 5), "Chest section should list bench press")
+        XCTAssertTrue(benchRow.waitForExistence(timeout: UITimeout.standard), "Chest section should list bench press")
         benchRow.tap()
 
         // Adjust the plan right in the add flow: 3×8 default -> 4×7.
         let setsStepper = app.steppers["planFields.setsStepper"]
-        XCTAssertTrue(setsStepper.waitForExistence(timeout: 5), "Add flow should offer a sets stepper")
+        XCTAssertTrue(setsStepper.waitForExistence(timeout: UITimeout.standard), "Add flow should offer a sets stepper")
         setsStepper.buttons.element(boundBy: 1).tap()
         app.steppers["planFields.repsStepper"].buttons.element(boundBy: 0).tap()
 
@@ -124,7 +124,7 @@ final class StrengthLibraryUITests: XCTestCase {
 
         // The card lands already carrying the plan badge.
         XCTAssertTrue(
-            app.staticTexts["4×7"].waitForExistence(timeout: 5),
+            app.staticTexts["4×7"].waitForExistence(timeout: UITimeout.standard),
             "New card should show the plan drafted while adding"
         )
     }
@@ -137,19 +137,19 @@ final class StrengthLibraryUITests: XCTestCase {
         app.openStrengthLibrary()
         let searchField = app.searchFields.firstMatch
         if !searchField.waitForExistence(timeout: 2) { app.swipeDown() }
-        XCTAssertTrue(searchField.waitForExistence(timeout: 5))
+        XCTAssertTrue(searchField.waitForExistence(timeout: UITimeout.standard))
         searchField.tap()
         searchField.typeText("Side Plank")
         let row = app.staticTexts["Side Plank"]
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.waitForExistence(timeout: UITimeout.standard))
         row.tap()
 
         let add = app.buttons["exerciseLibrary.add"]
-        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        XCTAssertTrue(add.waitForExistence(timeout: UITimeout.standard))
         XCTAssertFalse(app.switches["planFields.toggle"].exists, "time lifts plan a duration, not sets × reps")
         add.tap()
         let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Side Plank'")).firstMatch
-        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.waitForExistence(timeout: UITimeout.standard))
         XCTAssertFalse(card.label.contains("×"), "no sets × reps badge: \(card.label)")
     }
 
@@ -162,14 +162,14 @@ final class StrengthLibraryUITests: XCTestCase {
         // Seed one card on today's lane through the library.
         app.openStrengthLibrary()
         let benchRow = app.staticTexts["Barbell Bench Press"]
-        XCTAssertTrue(benchRow.waitForExistence(timeout: 10), "Library should load bench press")
+        XCTAssertTrue(benchRow.waitForExistence(timeout: UITimeout.standard), "Library should load bench press")
         benchRow.tap()
         let addButton = app.buttons["exerciseLibrary.add"]
-        XCTAssertTrue(addButton.waitForExistence(timeout: 5), "Detail view should offer Add")
+        XCTAssertTrue(addButton.waitForExistence(timeout: UITimeout.standard), "Detail view should offer Add")
         addButton.tap()
 
         let card = app.staticTexts["Barbell Bench Press"]
-        XCTAssertTrue(card.waitForExistence(timeout: 5), "Card should appear on the current day")
+        XCTAssertTrue(card.waitForExistence(timeout: UITimeout.standard), "Card should appear on the current day")
 
         // Drag the card onto another day's chip.
         let todayIndex = Calendar.current.component(.weekday, from: Date()) - 1
@@ -178,13 +178,13 @@ final class StrengthLibraryUITests: XCTestCase {
         XCTAssertTrue(destinationChip.exists, "Destination chip should exist")
         drag(card, to: destinationChip)
         let move = app.buttons["dayDrop.move"].firstMatch
-        XCTAssertTrue(move.waitForExistence(timeout: 5), "dropping on another day asks Move or Duplicate")
+        XCTAssertTrue(move.waitForExistence(timeout: UITimeout.standard), "dropping on another day asks Move or Duplicate")
         XCTAssertTrue(app.buttons["dayDrop.duplicate"].firstMatch.exists, "a lift new to that day can be duplicated")
         move.tap()
 
         // The board stayed on the day we were viewing: the card is gone from
         // it, and the chips' counts show where it went.
-        XCTAssertTrue(card.waitForNonExistence(timeout: 5), "The moved card leaves the day we stayed on")
+        XCTAssertTrue(card.waitForNonExistence(timeout: UITimeout.standard), "The moved card leaves the day we stayed on")
         XCTAssertTrue(
             app.buttons["strength.dayChip.\(todayIndex)"].staticTexts["\(todayStrengthCount)"].exists,
             "Today's chip is back to its seeded count"
@@ -202,16 +202,16 @@ final class StrengthLibraryUITests: XCTestCase {
         let app = launchOnStrengthTab()
         addLift("Barbell Bench Press", in: app)
         let card = app.staticTexts["Barbell Bench Press"]
-        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.waitForExistence(timeout: UITimeout.standard))
 
         let todayIndex = Calendar.current.component(.weekday, from: Date()) - 1
         let destinationChip = app.buttons["strength.dayChip.\((todayIndex + 3) % 7)"]
         drag(card, to: destinationChip)
         let duplicate = app.buttons["dayDrop.duplicate"].firstMatch
-        XCTAssertTrue(duplicate.waitForExistence(timeout: 5))
+        XCTAssertTrue(duplicate.waitForExistence(timeout: UITimeout.standard))
         duplicate.tap()
 
-        XCTAssertTrue(destinationChip.staticTexts["1"].waitForExistence(timeout: 5), "the copy lands on that day")
+        XCTAssertTrue(destinationChip.staticTexts["1"].waitForExistence(timeout: UITimeout.standard), "the copy lands on that day")
         XCTAssertTrue(card.exists, "the card stays where it was")
     }
 
@@ -223,10 +223,10 @@ final class StrengthLibraryUITests: XCTestCase {
         let app = launchOnStrengthTab()
         addLift("Barbell Bench Press", in: app)
         let card = app.staticTexts["Barbell Bench Press"]
-        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.waitForExistence(timeout: UITimeout.standard))
 
         card.press(forDuration: 1.2)
-        XCTAssertTrue(app.buttons["Record"].waitForExistence(timeout: 5), "the menu opens")
+        XCTAssertTrue(app.buttons["Record"].waitForExistence(timeout: UITimeout.standard), "the menu opens")
         XCTAssertFalse(app.buttons["Offload"].exists, "offloading is a drag, not a menu item")
         XCTAssertFalse(app.buttons["Move to Day"].exists, "moving is a drag onto a day chip")
         XCTAssertFalse(app.buttons["Duplicate to Day"].exists, "duplicating is a drag onto a day chip")
@@ -238,7 +238,7 @@ final class StrengthLibraryUITests: XCTestCase {
         XCTAssertTrue(todayChip.staticTexts["\(todayStrengthCount + 1)"].exists, "bench joined today's plan")
         drag(card, to: app.staticTexts["Offloaded"].firstMatch)
         XCTAssertTrue(
-            todayChip.staticTexts["\(todayStrengthCount)"].waitForExistence(timeout: 5),
+            todayChip.staticTexts["\(todayStrengthCount)"].waitForExistence(timeout: UITimeout.standard),
             "the card left today's plan"
         )
         XCTAssertTrue(card.exists, "it waits in Offloaded")
@@ -263,14 +263,14 @@ final class StrengthLibraryUITests: XCTestCase {
         app.openStrengthLibrary()
         let search = app.searchFields.firstMatch
         if !search.waitForExistence(timeout: 2) { app.swipeDown() }
-        XCTAssertTrue(search.waitForExistence(timeout: 5), "Search field should exist")
+        XCTAssertTrue(search.waitForExistence(timeout: UITimeout.standard), "Search field should exist")
         search.tap()
         search.typeText(name)
         let row = app.staticTexts[name].firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "Library should list \(name)")
+        XCTAssertTrue(row.waitForExistence(timeout: UITimeout.standard), "Library should list \(name)")
         row.tap()
         let add = app.libraryAddButton()
-        XCTAssertTrue(add.waitForExistence(timeout: 5), "Detail view should offer Add")
+        XCTAssertTrue(add.waitForExistence(timeout: UITimeout.standard), "Detail view should offer Add")
         add.tap()
     }
 
@@ -284,7 +284,7 @@ final class StrengthLibraryUITests: XCTestCase {
         XCTAssertFalse(app.buttons["superset.link.Barbell Bench Press"].exists, "no link between cards that aren't a superset")
         let row = app.staticTexts["Barbell Row"]
         let bench = app.staticTexts["Barbell Bench Press"]
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "both cards are on the lane")
+        XCTAssertTrue(row.waitForExistence(timeout: UITimeout.standard), "both cards are on the lane")
 
         // A long press for the menu, dismissed, leaves no hints behind.
         row.press(forDuration: 1.2)
@@ -294,22 +294,22 @@ final class StrengthLibraryUITests: XCTestCase {
         let to = bench.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         from.press(forDuration: 0.6, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 1.5)
         let confirm = app.buttons["superset.confirmDrop"].firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "holding first offers a superset")
+        XCTAssertTrue(confirm.waitForExistence(timeout: UITimeout.standard), "holding first offers a superset")
         confirm.tap()
         let header = app.descendants(matching: .any)["superset.header"].firstMatch
-        XCTAssertTrue(header.waitForExistence(timeout: 5), "the two are a superset")
+        XCTAssertTrue(header.waitForExistence(timeout: UITimeout.standard), "the two are a superset")
 
         // Leaving a superset is a drag or its link, never a menu item.
         row.press(forDuration: 1.2)
-        XCTAssertTrue(app.buttons["Record"].waitForExistence(timeout: 5), "the menu opens")
+        XCTAssertTrue(app.buttons["Record"].waitForExistence(timeout: UITimeout.standard), "the menu opens")
         XCTAssertFalse(app.buttons["strengthCard.unpair"].exists, "no Unpair in the menu")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.84)).tap()
         sleep(1)
 
         let link = app.buttons["superset.link.Barbell Bench Press"]
-        XCTAssertTrue(link.waitForExistence(timeout: 5), "the superset's link can break it")
+        XCTAssertTrue(link.waitForExistence(timeout: UITimeout.standard), "the superset's link can break it")
         link.tap()
-        XCTAssertTrue(header.waitForNonExistence(timeout: 5), "breaking the link ends the superset")
+        XCTAssertTrue(header.waitForNonExistence(timeout: UITimeout.standard), "breaking the link ends the superset")
         XCTAssertFalse(link.exists)
         sleep(1)
     }
@@ -320,10 +320,10 @@ extension XCUIApplication {
     @MainActor
     func openStrengthLibrary() {
         let more = buttons["strength.moreMenu"]
-        XCTAssertTrue(more.waitForExistence(timeout: 5), "More menu should exist")
+        XCTAssertTrue(more.waitForExistence(timeout: UITimeout.standard), "More menu should exist")
         more.tap()
         let library = buttons["strength.libraryButton"]
-        XCTAssertTrue(library.waitForExistence(timeout: 5), "Library item should exist")
+        XCTAssertTrue(library.waitForExistence(timeout: UITimeout.standard), "Library item should exist")
         library.tap()
     }
 

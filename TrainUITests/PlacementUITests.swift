@@ -29,10 +29,10 @@ final class PlacementUITests: XCTestCase {
     func testRecordFormHasTheKeyToggle() {
         let app = launch()
         let logWorkout = app.buttons["home.logWorkout"]
-        XCTAssertTrue(logWorkout.waitForExistence(timeout: 5))
+        XCTAssertTrue(logWorkout.waitForExistence(timeout: UITimeout.standard))
         logWorkout.tap()
         let toggle = app.switches["workoutForm.keyWorkoutToggle"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "the form offers ⚡ Key workout")
+        XCTAssertTrue(toggle.waitForExistence(timeout: UITimeout.standard), "the form offers ⚡ Key workout")
         XCTAssertEqual(toggle.value as? String, "0", "nothing is key until the athlete says so")
     }
 
@@ -43,14 +43,14 @@ final class PlacementUITests: XCTestCase {
         app.tabBars.buttons["Strength"].tap()
         let tomorrow = Calendar.current.component(.weekday, from: Date()) % 7
         let chip = app.buttons["strength.dayChip.\(tomorrow)"]
-        XCTAssertTrue(chip.waitForExistence(timeout: 15))
+        XCTAssertTrue(chip.waitForExistence(timeout: UITimeout.standard))
         XCTAssertEqual(chip.value as? String, "Key workout day")
 
         app.buttons["strength.moreMenu"].tap()
         let arrange = app.buttons["strength.arrangeWeek"]
-        XCTAssertTrue(arrange.waitForExistence(timeout: 15))
+        XCTAssertTrue(arrange.waitForExistence(timeout: UITimeout.standard))
         arrange.tap()
-        XCTAssertTrue(app.staticTexts["Your week already works"].waitForExistence(timeout: 15)
+        XCTAssertTrue(app.staticTexts["Your week already works"].waitForExistence(timeout: UITimeout.standard)
                       || app.descendants(matching: .any)["arrange.alreadyWorks"].exists)
         XCTAssertFalse(app.buttons["arrange.apply"].isEnabled, "nothing to apply")
     }

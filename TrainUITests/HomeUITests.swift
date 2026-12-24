@@ -39,10 +39,10 @@ final class HomeUITests: XCTestCase {
     @MainActor
     private func openChat(in app: XCUIApplication) {
         let card = app.buttons["home.coachCard"]
-        XCTAssertTrue(card.waitForExistence(timeout: 5), "coach card should exist")
+        XCTAssertTrue(card.waitForExistence(timeout: UITimeout.standard), "coach card should exist")
         card.tap()
         XCTAssertTrue(
-            app.textFields["coach.chat.input"].waitForExistence(timeout: 5),
+            app.textFields["coach.chat.input"].waitForExistence(timeout: UITimeout.standard),
             "composer should appear"
         )
     }
@@ -54,7 +54,7 @@ final class HomeUITests: XCTestCase {
         input.tap()
         input.typeText(text)
         let send = app.buttons["coach.chat.send"]
-        XCTAssertTrue(send.waitForExistence(timeout: 2), "send button should exist")
+        XCTAssertTrue(send.waitForExistence(timeout: UITimeout.standard), "send button should exist")
         send.tap()
     }
 
@@ -64,7 +64,7 @@ final class HomeUITests: XCTestCase {
     func testHomeIsTheLandingTab() throws {
         let app = launchApp()
         XCTAssertTrue(
-            app.staticTexts["home.todayHeader"].waitForExistence(timeout: 5),
+            app.staticTexts["home.todayHeader"].waitForExistence(timeout: UITimeout.standard),
             "Home should be showing on launch without tapping a tab"
         )
         XCTAssertTrue(app.tabBars.buttons["Home"].isSelected, "Home tab should be selected")
@@ -76,7 +76,7 @@ final class HomeUITests: XCTestCase {
         let tabs = app.tabBars.buttons
         for label in ["Home", "Cardio", "Strength"] {
             XCTAssertTrue(
-                tabs[label].waitForExistence(timeout: 5),
+                tabs[label].waitForExistence(timeout: UITimeout.standard),
                 "\(label) tab should exist"
             )
         }
@@ -88,7 +88,7 @@ final class HomeUITests: XCTestCase {
         let app = launchApp()
         app.tabBars.buttons["Cardio"].tap()
         XCTAssertTrue(
-            app.segmentedControls["cardio.segment"].waitForExistence(timeout: 5),
+            app.segmentedControls["cardio.segment"].waitForExistence(timeout: UITimeout.standard),
             "Cardio tab should load"
         )
         // The one-shot entry point was retired in favor of the Home chat.
@@ -105,7 +105,7 @@ final class HomeUITests: XCTestCase {
         let app = launchApp()
         // UITestFixtures seeds "Test Workout 1" dated today.
         XCTAssertTrue(
-            app.staticTexts["Test Workout 1"].waitForExistence(timeout: 5),
+            app.staticTexts["Test Workout 1"].waitForExistence(timeout: UITimeout.standard),
             "today's seeded workout should appear in the Today section"
         )
     }
@@ -114,7 +114,7 @@ final class HomeUITests: XCTestCase {
     func testTodaysStrengthLaneAppears() throws {
         let app = launchApp()
         XCTAssertTrue(
-            app.buttons["home.strengthRow.Test Lift 1"].waitForExistence(timeout: 5),
+            app.buttons["home.strengthRow.Test Lift 1"].waitForExistence(timeout: UITimeout.standard),
             "today's strength lane should appear"
         )
         XCTAssertTrue(app.buttons["home.strengthRow.Test Lift 2"].exists)
@@ -124,7 +124,7 @@ final class HomeUITests: XCTestCase {
     func testOffloadedLiftIsNotShown() throws {
         let app = launchApp()
         XCTAssertTrue(
-            app.buttons["home.strengthRow.Test Lift 1"].waitForExistence(timeout: 5),
+            app.buttons["home.strengthRow.Test Lift 1"].waitForExistence(timeout: UITimeout.standard),
             "the lane should render before asserting an absence"
         )
         // Offloaded work is deliberately out of the week's plan.
@@ -140,11 +140,11 @@ final class HomeUITests: XCTestCase {
     func testQuickRecordOpensTheWorkoutSheet() throws {
         let app = launchApp()
         let logWorkout = app.buttons["home.logWorkout"]
-        XCTAssertTrue(logWorkout.waitForExistence(timeout: 5), "Log Workout should exist")
+        XCTAssertTrue(logWorkout.waitForExistence(timeout: UITimeout.standard), "Log Workout should exist")
         logWorkout.tap()
 
         XCTAssertTrue(
-            app.navigationBars["Record Workout"].waitForExistence(timeout: 5),
+            app.navigationBars["Record Workout"].waitForExistence(timeout: UITimeout.standard),
             "the record sheet should open"
         )
         app.buttons["Cancel"].tap()
@@ -157,11 +157,11 @@ final class HomeUITests: XCTestCase {
     func testLogLiftLogsTheWholeDay() throws {
         let app = launchApp()
         let logLift = app.buttons["home.logLift"]
-        XCTAssertTrue(logLift.waitForExistence(timeout: 5), "Log Lift should exist")
+        XCTAssertTrue(logLift.waitForExistence(timeout: UITimeout.standard), "Log Lift should exist")
         logLift.tap()
 
         let save = app.buttons["logDay.save"]
-        XCTAssertTrue(save.waitForExistence(timeout: 5), "the whole-day sheet should open")
+        XCTAssertTrue(save.waitForExistence(timeout: UITimeout.standard), "the whole-day sheet should open")
         XCTAssertFalse(save.isEnabled, "nothing is ticked yet")
 
         // Test Lift 1 has a seeded 135 lb record, so its row is prefilled.
@@ -175,22 +175,22 @@ final class HomeUITests: XCTestCase {
 
         // 140 beats the seeded 135 for Test Lift 1 (#15).
         XCTAssertTrue(
-            app.descendants(matching: .any)["newBestBanner"].firstMatch.waitForExistence(timeout: 5),
+            app.descendants(matching: .any)["newBestBanner"].firstMatch.waitForExistence(timeout: UITimeout.standard),
             "a new best should be announced"
         )
         // Both rows are ticked for this week on Home.
-        XCTAssertTrue(app.descendants(matching: .any)["home.strengthWeekCheck.Test Lift 1"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["home.strengthWeekCheck.Test Lift 1"].waitForExistence(timeout: UITimeout.standard))
         XCTAssertTrue(app.descendants(matching: .any)["home.strengthWeekCheck.Test Lift 2"].exists)
 
         // Both cards now show today's records on the board, with a ✓.
         app.tabBars.buttons["Strength"].tap()
         XCTAssertTrue(
-            app.descendants(matching: .any)["strengthCard.weekCheck.Test Lift 1"].waitForExistence(timeout: 5),
+            app.descendants(matching: .any)["strengthCard.weekCheck.Test Lift 1"].waitForExistence(timeout: UITimeout.standard),
             "the card recorded this week shows a check"
         )
         XCTAssertTrue(
             app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH '140 lb'")).firstMatch
-                .waitForExistence(timeout: 5),
+                .waitForExistence(timeout: UITimeout.standard),
             "the nudged value was recorded for Test Lift 1"
         )
         XCTAssertTrue(
@@ -209,23 +209,23 @@ final class HomeUITests: XCTestCase {
         try XCTSkipIf(Calendar.current.component(.weekday, from: Date()) == 2, "yesterday is last week on a Monday")
         let app = launchApp()
         let row = app.buttons["home.carryoverRow.Test Missed Lift"]
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "yesterday's unrecorded lift should carry over")
+        XCTAssertTrue(row.waitForExistence(timeout: UITimeout.standard), "yesterday's unrecorded lift should carry over")
         XCTAssertTrue(app.staticTexts["home.carryoverHeader"].exists)
         XCTAssertFalse(app.buttons["home.carryoverRow.Test Other Day Lift"].exists, "later days don't carry over")
 
         row.tap()
         let save = app.buttons["recordStrength.save"]
-        XCTAssertTrue(save.waitForExistence(timeout: 5), "the record sheet should open")
+        XCTAssertTrue(save.waitForExistence(timeout: UITimeout.standard), "the record sheet should open")
         save.tap() // blank: logged as done
 
-        XCTAssertTrue(row.waitForNonExistence(timeout: 15), "a recorded lift is no longer still to do")
+        XCTAssertTrue(row.waitForNonExistence(timeout: UITimeout.standard), "a recorded lift is no longer still to do")
         XCTAssertFalse(app.staticTexts["home.carryoverHeader"].exists)
 
         app.tabBars.buttons["Strength"].tap()
         let yesterday = (Calendar.current.component(.weekday, from: Date()) + 5) % 7
         app.buttons["strength.dayChip.\(yesterday)"].tap()
         XCTAssertTrue(
-            app.descendants(matching: .any)["strengthCard.weekCheck.Test Missed Lift"].waitForExistence(timeout: 5),
+            app.descendants(matching: .any)["strengthCard.weekCheck.Test Missed Lift"].waitForExistence(timeout: UITimeout.standard),
             "the missed card is ticked for this week"
         )
     }
@@ -239,21 +239,21 @@ final class HomeUITests: XCTestCase {
     func testLogLiftsAsPlannedThenUndo() throws {
         let app = launchApp()
         let section = app.otherElements["home.strengthSection"]
-        XCTAssertTrue(section.waitForExistence(timeout: 5), "the strength header should show")
+        XCTAssertTrue(section.waitForExistence(timeout: UITimeout.standard), "the strength header should show")
         let button = section.buttons["home.logAsPlanned"]
         XCTAssertTrue(button.exists, "the as-planned button lives in the strength section")
         XCTAssertTrue(app.staticTexts["Test Workout 1"].exists)
 
         button.tap()
         let message = app.staticTexts["plannedLog.message"]
-        XCTAssertTrue(message.waitForExistence(timeout: 5), "a toast should confirm the log")
+        XCTAssertTrue(message.waitForExistence(timeout: UITimeout.standard), "a toast should confirm the log")
         XCTAssertEqual(message.label, "Logged 2 lifts")
-        XCTAssertTrue(app.descendants(matching: .any)["home.strengthWeekCheck.Test Lift 1"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["home.strengthWeekCheck.Test Lift 1"].waitForExistence(timeout: UITimeout.standard))
         XCTAssertFalse(app.buttons["home.logAsPlanned"].exists, "nothing is left to log today")
         XCTAssertTrue(app.staticTexts["Test Workout 1"].exists, "cardio is untouched")
 
         app.buttons["plannedLog.undo"].tap()
-        XCTAssertTrue(app.buttons["home.logAsPlanned"].waitForExistence(timeout: 5), "undo brings the button back")
+        XCTAssertTrue(app.buttons["home.logAsPlanned"].waitForExistence(timeout: UITimeout.standard), "undo brings the button back")
         XCTAssertFalse(app.descendants(matching: .any)["home.strengthWeekCheck.Test Lift 1"].exists, "undo removes the records")
         XCTAssertTrue(app.staticTexts["Test Workout 1"].exists, "cardio is untouched")
     }
@@ -264,14 +264,14 @@ final class HomeUITests: XCTestCase {
     func testAdjustOpensTheDaySheetPreTicked() throws {
         let app = launchApp()
         let button = app.buttons["home.logAsPlanned"]
-        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        XCTAssertTrue(button.waitForExistence(timeout: UITimeout.standard))
         button.tap()
         let adjust = app.buttons["plannedLog.adjust"]
-        XCTAssertTrue(adjust.waitForExistence(timeout: 5))
+        XCTAssertTrue(adjust.waitForExistence(timeout: UITimeout.standard))
         adjust.tap()
 
         let save = app.buttons["logDay.save"]
-        XCTAssertTrue(save.waitForExistence(timeout: 5), "the whole-day sheet should open")
+        XCTAssertTrue(save.waitForExistence(timeout: UITimeout.standard), "the whole-day sheet should open")
         XCTAssertTrue(save.isEnabled, "rows open ticked")
         XCTAssertFalse(app.buttons["logDay.tickAll"].exists, "everything is already ticked")
         XCTAssertEqual(app.textFields["logDay.0.valueField"].value as? String, "135", "same value as the tap")
@@ -279,7 +279,7 @@ final class HomeUITests: XCTestCase {
         save.tap()
 
         XCTAssertTrue(
-            app.descendants(matching: .any)["home.strengthWeekCheck.Test Lift 1"].waitForExistence(timeout: 5),
+            app.descendants(matching: .any)["home.strengthWeekCheck.Test Lift 1"].waitForExistence(timeout: UITimeout.standard),
             "the adjusted log is saved"
         )
         XCTAssertTrue(app.descendants(matching: .any)["newBestBanner"].firstMatch.exists, "140 beats 135")
@@ -292,14 +292,14 @@ final class HomeUITests: XCTestCase {
         app.tabBars.buttons["Strength"].tap()
         let today = Calendar.current.component(.weekday, from: Date()) - 1
         let button = app.buttons["strengthDayColumn.logAsPlanned.\(today)"]
-        XCTAssertTrue(button.waitForExistence(timeout: 5), "today's lane offers Done as planned")
+        XCTAssertTrue(button.waitForExistence(timeout: UITimeout.standard), "today's lane offers Done as planned")
         XCTAssertFalse(
             app.buttons["strengthDayColumn.logAsPlanned.\((today + 1) % 7)"].exists,
             "a day still to come has no button"
         )
         button.tap()
         XCTAssertTrue(
-            app.descendants(matching: .any)["strengthCard.weekCheck.Test Lift 2"].waitForExistence(timeout: 5),
+            app.descendants(matching: .any)["strengthCard.weekCheck.Test Lift 2"].waitForExistence(timeout: UITimeout.standard),
             "the lane's cards are ticked"
         )
         XCTAssertFalse(button.exists, "nothing left to log in the lane")
@@ -312,7 +312,7 @@ final class HomeUITests: XCTestCase {
         let app = launchApp()
         openChat(in: app)
         XCTAssertTrue(
-            app.buttons["What should change about my upcoming plan?"].waitForExistence(timeout: 5),
+            app.buttons["What should change about my upcoming plan?"].waitForExistence(timeout: UITimeout.standard),
             "the retired sheet's question should survive as a suggestion"
         )
     }
@@ -325,12 +325,12 @@ final class HomeUITests: XCTestCase {
 
         let userBubble = app.otherElements["coach.chat.bubble.user"]
         XCTAssertTrue(
-            userBubble.waitForExistence(timeout: 5),
+            userBubble.waitForExistence(timeout: UITimeout.standard),
             "the athlete's message should appear"
         )
         let coachBubble = app.otherElements["coach.chat.bubble.coach"]
         XCTAssertTrue(
-            coachBubble.waitForExistence(timeout: 10),
+            coachBubble.waitForExistence(timeout: UITimeout.standard),
             "the coach's streamed reply should appear"
         )
     }
@@ -342,7 +342,7 @@ final class HomeUITests: XCTestCase {
         app.buttons["How did last week go?"].tap()
 
         XCTAssertTrue(
-            app.otherElements["coach.chat.bubble.coach"].waitForExistence(timeout: 10),
+            app.otherElements["coach.chat.bubble.coach"].waitForExistence(timeout: UITimeout.standard),
             "tapping a suggestion should send it"
         )
     }
@@ -355,7 +355,7 @@ final class HomeUITests: XCTestCase {
         send("Please record my run", in: app)
 
         XCTAssertTrue(
-            app.otherElements["coach.chat.proposal"].waitForExistence(timeout: 10),
+            app.otherElements["coach.chat.proposal"].waitForExistence(timeout: UITimeout.standard),
             "a workout proposal card should appear"
         )
         XCTAssertTrue(app.buttons["coach.chat.accept"].exists)
@@ -369,12 +369,12 @@ final class HomeUITests: XCTestCase {
         send("Please record my run", in: app)
 
         let accept = app.buttons["coach.chat.accept"]
-        XCTAssertTrue(accept.waitForExistence(timeout: 10), "Accept should appear")
+        XCTAssertTrue(accept.waitForExistence(timeout: UITimeout.standard), "Accept should appear")
         accept.tap()
 
         // A proposal is never written straight through — it opens the form.
         XCTAssertTrue(
-            app.navigationBars["Record Workout"].waitForExistence(timeout: 5),
+            app.navigationBars["Record Workout"].waitForExistence(timeout: UITimeout.standard),
             "accepting should open the record sheet for confirmation"
         )
     }
@@ -386,7 +386,7 @@ final class HomeUITests: XCTestCase {
         send("Please record my run", in: app)
 
         let dismiss = app.buttons["coach.chat.dismiss"]
-        XCTAssertTrue(dismiss.waitForExistence(timeout: 10), "Dismiss should appear")
+        XCTAssertTrue(dismiss.waitForExistence(timeout: UITimeout.standard), "Dismiss should appear")
         dismiss.tap()
 
         XCTAssertFalse(
@@ -403,7 +403,7 @@ final class HomeUITests: XCTestCase {
         send("Can you change my plan?", in: app)
 
         XCTAssertTrue(
-            app.otherElements["coach.chat.proposal"].waitForExistence(timeout: 10),
+            app.otherElements["coach.chat.proposal"].waitForExistence(timeout: UITimeout.standard),
             "a schedule-change proposal card should appear"
         )
     }
@@ -417,7 +417,7 @@ final class HomeUITests: XCTestCase {
 
         let coachBubble = app.otherElements["coach.chat.bubble.coach"]
         XCTAssertTrue(
-            coachBubble.waitForExistence(timeout: 10),
+            coachBubble.waitForExistence(timeout: UITimeout.standard),
             "a rejection should be reported, not swallowed into silence"
         )
     }
@@ -428,12 +428,12 @@ final class HomeUITests: XCTestCase {
         openChat(in: app)
         send("How am I doing?", in: app)
         XCTAssertTrue(
-            app.otherElements["coach.chat.bubble.coach"].waitForExistence(timeout: 10),
+            app.otherElements["coach.chat.bubble.coach"].waitForExistence(timeout: UITimeout.standard),
             "wait for the reply before clearing"
         )
 
         let clear = app.buttons["coach.chat.clear"]
-        XCTAssertTrue(clear.waitForExistence(timeout: 5), "Clear should appear")
+        XCTAssertTrue(clear.waitForExistence(timeout: UITimeout.standard), "Clear should appear")
         clear.tap()
 
         XCTAssertFalse(
@@ -452,20 +452,20 @@ final class HomeUITests: XCTestCase {
         openChat(in: app)
         send("How am I doing?", in: app)
         XCTAssertTrue(
-            app.otherElements["coach.chat.bubble.coach"].waitForExistence(timeout: 10),
+            app.otherElements["coach.chat.bubble.coach"].waitForExistence(timeout: UITimeout.standard),
             "wait for the reply"
         )
 
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(
-            app.staticTexts["home.todayHeader"].waitForExistence(timeout: 5),
+            app.staticTexts["home.todayHeader"].waitForExistence(timeout: UITimeout.standard),
             "should be back on Home"
         )
         openChat(in: app)
 
         // The store is app-scope, so popping and pushing keeps the transcript.
         XCTAssertTrue(
-            app.otherElements["coach.chat.bubble.user"].waitForExistence(timeout: 5),
+            app.otherElements["coach.chat.bubble.user"].waitForExistence(timeout: UITimeout.standard),
             "the conversation should still be there"
         )
     }
@@ -476,7 +476,7 @@ final class HomeUITests: XCTestCase {
     func testVoiceButtonOpensChatWithDictatedDraft() throws {
         let app = launchApp()
         let mic = app.buttons["home.coachVoiceButton"]
-        XCTAssertTrue(mic.waitForExistence(timeout: 5), "voice button should exist")
+        XCTAssertTrue(mic.waitForExistence(timeout: UITimeout.standard), "voice button should exist")
 
         // Home checks availability on appear; the mic lights up once the stub
         // coach reports its weights cached.
@@ -492,7 +492,7 @@ final class HomeUITests: XCTestCase {
         mic.tap()
 
         let input = app.textFields["coach.chat.input"]
-        XCTAssertTrue(input.waitForExistence(timeout: 5), "composer should appear")
+        XCTAssertTrue(input.waitForExistence(timeout: UITimeout.standard), "composer should appear")
 
         // The stub speech service's canned transcript, duplicated as a literal
         // here the way the stub coach's trigger phrases are.
@@ -523,7 +523,7 @@ final class HomeUITests: XCTestCase {
         wait(for: [sendEnabled], timeout: 10)
         send.tap()
         XCTAssertTrue(
-            app.otherElements["coach.chat.bubble.user"].waitForExistence(timeout: 5),
+            app.otherElements["coach.chat.bubble.user"].waitForExistence(timeout: UITimeout.standard),
             "the dictated message should land in the transcript"
         )
     }
@@ -548,7 +548,7 @@ extension HomeUITests {
     func testHomeCardAdvertisesTheDownloadWhenModelIsMissing() throws {
         let app = launchWithoutModel()
         let card = app.buttons["home.coachCard"]
-        XCTAssertTrue(card.waitForExistence(timeout: 5), "coach card should exist")
+        XCTAssertTrue(card.waitForExistence(timeout: UITimeout.standard), "coach card should exist")
         XCTAssertTrue(
             card.label.contains("download") || card.label.contains("Download"),
             "the card should read as a call to action, got: \(card.label)"
@@ -559,7 +559,7 @@ extension HomeUITests {
     func testVoiceButtonIsGreyedOutWithDownloadCTAWhenModelIsMissing() throws {
         let app = launchWithoutModel()
         let mic = app.buttons["home.coachVoiceButton"]
-        XCTAssertTrue(mic.waitForExistence(timeout: 5), "voice button should exist")
+        XCTAssertTrue(mic.waitForExistence(timeout: UITimeout.standard), "voice button should exist")
         XCTAssertFalse(
             mic.isEnabled,
             "voice input must be gated until the model exists"
@@ -567,10 +567,10 @@ extension HomeUITests {
 
         // The greyed-out mic's way forward: a slim CTA onto the download prompt.
         let cta = app.buttons["home.coachVoiceDownloadCTA"]
-        XCTAssertTrue(cta.waitForExistence(timeout: 5), "the slim CTA should be offered")
+        XCTAssertTrue(cta.waitForExistence(timeout: UITimeout.standard), "the slim CTA should be offered")
         cta.tap()
         XCTAssertTrue(
-            app.otherElements["coach.chat.downloadPrompt"].waitForExistence(timeout: 5),
+            app.otherElements["coach.chat.downloadPrompt"].waitForExistence(timeout: UITimeout.standard),
             "the CTA should land on the coach's download call to action"
         )
     }
@@ -581,7 +581,7 @@ extension HomeUITests {
         app.buttons["home.coachCard"].tap()
 
         XCTAssertTrue(
-            app.otherElements["coach.chat.downloadPrompt"].waitForExistence(timeout: 5),
+            app.otherElements["coach.chat.downloadPrompt"].waitForExistence(timeout: UITimeout.standard),
             "the download call to action should be showing"
         )
         let download = app.buttons["coach.chat.download"]
@@ -606,7 +606,7 @@ extension HomeUITests {
         let app = launchWithoutModel()
         app.buttons["home.coachCard"].tap()
         XCTAssertTrue(
-            app.otherElements["coach.chat.downloadPrompt"].waitForExistence(timeout: 5),
+            app.otherElements["coach.chat.downloadPrompt"].waitForExistence(timeout: UITimeout.standard),
             "wait for the gated state"
         )
         XCTAssertFalse(
@@ -620,12 +620,12 @@ extension HomeUITests {
         let app = launchWithoutModel()
         app.buttons["home.coachCard"].tap()
         let download = app.buttons["coach.chat.download"]
-        XCTAssertTrue(download.waitForExistence(timeout: 5), "Download should be offered")
+        XCTAssertTrue(download.waitForExistence(timeout: UITimeout.standard), "Download should be offered")
         download.tap()
 
         // The progress card appears while bytes are moving.
         XCTAssertTrue(
-            app.otherElements["coach.chat.downloadProgress"].waitForExistence(timeout: 5),
+            app.otherElements["coach.chat.downloadProgress"].waitForExistence(timeout: UITimeout.standard),
             "a progress card should appear during the download"
         )
 
@@ -665,11 +665,11 @@ extension HomeUITests {
         // ends capture and the draft sends itself — no Send tap.
         let userBubble = app.otherElements["coach.chat.bubble.user"]
         XCTAssertTrue(
-            userBubble.waitForExistence(timeout: 10),
+            userBubble.waitForExistence(timeout: UITimeout.standard),
             "the dictated message should send itself after the pause"
         )
         XCTAssertTrue(
-            app.otherElements["coach.chat.bubble.coach"].waitForExistence(timeout: 10),
+            app.otherElements["coach.chat.bubble.coach"].waitForExistence(timeout: UITimeout.standard),
             "the coach should start replying"
         )
     }
@@ -679,7 +679,7 @@ extension HomeUITests {
         let app = launchApp()
         app.open(URL(string: "com.bradlet.train://coach?message=How%20did%20last%20week%20go%3F")!)
         let userBubble = app.otherElements["coach.chat.bubble.user"]
-        XCTAssertTrue(userBubble.waitForExistence(timeout: 10), "the message should send")
+        XCTAssertTrue(userBubble.waitForExistence(timeout: UITimeout.standard), "the message should send")
         XCTAssertTrue(
             app.staticTexts["How did last week go?"].exists,
             "the bubble should carry the linked text"
@@ -692,7 +692,7 @@ extension HomeUITests {
         openChat(in: app)
         app.open(Self.voiceLink)
         XCTAssertTrue(
-            app.otherElements["coach.chat.bubble.user"].waitForExistence(timeout: 12),
+            app.otherElements["coach.chat.bubble.user"].waitForExistence(timeout: UITimeout.standard),
             "a fresh hands-free chat should open and send, even over an open one"
         )
     }
@@ -703,11 +703,11 @@ extension HomeUITests {
         app.open(Self.voiceLink)
 
         XCTAssertTrue(
-            app.otherElements["coach.chat.downloadPrompt"].waitForExistence(timeout: 5),
+            app.otherElements["coach.chat.downloadPrompt"].waitForExistence(timeout: UITimeout.standard),
             "the download call to action should be offered, not started"
         )
         XCTAssertTrue(
-            app.staticTexts["coach.chat.pendingAutoSend"].waitForExistence(timeout: 8)
+            app.staticTexts["coach.chat.pendingAutoSend"].waitForExistence(timeout: UITimeout.standard)
                 || app.otherElements["coach.chat.pendingAutoSend"].exists,
             "the finished draft should wait for the coach"
         )

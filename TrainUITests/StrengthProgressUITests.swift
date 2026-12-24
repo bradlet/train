@@ -30,7 +30,7 @@ final class StrengthProgressUITests: XCTestCase {
     @MainActor
     private func openProgress(_ app: XCUIApplication) {
         let progress = app.segmentedControls["strength.segment"].buttons["Progress"]
-        XCTAssertTrue(progress.waitForExistence(timeout: 5))
+        XCTAssertTrue(progress.waitForExistence(timeout: UITimeout.standard))
         progress.tap()
     }
 
@@ -40,11 +40,11 @@ final class StrengthProgressUITests: XCTestCase {
     func testLightSessionShowsInProgress() {
         let app = launchOnStrength()
         let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Test Lift 1'")).firstMatch
-        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.waitForExistence(timeout: UITimeout.standard))
         card.tap()
 
         let toggle = app.switches["recordStrength.lightSession"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "Record Lift offers a light session")
+        XCTAssertTrue(toggle.waitForExistence(timeout: UITimeout.standard), "Record Lift offers a light session")
         if !toggle.isHittable { app.swipeUp() }
         XCTAssertEqual(toggle.value as? String, "0", "off outside a plan light week")
         toggle.switches.firstMatch.tap()
@@ -54,9 +54,9 @@ final class StrengthProgressUITests: XCTestCase {
         openProgress(app)
         let latestLight = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH 'progress.latestLight.'")).firstMatch
-        XCTAssertTrue(latestLight.waitForExistence(timeout: 5), "the latest value says it was light")
+        XCTAssertTrue(latestLight.waitForExistence(timeout: UITimeout.standard), "the latest value says it was light")
         app.buttons["strengthProgress.lift.Test Lift 1"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["liftDetail.light"].firstMatch.waitForExistence(timeout: 5),
+        XCTAssertTrue(app.descendants(matching: .any)["liftDetail.light"].firstMatch.waitForExistence(timeout: UITimeout.standard),
                       "the session row carries the Light tag")
     }
 
@@ -68,12 +68,12 @@ final class StrengthProgressUITests: XCTestCase {
         openProgress(app)
 
         let row = app.buttons["strengthProgress.lift.Test Lift 1"]
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "a lift with history is listed")
+        XCTAssertTrue(row.waitForExistence(timeout: UITimeout.standard), "a lift with history is listed")
         XCTAssertFalse(app.buttons["strengthProgress.lift.Test Lift 2"].exists, "a lift without records is not")
         row.tap()
 
         let latest = app.staticTexts["liftDetail.latest"]
-        XCTAssertTrue(latest.waitForExistence(timeout: 5))
+        XCTAssertTrue(latest.waitForExistence(timeout: UITimeout.standard))
         XCTAssertEqual(latest.label, "135 lb")
         XCTAssertEqual(app.staticTexts["liftDetail.sessions"].label, "1")
         // One session still draws a chart, with gentle copy instead of a blank plot.
@@ -83,7 +83,7 @@ final class StrengthProgressUITests: XCTestCase {
 
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'liftDetail.record.'")).firstMatch.tap()
         let field = app.textFields["editRecord.valueField"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "tapping a session edits it")
+        XCTAssertTrue(field.waitForExistence(timeout: UITimeout.standard), "tapping a session edits it")
         XCTAssertEqual(field.value as? String, "135")
         app.buttons["editRecord.increment"].tap()
         app.buttons["editRecord.save"].tap()
@@ -98,12 +98,12 @@ final class StrengthProgressUITests: XCTestCase {
     func testCardHistoryOpensTheLiftDetail() {
         let app = launchOnStrength()
         let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Test Lift 1'")).firstMatch
-        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.waitForExistence(timeout: UITimeout.standard))
         card.press(forDuration: 1.2)
         let history = app.buttons["History"]
-        XCTAssertTrue(history.waitForExistence(timeout: 5), "the card menu offers History")
+        XCTAssertTrue(history.waitForExistence(timeout: UITimeout.standard), "the card menu offers History")
         history.tap()
-        XCTAssertTrue(app.staticTexts["liftDetail.latest"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["liftDetail.latest"].waitForExistence(timeout: UITimeout.standard))
     }
 
     /// The record sheet links to the lift's history.
@@ -111,12 +111,12 @@ final class StrengthProgressUITests: XCTestCase {
     func testRecordSheetLinksToHistory() {
         let app = launchOnStrength()
         let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Test Lift 1'")).firstMatch
-        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.waitForExistence(timeout: UITimeout.standard))
         card.tap()
         let history = app.buttons["recordStrength.history"]
-        XCTAssertTrue(history.waitForExistence(timeout: 5))
+        XCTAssertTrue(history.waitForExistence(timeout: UITimeout.standard))
         history.tap()
-        XCTAssertTrue(app.staticTexts["liftDetail.best"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["liftDetail.best"].waitForExistence(timeout: UITimeout.standard))
     }
 
     /// "Track by" switches a weight lift to reps: the record is reps, and
@@ -125,15 +125,15 @@ final class StrengthProgressUITests: XCTestCase {
     func testTrackByRecordsAWeightLiftAsSetsAndReps() {
         let app = launchOnStrength()
         let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Test Lift 1'")).firstMatch
-        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.waitForExistence(timeout: UITimeout.standard))
         card.tap()
         let trackBy = app.buttons["recordStrength.trackBy"]
-        XCTAssertTrue(trackBy.waitForExistence(timeout: 5))
+        XCTAssertTrue(trackBy.waitForExistence(timeout: UITimeout.standard))
         trackBy.tap()
         app.buttons["Reps"].tap()
         // The card plans 3 × 8: reps and sets start on the plan, never on 135 lb.
         let field = app.textFields["recordStrength.valueField"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(field.waitForExistence(timeout: UITimeout.standard))
         XCTAssertEqual(field.value as? String, "8")
         XCTAssertEqual(app.textFields["recordStrength.setsField"].value as? String, "3")
         app.buttons["recordStrength.setsIncrement"].tap()
@@ -143,12 +143,12 @@ final class StrengthProgressUITests: XCTestCase {
         openProgress(app)
         app.buttons["strengthProgress.lift.Test Lift 1"].tap()
         let latest = app.staticTexts["liftDetail.latest"]
-        XCTAssertTrue(latest.waitForExistence(timeout: 5))
+        XCTAssertTrue(latest.waitForExistence(timeout: UITimeout.standard))
         XCTAssertEqual(latest.label, "9 reps")
         XCTAssertTrue(app.staticTexts["liftDetail.chartCaption"].label.contains("tracked another way"),
                       "the earlier weight session is noted, not plotted on a reps axis")
         app.swipeUp()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '4 × 9 reps'")).firstMatch.waitForExistence(timeout: 5),
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '4 × 9 reps'")).firstMatch.waitForExistence(timeout: UITimeout.standard),
                       "the session row shows sets × reps")
     }
 }
