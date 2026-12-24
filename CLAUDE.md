@@ -28,15 +28,16 @@ An **opinionated** training app for planning, scheduling, and tracking athletic 
 # Build app
 xcodebuild -scheme Train -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build
 
-# Run TrainCore tests — the app's logic + data model, on the Mac, no simulator (~1,200 tests, <1 s)
+# Run TrainCore tests — the app's logic + data model, on the Mac, no simulator (~1,300 tests, <1 s)
 cd Packages/TrainCore && swift test
 cd Packages/TrainCore && swift test --filter PlanCalendarTests   # one suite
 
 # Run app unit tests (app/platform code only; needs the simulator)
 xcodebuild test -scheme Train -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:"TrainTests"
 
-# Run Cardio → Progress (former History tab) functional UI tests
-xcodebuild test -scheme Train -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:"TrainUITests/HistoryUITests"
+# Run UI tests: one simulator, only the tests your change touches (see "Running UI tests" below)
+xcodebuild test -scheme Train -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -parallel-testing-enabled NO -only-testing:"TrainUITests/HistoryUITests"
+xcodebuild test -scheme Train -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -parallel-testing-enabled NO -only-testing:"TrainUITests/HistoryUITests/testWorkoutRowTapOpensDetailSheet"
 
 # Run AICoachCore / AICoachRuntime package tests (no model)
 cd Packages/AICoachCore && swift test
@@ -56,6 +57,15 @@ cd Evals && swift test                              # CoachEvalKit unit tests, n
 uv run scripts/generate_app_icon.py                          # overwrites the AppIcon asset
 uv run scripts/generate_app_icon.py --output /tmp/icon.png   # preview without touching the asset
 ```
+
+### Running UI tests (important)
+UI tests fail for reasons unrelated to the app when the Mac is overloaded: XCTest's own "Timed out while synthesizing event" / "evaluating UI query" errors, or a runner that never starts. The default parallel run (one simulator clone per core) causes exactly that. So:
+- **Always pass `-parallel-testing-enabled NO`** to any `xcodebuild test` that includes `TrainUITests`. Never run UI tests on the default parallel clones.
+- **Don't run the full UI suite by default.** Run only the classes or tests that cover the change (`-only-testing:TrainUITests/<Class>` or `.../<Class>/<testMethod>`, repeatable): the file for the screen you touched, plus any test that drives the flow you changed (`grep -n "identifier" TrainUITests/*.swift` finds tests using a control). Run the full suite only when the user asks, or for a change that cuts across tabs (navigation, `ContentView`, fixtures in `Config/UITestFixtures*.swift`), and tell the user first: it takes a long time.
+- **Run TrainCore's `swift test` first.** Most logic is tested there in under a second. UI tests check flows, not rules.
+- **Run `xcrun simctl shutdown all` before a run** to clear leftover clones.
+- **Before reporting a UI failure as a bug, re-run that one test alone.** If it passes alone, the earlier run was overloaded: say so and don't change code for it. If it fails alone, it's real.
+- **Never use `-retry-tests-on-failure`**, and never paper over a flaky test with `sleep()` or a retry loop. The user wants no flaky or failing tests: fix the cause, or remove the test with the user's OK.
 
 ## App Icon
 The app icon is **generated, never hand-edited**: `scripts/generate_app_icon.py` draws it and writes `Train/Assets.xcassets/AppIcon.appiconset/app-icon.png` (1024×1024, opaque — iOS rejects alpha; `Contents.json` stays untouched). To change the icon/logo, edit the script and re-run it, then commit the script and the PNG together. Every design knob is a named constant at the top of the script:
