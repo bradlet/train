@@ -15,11 +15,16 @@ import UserNotifications
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
 
     /// Installs the notification delegate before launch finishes, as iOS
-    /// requires for a tap that launched the app to be delivered.
+    /// requires for a tap that launched the app to be delivered. Under
+    /// `-uiTestSeed`, also turns UIKit animations off so UI tests don't wait
+    /// out transitions (`UITestLaunch`).
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        if UITestLaunch.disablesAnimations(arguments: CommandLine.arguments) {
+            UIView.setAnimationsEnabled(false)
+        }
         UNUserNotificationCenter.current().delegate = self
         return true
     }

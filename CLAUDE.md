@@ -65,6 +65,7 @@ UI tests fail for reasons unrelated to the app when the Mac is overloaded: XCTes
 - **Run TrainCore's `swift test` first.** Most logic is tested there in under a second. UI tests check flows, not rules.
 - **Run `xcrun simctl shutdown all` before a run** to clear leftover clones.
 - **Before reporting a UI failure as a bug, re-run that one test alone.** If it passes alone, the earlier run was overloaded: say so and don't change code for it. If it fails alone, it's real.
+- **Seeded launches run with UIKit animations off** (`UITestLaunch`, applied in `AppDelegate`), so sheets, pushes and menus appear at once. Pass `-uiTestAnimations` for a test that needs them.
 - **Never use `-retry-tests-on-failure`**, and never paper over a flaky test with `sleep()` or a retry loop. The user wants no flaky or failing tests: fix the cause, or remove the test with the user's OK.
 
 ## App Icon
