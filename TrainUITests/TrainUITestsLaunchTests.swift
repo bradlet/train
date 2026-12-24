@@ -9,8 +9,10 @@ import XCTest
 
 final class TrainUITestsLaunchTests: XCTestCase {
 
+    /// Runs once. Running for each UI configuration rotates the simulator
+    /// and leaves it in landscape, which breaks every test class after this one.
     override class var runsForEachTargetApplicationUIConfiguration: Bool {
-        true
+        false
     }
 
     override func setUpWithError() throws {
