@@ -35,9 +35,9 @@ cd Packages/TrainCore && swift test --filter PlanCalendarTests   # one suite
 # Run app unit tests (app/platform code only; needs the simulator)
 xcodebuild test -scheme Train -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:"TrainTests"
 
-# Run UI tests: one simulator, only the tests your change touches (see "Running UI tests" below)
-xcodebuild test -scheme Train -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -parallel-testing-enabled NO -only-testing:"TrainUITests/HistoryUITests"
-xcodebuild test -scheme Train -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -parallel-testing-enabled NO -only-testing:"TrainUITests/HistoryUITests/testWorkoutRowTapOpensDetailSheet"
+# Run UI tests: only the tests your change touches; the test plan keeps them on one simulator (see "Running UI tests" below)
+xcodebuild test -scheme Train -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:"TrainUITests/HistoryUITests"
+xcodebuild test -scheme Train -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:"TrainUITests/HistoryUITests/testWorkoutRowTapOpensDetailSheet"
 
 # Run AICoachCore / AICoachRuntime package tests (no model)
 cd Packages/AICoachCore && swift test
@@ -60,13 +60,13 @@ uv run scripts/generate_app_icon.py --output /tmp/icon.png   # preview without t
 
 ### Running UI tests (important)
 UI tests fail for reasons unrelated to the app when the Mac is overloaded: XCTest's own "Timed out while synthesizing event" / "evaluating UI query" errors, or a runner that never starts. The default parallel run (one simulator clone per core) causes exactly that. So:
-- **Always pass `-parallel-testing-enabled NO`** to any `xcodebuild test` that includes `TrainUITests`. Never run UI tests on the default parallel clones.
+- **UI tests run portrait, with UIKit animations off** (`UITestLaunch.disablesAnimations`, under `-uiTestSeed`; pass `-uiTestAnimations` to keep them for a test that needs one). The simulator keeps its orientation between tests, so a test must never leave it rotated: `TrainUITestsLaunchTests` runs once, not once per UI configuration, because cycling configurations left the device in landscape and broke every later class (Dec 2026).
+- **UI tests run on one simulator through the shared test plan** (`Train.xctestplan`, the `Train` scheme's default, checked in with `Train.xcodeproj/xcshareddata/xcschemes/Train.xcscheme`): TrainTests is parallel, TrainUITests is not. Never pass `-parallel-testing-enabled YES`, and don't remove the plan or turn UI parallelism on in it. Don't add a second configuration to the plan either: `xcodebuild` runs every configuration, so it would double each run. Use `-test-iterations 10 -run-tests-until-failure` on the command line to hunt a flaky test.
 - **Don't run the full UI suite by default.** Run only the classes or tests that cover the change (`-only-testing:TrainUITests/<Class>` or `.../<Class>/<testMethod>`, repeatable): the file for the screen you touched, plus any test that drives the flow you changed (`grep -n "identifier" TrainUITests/*.swift` finds tests using a control). Run the full suite only when the user asks, or for a change that cuts across tabs (navigation, `ContentView`, fixtures in `Config/UITestFixtures*.swift`), and tell the user first: it takes a long time.
 - **Run TrainCore's `swift test` first.** Most logic is tested there in under a second. UI tests check flows, not rules.
 - **Run `xcrun simctl shutdown all` before a run** to clear leftover clones.
-- **Before reporting a UI failure as a bug, re-run that one test alone.** If it passes alone, the earlier run was overloaded: say so and don't change code for it. If it fails alone, it's real.
+- **Before reporting a UI failure as a bug, re-run that one test alone.** If it passes alone, the earlier run was overloaded or an earlier test left the simulator changed (orientation, appearance): check the failure's screenshot and UI hierarchy in the `.xcresult` (`xcrun xcresulttool export attachments --only-failures`) before deciding, and say which. If it fails alone, it's real.
 - **Waits use `UITimeout.standard`** (`TrainUITests/UITimeout.swift`, 15 s) for anything a test asserts will appear or go away. Keep the short literals for negative checks (`XCTAssertFalse(… .waitForExistence(timeout: 2))`), optional "if it shows, tap it" waits and scroll steps: a passing test waits those out in full.
-- **Seeded launches run with UIKit animations off** (`UITestLaunch`, applied in `AppDelegate`), so sheets, pushes and menus appear at once. Pass `-uiTestAnimations` for a test that needs them.
 - **Never use `-retry-tests-on-failure`**, and never paper over a flaky test with `sleep()` or a retry loop. The user wants no flaky or failing tests: fix the cause, or remove the test with the user's OK.
 
 ## App Icon

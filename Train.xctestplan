@@ -1,0 +1,38 @@
+{
+  "configurations": [
+    {
+      "id": "BF0FBC3E-3132-4787-A8CB-E96AEAE961D2",
+      "name": "Default",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "language": "en",
+    "region": "US",
+    "uiTestingScreenshotsLifetime": "deleteOnSuccess",
+    "targetForVariableExpansion": {
+      "containerPath": "container:Train.xcodeproj",
+      "identifier": "1C1476D02F817B6800DCF85D",
+      "name": "Train"
+    }
+  },
+  "testTargets": [
+    {
+      "parallelizable": true,
+      "target": {
+        "containerPath": "container:Train.xcodeproj",
+        "identifier": "1C1476E12F817B6900DCF85D",
+        "name": "TrainTests"
+      }
+    },
+    {
+      "parallelizable": false,
+      "target": {
+        "containerPath": "container:Train.xcodeproj",
+        "identifier": "1C1476EB2F817B6900DCF85D",
+        "name": "TrainUITests"
+      }
+    }
+  ],
+  "version": 1
+}

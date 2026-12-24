@@ -168,24 +168,21 @@ xcodebuild test -scheme Train \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
   -only-testing:TrainTests
 
-# UI tests: always one simulator at a time (see "Steadier UI runs" below)
+# UI tests: the shared Train test plan runs them on one simulator (see "Steadier UI runs")
 # Just one UI test: -only-testing:<Target>/<Class>/<testMethod>
 xcodebuild test -scheme Train \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
-  -parallel-testing-enabled NO \
   -only-testing:TrainUITests/StrengthLibraryUITests/testDuplicatingToAnotherDayKeepsTheCard
 
 # One UI test class (drop the method)
 xcodebuild test -scheme Train \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
-  -parallel-testing-enabled NO \
   -only-testing:TrainUITests/HistoryUITests
 
 # The full UI suite (slow: save it for before a release or a big change)
 xcrun simctl shutdown all
 xcodebuild test -scheme Train \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
-  -parallel-testing-enabled NO \
   -only-testing:TrainUITests
 
 # Coach evals against the real model
@@ -196,13 +193,15 @@ cd Evals && ./coach-eval run --save --note "…"   # then ./coach-eval compare
 cd Packages/TrainCore && swift run plan-lint path/to/plan.trainplan
 ```
 
-**Steadier UI runs.** UI tests fail for reasons that have nothing to do with the app when the Mac is overloaded. XCTest then reports "Timed out while synthesizing event", "Timed out while evaluating UI query", or a runner that never starts ("Timed out while loading Accessibility"). By default `xcodebuild` runs UI tests on as many simulator clones as the Mac allows. On a 14-core Mac that has pushed the load average past 300 and failed a different random set of tests on every run. To keep runs consistent, even if slower:
+**Steadier UI runs.** UI tests fail for reasons that have nothing to do with the app when the Mac is overloaded. XCTest then reports "Timed out while synthesizing event", "Timed out while evaluating UI query", or a runner that never starts ("Timed out while loading Accessibility"). Running UI tests on as many simulator clones as the Mac allows (Xcode's default without a test plan) has pushed a 14-core Mac's load average past 300 and failed a different random set of tests on every run. To keep runs consistent, even if slower:
 
-1. **Run on one simulator.** Pass `-parallel-testing-enabled NO`, as every UI command above does. If you want more speed, `-parallel-testing-worker-count 2` is the most to try. Never use the default.
+1. **Run on one simulator.** The shared `Train.xctestplan` (the scheme's default test plan, so Xcode's Cmd+U and `xcodebuild` both use it) runs TrainTests in parallel and TrainUITests on one simulator, with English (US) and screenshots kept only for failures. Don't override it with `-parallel-testing-enabled YES`.
 2. **Run a subset, not the whole suite.** Pick the classes or tests that cover what you changed (see below). Save the full suite for before a release or a broad change.
 3. **Start from a quiet Mac and clean simulators.** Close other builds, simulators and heavy apps, and run `xcrun simctl shutdown all` first to clear clones left over from earlier runs. If the runner still won't start, erase the simulator in Xcode's Devices window (or `xcrun simctl erase <udid>`). This wipes that simulator's data.
-4. **Check a failure alone before calling it a bug.** If a test fails in a bigger run but passes when re-run by itself, the run was overloaded. If it keeps failing alone, it's real.
-5. **Don't retry failures automatically** (Xcode's Retry on Failure). It hides flaky tests instead of fixing them. To check whether a test is flaky, run it several times in a row with `-test-iterations 10 -run-tests-until-failure`.
+4. **Check a failure alone before calling it a bug.** If a test fails in a bigger run but passes when re-run by itself, either the run was overloaded or an earlier test left the simulator changed. Look at the failure's screenshot in the result bundle: a run once failed seven tests because the simulator had been left in landscape. If it keeps failing alone, it's real.
+5. **Animations are off and the simulator stays portrait.** Seeded launches turn UIKit animations off, so sheets and pushes appear at once, and no test leaves the device rotated.
+6. **Waits are long.** Every wait a test asserts on uses `UITimeout.standard` (15 s), which a passing test never sits out.
+7. **Don't retry failures automatically** (Xcode's Retry on Failure). It hides flaky tests instead of fixing them. To check whether a test is flaky, run it several times in a row with `-test-iterations 10 -run-tests-until-failure`.
 
 **Running a single UI test.** The full UI suite takes minutes, so while you're working on something, run one test that covers it. Each file in `TrainUITests/` is a class named after the file (`HomeUITests.swift` → `HomeUITests`), and its tests are the `func test…()` methods inside. Copy them into `-only-testing:TrainUITests/<Class>/<testMethod>` as above. `-only-testing` can be repeated to run a few chosen tests together. To list every UI test name:
 
