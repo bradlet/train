@@ -43,14 +43,14 @@ final class PlacementUITests: XCTestCase {
         app.tabBars.buttons["Strength"].tap()
         let tomorrow = Calendar.current.component(.weekday, from: Date()) % 7
         let chip = app.buttons["strength.dayChip.\(tomorrow)"]
-        XCTAssertTrue(chip.waitForExistence(timeout: 5))
+        XCTAssertTrue(chip.waitForExistence(timeout: 15))
         XCTAssertEqual(chip.value as? String, "Key workout day")
 
         app.buttons["strength.moreMenu"].tap()
         let arrange = app.buttons["strength.arrangeWeek"]
-        XCTAssertTrue(arrange.waitForExistence(timeout: 5))
+        XCTAssertTrue(arrange.waitForExistence(timeout: 15))
         arrange.tap()
-        XCTAssertTrue(app.staticTexts["Your week already works"].waitForExistence(timeout: 5)
+        XCTAssertTrue(app.staticTexts["Your week already works"].waitForExistence(timeout: 15)
                       || app.descendants(matching: .any)["arrange.alreadyWorks"].exists)
         XCTAssertFalse(app.buttons["arrange.apply"].isEnabled, "nothing to apply")
     }

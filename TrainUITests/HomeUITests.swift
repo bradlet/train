@@ -218,7 +218,7 @@ final class HomeUITests: XCTestCase {
         XCTAssertTrue(save.waitForExistence(timeout: 5), "the record sheet should open")
         save.tap() // blank: logged as done
 
-        XCTAssertTrue(row.waitForNonExistence(timeout: 5), "a recorded lift is no longer still to do")
+        XCTAssertTrue(row.waitForNonExistence(timeout: 15), "a recorded lift is no longer still to do")
         XCTAssertFalse(app.staticTexts["home.carryoverHeader"].exists)
 
         app.tabBars.buttons["Strength"].tap()

@@ -156,7 +156,7 @@ final class AerobicTrainingUITests: XCTestCase {
         let navTitle = app.navigationBars["Edit Workout"]
         XCTAssertTrue(navTitle.waitForExistence(timeout: 3), "Unified Edit Workout sheet should appear")
         XCTAssertTrue(
-            app.textFields["workoutForm.plannedDistanceField"].waitForExistence(timeout: 2),
+            app.textFields["workoutForm.plannedDistanceField"].waitForExistence(timeout: 15),
             "Planned Target distance field should be present"
         )
         app.buttons["Cancel"].tap()

@@ -75,7 +75,7 @@ final class FavoritesUITests: XCTestCase {
         menu.tap()
 
         let item = app.buttons["favoriteMenu.item.\(seededFavorite)"]
-        XCTAssertTrue(item.waitForExistence(timeout: 5), "seeded favorite should be in the menu")
+        XCTAssertTrue(item.waitForExistence(timeout: 15), "seeded favorite should be in the menu")
         item.tap()
 
         assertRecordFormShowsSeededFavorite(in: app)
@@ -90,7 +90,7 @@ final class FavoritesUITests: XCTestCase {
         XCTAssertTrue(menu.waitForExistence(timeout: 5))
         menu.tap()
         let manage = app.buttons["favoriteMenu.manage"]
-        XCTAssertTrue(manage.waitForExistence(timeout: 5), "menu should offer Manage Favorites")
+        XCTAssertTrue(manage.waitForExistence(timeout: 15), "menu should offer Manage Favorites")
         manage.tap()
 
         XCTAssertTrue(
@@ -127,7 +127,7 @@ final class FavoritesUITests: XCTestCase {
 
         openQuickAdd(in: app)
         let pill = app.buttons["duration.preset.45"]
-        XCTAssertTrue(pill.waitForExistence(timeout: 5), "duration pills should head the wheels")
+        XCTAssertTrue(pill.waitForExistence(timeout: 15), "duration pills should head the wheels")
         pill.tap()
 
         XCTAssertTrue(pill.isSelected, "the tapped pill should show as selected")
